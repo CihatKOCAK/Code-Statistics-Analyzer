@@ -98,9 +98,8 @@ errors can leave no outputs. Never commit files from a failed job.
 
 ## Community contributions
 
-This feature is opt-in. The examples currently pin `d867b52`, which predates
-these inputs. First review a full commit SHA that declares both inputs in
-`action.yml`. In the profile repository, store the comma-separated Git author
+This feature is opt-in. Both examples pin a [tested revision](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/commit/626bf848df40373f1b9e0b6308df149db274aef6)
+that supports these inputs. In the profile repository, store the comma-separated Git author
 addresses you use for commits in the Actions secret `CSA_AUTHOR_EMAILS`.
 Add these two lines to the analyzer step's `with` block in the scan job.
 

@@ -192,8 +192,8 @@ profil toplamına eklenmez.
 10 açık topluluk deposunu tek tek seçebilirsiniz. Git yazar adreslerinizi
 `CSA_AUTHOR_EMAILS` adlı Actions sırrında saklayın. Zamanlanmış iş akışı
 katkıları kartta ayrı gösterir. Kişisel depo toplamı ve büyüme grafiği aynı
-kalır. Generator’ın şu an kullandığı sürüm bu seçenekleri içermiyor.
-Kullanmadan önce `action.yml` içinde iki yeni girdinin bulunduğunu doğrulayın.
+kalır. Topluluk özetini paylaşmak istiyorsanız oluşturulan iş akışının tarama
+adımına bu iki girdiyi ekleyin.
 
 ## Testleri çalıştırın
 

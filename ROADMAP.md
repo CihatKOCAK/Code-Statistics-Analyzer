@@ -169,7 +169,9 @@ passed for `778ae9c`, including package verification and both generator builds.
 - [x] Verify the subsequent local changes in an isolated Linux checkout
   with Node 24.24.0. All 267 Vitest and 20 browser tests passed. Runtime
   files, examples, social artwork and the isolated Action build matched.
-- [ ] Check the subsequent changes in three-platform CI after an approved push.
+- [x] [CI #26](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/runs/52364623896)
+  passed for `626bf84` on Linux, Windows and macOS Intel. The example
+  workflows pin this revision of the Action.
 
 ### 5. Verify the merge
 
@@ -184,7 +186,7 @@ passed for `778ae9c`, including package verification and both generator builds.
   unchanged on repeat and after an incomplete scan.
 - [ ] Install the [public workflow](examples/profile-workflow.yml) in a
   disposable GitHub profile and verify the rendered README. Both examples
-  currently pin `d867b52`. Test that exact Action revision. Confirm that a
+  currently pin `626bf84`. Test that exact Action revision. Confirm that a
   repeat run with unchanged inputs makes no extra commit and a failed scan
   preserves the last successful card.
 

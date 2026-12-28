@@ -16,12 +16,12 @@ It uses the profile owner and needs no personal credential. The
 can include private aggregates. Read the [privacy settings](action.md#automatic-private-discovery)
 before granting access. Review [security reports](../SECURITY.md) privately.
 
-Developer tools is the suggested category.
+Reporting is the suggested category.
 
 ## Local Action candidate
 
-The proposed first stable version is `v2.0.0`. The development version and
-existing workflow pins remain unchanged. The [listing copy](marketplace.md)
+The first stable version is `v2.0.0`. The public and optional-token workflows
+pin the reviewed runtime at `626bf84`. The [listing copy](marketplace.md)
 is the README of the isolated candidate.
 
 With Node 24, a full Git checkout and `CSA_SCC_ARCHIVE` set to the matching
@@ -43,8 +43,9 @@ legacy scripts. See [the upstream license](https://github.com/boyter/scc/blob/v4
 The [Marketplace requirements](https://docs.github.com/en/actions/how-tos/create-and-publish-actions/publish-in-github-marketplace)
 apply to the repository behind the release tag. An isolated directory
 does not change the contents of this repository. Review using a dedicated
-Action repository for this candidate before tagging anything. The current
-repository includes historical files with unresolved redistribution rights.
+Action repository for this candidate before listing it. The project keeps
+historical files in Git and excludes them from source archives via
+[`export-ignore`](../.gitattributes). Verify both archive formats for each release.
 Confirm the listing name in GitHub, review terms and select the source
 repository before pinning its commit in the examples.
 

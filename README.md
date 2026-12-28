@@ -237,8 +237,8 @@ GitHub token or profile write is involved. See [how attribution works](docs/meas
 The [optional Action inputs](docs/action.md#community-contributions) automate
 this check for up to ten explicitly selected public projects. Cards show
 community code separately from personal repository totals and growth.
-The generator's current workflow pin predates these inputs. Use a reviewed
-revision that declares them in `action.yml`.
+The generated workflow supports these inputs. Add them to the scan step
+only if you want to publish the separate community summary.
 
 ## Themes and templates
 
@@ -452,8 +452,9 @@ an example walkthrough in English and posts in English and Turkish.
 
 ## Legacy and licensing
 
-The [original scripts and instructions](legacy/README.md) are preserved for
-reference. Their nonblank line counts are not comparable to v2 source lines.
+The [original scripts and instructions](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/tree/34486424ef765d9091947a659c7232485a1d8c81/legacy)
+remain in Git and are excluded from v2 source archives. Their nonblank line
+counts are not comparable to v2 source lines.
 [MIT](LICENSE) applies to the new v2 implementation. The original tree had no
 license file. Rights in `legacy/` have not been verified or relicensed here.
 Confirm those rights before redistributing the historical material.

@@ -203,3 +203,56 @@ it('excludes dependency locks and generated wrappers without losing lock impleme
   const tree = names.map((path) => `100644 blob ${'a'.repeat(40)} 1\t${path}\0`).join('');
   expect(selectFiles(Buffer.from(tree)).map((file) => file.path)).toEqual(names.slice(0, 3));
 });
+
+it('counts the original stylesheet once and keeps unrelated CSS and original JavaScript', async () => {
+  const dir = repository('style project', {
+    'styles/theme.scss': 'body { color: red; }\n',
+    'styles/theme.css': 'body {\n color: red;\n}\n/*# sourceMappingURL=theme.css.map */\n',
+    'styles/theme.css.map': JSON.stringify({
+      version: 3,
+      file: 'theme.css',
+      sources: ['theme.scss'],
+      mappings: 'AAAA',
+    }),
+    'styles/custom.css': 'a { color: blue; }\n',
+    'vanilla-tilt.js': '/* MIT */\nconst original = true;\n',
+  });
+  expect(await scan([dir])).toMatchObject({
+    complete: true,
+    analyzed: 1,
+    files: 3,
+    code: 3,
+    comments: 1,
+    blanks: 0,
+    languages: [
+      { name: 'CSS', files: 1, code: 1 },
+      { name: 'JavaScript', files: 1, code: 1 },
+      { name: 'Sass', files: 1, code: 1 },
+    ],
+  });
+}, 20_000);
+
+it('keeps CSS when its source is absent, ignored, generated, comment-only or unconfirmed', async () => {
+  const files: Record<string, string> = { '.gitignore': 'ignored.scss\n' };
+  for (const stem of ['absent', 'ignored', 'generatedInput', 'comment', 'unlinked']) {
+    files[`${stem}.css`] =
+      `body { margin: 0; }\n${stem === 'unlinked' ? '' : `/*# sourceMappingURL=${stem}.css.map */\n`}`;
+    files[`${stem}.css.map`] = JSON.stringify({
+      version: 3,
+      file: `${stem}.css`,
+      sources: [`${stem}.scss`],
+      mappings: 'AAAA',
+    });
+  }
+  files['ignored.scss'] = 'a { color: blue; }\n';
+  files['generatedInput.scss'] = '/* DO NOT EDIT */\nbody { margin: 0; }\n';
+  files['comment.scss'] = '/* notes only */\n';
+  files['unlinked.scss'] = 'a { color: green; }\n';
+  const result = await scan([repository('fallback', files)]);
+  expect(result.complete).toBe(true);
+  expect(result.languages.find((lang) => lang.name === 'CSS')).toMatchObject({ files: 5, code: 5 });
+  expect(result.languages.find((lang) => lang.name === 'Sass')).toMatchObject({
+    files: 2,
+    code: 1,
+  });
+}, 20_000);

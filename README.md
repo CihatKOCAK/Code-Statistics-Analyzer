@@ -1,5 +1,7 @@
 # Code Statistics Analyzer
 
+[![CI](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/workflows/ci.yml/badge.svg)](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/workflows/ci.yml)
+
 Generate a profile card, badge or short sentence from source lines in your
 public GitHub repositories. Run locally or on GitHub Actions. No server,
 database or paid service is required by the analyzer.
@@ -86,11 +88,37 @@ Use a trusted workspace without concurrent file writers. Each changed file is
 replaced atomically. An OS failure between two renames can leave just the image
 updated. Repeating a successful run leaves identical files untouched.
 
-## Development
+## Tests and verification
 
-Run `npm ci --ignore-scripts`, `npm run lint`, `npm run typecheck`,
-`npm test` and `npm run package`. Vitest uses temporary Git fixtures and real scc. Tests
-need access to the release archive unless `CSA_SCC_ARCHIVE` is set.
+The [CI workflow](.github/workflows/ci.yml) runs the same checks on Linux,
+Windows and macOS. The badge links to GitHub's recorded runs. To reproduce
+the checks locally with Node.js 24, Git and tar, run the following commands
+from a source checkout.
+
+```sh
+npm ci --ignore-scripts
+npm run lint
+npm run typecheck
+npm test
+npm run package
+```
+
+Tests create temporary Git repositories with synthetic source files. GitHub
+API responses are simulated. No personal repository, profile data or token
+is needed. Integration tests use the real scc binary. For an offline test run
+after installation, set `CSA_SCC_ARCHIVE` to the verified platform archive.
+
+| Test suite | What it checks |
+| --- | --- |
+| [Discovery](test/github.test.ts) | Repository ownership, pagination, access errors and rate limits |
+| [Git and scc](test/scan.test.ts) | Exact counts across commits and repositories, Unicode paths, ignored files, symlinks and failure handling |
+| [Generated and vendor files](test/artifacts.test.ts) | Exact content matches, bounded source maps and preservation of original stylesheets |
+| [Rendering](test/render.test.ts) | Valid XML, escaping, stable output and layout limits |
+| [File updates](test/output.test.ts) and [profiles](test/profile.test.ts) | Marker validation, path safety and a clean Git status after repeat runs |
+| [Action](test/action.test.ts) | Runner inputs, outputs and protection against partial updates |
+
+The package check loads both compiled entrypoints outside the checkout.
+CI also verifies that the committed runtime and example SVGs match a rebuild.
 
 ## Legacy and licensing
 

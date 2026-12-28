@@ -24,8 +24,10 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm test
-      - run: npm run package
+      - name: Run synthetic tests and real Git and scc integration tests
+        run: npm test
+      - name: Build and smoke-test the CLI and Action package
+        run: npm run package
       - name: Check committed runtime and previews
         shell: bash
         run: |

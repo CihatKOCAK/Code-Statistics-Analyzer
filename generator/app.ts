@@ -4,7 +4,7 @@ import { palette, parseTemplate, parseTheme, themeNames } from '../src/styles.ts
 import type { Statistics } from '../src/types.js';
 import { designLink, readDesign } from './design.ts';
 import { maxReportBytes, parseReport } from './report.ts';
-import { embed, type Settings, workflowSettings } from './workflow.ts';
+import { embed, profileSetup, type Settings, workflowSettings } from './workflow.ts';
 
 declare const __PROFILE_WORKFLOW__: string;
 
@@ -22,7 +22,9 @@ const file = input('file');
 const dataLabel = element('data-label');
 const instructions = element<HTMLDialogElement>('instructions');
 const username = input('username');
-const profile = element<HTMLAnchorElement>('repo-link');
+const profile = document.createElement('a');
+profile.target = '_blank';
+profile.rel = 'noopener noreferrer';
 const command = element('scan-command');
 const shareDesign = element('share-design');
 let stats = measured;
@@ -166,22 +168,18 @@ toggle('md', 'yaml', (actions) => {
 // Personalize setup instructions locally. Neither the template nor the card needs a login.
 function setupInstructions() {
   element('command-feedback').textContent = '';
-  const raw = username.value.trim();
-  const login = raw.replace(/^@/, '');
-  const valid = /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i.test(login);
-  const invalid = !!raw && !valid;
+  const setup = profileSetup(username.value);
+  const { invalid, repository, url } = setup;
+  const valid = !!url;
   username.setAttribute('aria-invalid', String(invalid));
   element('login-error').hidden = !invalid;
-  element('repo-label').hidden = valid;
-  profile.hidden = !valid;
-  profile.removeAttribute('href');
-  profile.textContent = '';
   if (valid) {
-    profile.textContent = `${login}/${login}`;
-    profile.href = `https://github.com/${login}/${login}`;
+    profile.textContent = repository;
+    profile.href = url;
   }
+  element('repo-label').replaceChildren(valid ? profile : 'your profile repository');
   element('replace-login').hidden = valid;
-  command.textContent = `node dist/cli.js github --username ${valid ? login : 'YOUR_LOGIN'} --format json --history history.json --output report.json`;
+  command.textContent = setup.command;
   element<HTMLButtonElement>('copy-command').disabled = !valid;
 }
 

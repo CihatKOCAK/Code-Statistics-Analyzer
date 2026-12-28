@@ -32,6 +32,7 @@
     "build": "tsc -p tsconfig.build.json",
     "generator": "node scripts/build-generator.ts",
     "pages": "node scripts/build-generator.ts --pages",
+    "check:pages": "npm run generator && npm run pages && node scripts/check-pages.ts",
     "pages:preview": "npm run pages && node scripts/preview-pages.ts",
     "examples": "node scripts/examples.ts",
     "package": "npm run build && npm run examples && npm pack --ignore-scripts && node scripts/check-package.ts"

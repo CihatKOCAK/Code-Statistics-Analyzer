@@ -18,14 +18,15 @@ export function designLink(url: URL, settings: Settings) {
 }
 
 export function readDesign(hash: string) {
-  if (!hash || hash.length > 300) return;
+  if (!hash.startsWith('#') || hash.length > 300) return;
   const values = new URLSearchParams(hash.slice(1));
-  if (values.size !== keys.length || !keys.every((key) => values.has(key))) return;
-  const width = Number(values.get('width'));
+  if ([...values].length !== keys.length || !keys.every((key) => values.has(key))) return;
+  const widthText = values.get('width') ?? '';
+  if (!/^[1-9]\d{2,3}$/.test(widthText)) return;
+  const width = Number(widthText);
   const metrics = values.get('metrics')?.split(',') ?? [];
   const credit = values.get('credit');
   if (
-    !Number.isInteger(width) ||
     width < 360 ||
     width > 1000 ||
     !metrics.length ||

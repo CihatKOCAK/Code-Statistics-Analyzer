@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 // Match a project Pages URL without serving the checkout or accepting uploads.
 const path = '/Code-Statistics-Analyzer/';
 const html = readFileSync('build/pages/index.html');
-const server = createServer((request, response) => {
+export const server = createServer((request, response) => {
   const route = request.url?.split('?')[0];
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     response.writeHead(405, { Allow: 'GET, HEAD' }).end();
@@ -21,6 +21,8 @@ const server = createServer((request, response) => {
     response.writeHead(404).end();
   }
 });
-server.listen(4173, '127.0.0.1', () => {
-  console.log(`Local preview at http://127.0.0.1:4173${path} (Ctrl+C to stop)`);
-});
+if (import.meta.main) {
+  server.listen(4173, '127.0.0.1', () => {
+    console.log(`Local preview at http://127.0.0.1:4173${path} (Ctrl+C to stop)`);
+  });
+}

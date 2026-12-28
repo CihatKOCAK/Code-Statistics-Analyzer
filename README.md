@@ -360,7 +360,7 @@ npm run lint
 npm run typecheck
 npm test
 npm run package
-npm run generator
+npm run check:pages
 ```
 
 Tests create temporary Git repositories with synthetic source files. GitHub
@@ -374,14 +374,18 @@ after installation, set `CSA_SCC_ARCHIVE` to the verified platform archive.
 | [Cache](test/cache.test.ts) and [remote scans](test/remote-scan.test.ts) | Commit changes, corrupted entries, private isolation and revoked access |
 | [Git subprocesses](test/process.test.ts) | Credential scoping, allowed URLs and redacted diagnostics |
 | [Git and scc](test/scan.test.ts) | Exact counts across commits and repositories, Unicode paths, ignored files, symlinks and failure handling |
+| [Community contributions](test/contributions.test.ts) | Author matching, surviving lines, code bounds and incomplete Git history |
 | [Generated and vendor files](test/artifacts.test.ts) | Exact content matches, bounded source maps and preservation of original stylesheets |
 | [Growth history](test/history.test.ts) | UTC dates, month boundaries, missing measurements, zero baselines and retention |
 | [Rendering](test/render.test.ts) | Valid XML, escaping, palettes, template widths, language shares and growth layouts |
 | [Generator](test/generator.test.ts) and [report import](test/generator-report.test.ts) | Preview data, generated workflow settings, invalid reports and history checks |
+| [Pages build](scripts/check-pages.ts) | Offline parity, script integrity, public file list and project URL routing |
 | [File updates](test/output.test.ts) and [profiles](test/profile.test.ts) | Marker validation, path safety and a clean Git status after repeat runs |
 | [Action](test/action.test.ts) | Runner inputs, outputs and protection against partial updates |
 
 The package check loads both compiled entrypoints outside the checkout.
+The Pages check builds both HTML files and uses a temporary loopback server.
+It does not publish an artifact.
 CI also verifies that the committed runtime and example SVGs match a rebuild.
 
 ## Community

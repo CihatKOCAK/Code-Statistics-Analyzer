@@ -10,6 +10,20 @@ export const markers = '<!-- CODE-STATS:START -->\n<!-- CODE-STATS:END -->';
 const project =
   'https://github.com/CihatKOCAK/Code-Statistics-Analyzer#github-profile-card-generator';
 
+// The login is used in both a link and a copyable shell command.
+export function profileSetup(value: string) {
+  const raw = value.trim();
+  const login = raw.replace(/^@/, '');
+  const valid = /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i.test(login);
+  const repository = valid ? `${login}/${login}` : '';
+  return {
+    repository,
+    url: valid ? `https://github.com/${repository}` : '',
+    invalid: !!raw && !valid,
+    command: `node dist/cli.js github --username ${valid ? login : 'YOUR_LOGIN'} --format json --history history.json --output report.json`,
+  };
+}
+
 export function embed(attribution: boolean) {
   return attribution
     ? {

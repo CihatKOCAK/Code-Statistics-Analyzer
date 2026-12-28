@@ -20,7 +20,7 @@ npm run lint
 npm run typecheck
 npm test
 npm run package
-npm run generator
+npm run check:pages
 ```
 
 [CI](.github/workflows/ci.yml) runs these checks on Linux, Windows and macOS.
@@ -44,7 +44,8 @@ cannot be reused under the new rules.
 
 - Explain the change, link any related issue and list the checks you ran.
 - Include regression tests for fixes. For visual changes, preview
-  `build/profile-card-generator.html` with sample data.
+  `build/profile-card-generator.html` with sample data and try the project
+  path with `npm run pages:preview`. The Pages check builds both versions.
 - `npm run package` rebuilds `dist/`, regenerates the SVGs in `examples/`
   and smoke-tests the package. Review and commit any resulting runtime and
   SVG changes with the source. Keep the local HTML build and npm archive

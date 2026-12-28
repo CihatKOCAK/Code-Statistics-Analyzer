@@ -249,7 +249,7 @@ export function renderCard(stats, options = {}) {
     const description = [
         ...(hero || growth ? [`${lineCount(stats.code)} of source code`] : []),
         ...rows.map((row) => `${number(row.value)} ${row.label.toLowerCase()}`),
-        ...(shares && template !== 'classic'
+        ...(shares && (template !== 'classic' || metrics.length === 1)
             ? shares.length
                 ? shares.map(({ name, share }) => `${xml(name.slice(0, 100))} ${share}`)
                 : ['No source lines detected']

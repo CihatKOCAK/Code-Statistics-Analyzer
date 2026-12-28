@@ -1,5 +1,13 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
@@ -158,6 +166,14 @@ it('flags partial and total failure and never treats an empty selection as a com
   expect(await scan([root])).toMatchObject({ complete: false, failed: 1, analyzed: 0 });
   await expect(scan([])).rejects.toThrow('No eligible');
 }, 20_000);
+
+it('rejects duplicate local roots, including directory aliases, before counting twice', async () => {
+  const alias = join(root, 'alias');
+  symlinkSync(main, alias, 'junction');
+  for (const other of [main, `${main}/.`, alias]) {
+    await expect(scan([main, other])).rejects.toThrow('Duplicate local repository');
+  }
+});
 
 it('refuses traversal, oversized blobs, malformed and truncated records', () => {
   const entry = `100644 blob ${'a'.repeat(40)}`;

@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { collect, currentRevision } from './collect.js';
@@ -26,7 +26,18 @@ export function renderJson(report, includeRevisions = true) {
         };
     return `${JSON.stringify(data, null, 2)}\n`;
 }
-export function scan(sources, excluded = 0, signal = AbortSignal.timeout(20 * 60_000), cache) {
+export async function scan(sources, excluded = 0, signal = AbortSignal.timeout(20 * 60_000), cache) {
+    const roots = new Set();
+    for (const source of sources) {
+        if (typeof source !== 'string')
+            continue;
+        signal.throwIfAborted();
+        // Leave missing or inaccessible roots to the per-repository failure handler.
+        const root = await realpath(resolve(source)).catch(() => resolve(source));
+        if (roots.has(root))
+            throw new Error('Duplicate local repository. Specify each Git root only once.');
+        roots.add(root);
+    }
     return scanSources(sources, excluded, signal, cache);
 }
 async function scanSources(sources, excluded, signal, cache, privateToken) {

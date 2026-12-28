@@ -184,6 +184,13 @@ describe('Profile output', () => {
     expect(grouped).toContain('Other');
     expect(grouped).not.toMatch(/>F<|>G</);
     expect(grouped).toContain('10.0%');
+    expect(parse(grouped).getElementsByTagName('desc').item(0)?.textContent).toContain(
+      'Other 10.0%',
+    );
+    const noLines = renderCard(report(), { template, metrics: ['distribution'] });
+    expect(parse(noLines).getElementsByTagName('desc').item(0)?.textContent).toBe(
+      'No source lines detected',
+    );
   });
 
   it.each(templateNames)('respects color, title, metric and credit settings in %s', (template) => {

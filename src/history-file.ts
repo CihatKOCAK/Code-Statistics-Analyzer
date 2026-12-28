@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { measurementVersion } from './cache.js';
+import { privateRepositoryLimit } from './github.js';
 import { maxHistoryBytes, recordHistory } from './history.js';
 import { checkHistoryPath, destination } from './output.js';
 import type { Report } from './scan.js';
@@ -15,6 +16,7 @@ type Source =
       includeArchived?: boolean;
       exclude?: string[];
       includePrivate?: boolean;
+      accessible?: boolean;
     };
 
 export interface HistoryFile {
@@ -35,6 +37,9 @@ function scope(source: Source, engine: string) {
         !!source.includeForks,
         !!source.includeArchived,
         [...new Set(source.exclude?.map((name) => name.toLowerCase()))].sort(),
+        ...(source.includePrivate && source.accessible
+          ? [`accessible-top-${privateRepositoryLimit}`]
+          : []),
       ];
   const key = JSON.stringify([engine, measurementVersion, identity]);
   return `${mode}-${createHash('sha256').update(key).digest('hex')}`;

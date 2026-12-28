@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { createCache } from './cache.js';
 import { collect, currentRevision } from './collect.js';
-import { type DiscoveryOptions, discover } from './github.js';
+import { type DiscoveryOptions, discover, privateRepositoryLimit } from './github.js';
 import { analyze, installScc, sccVersion } from './scc.js';
 import type { Counts, Language, Repository, Statistics } from './types.js';
 
@@ -68,10 +68,11 @@ async function scanSources(
   privateToken?: string,
 ): Promise<Report> {
   if (!sources.length) throw new Error('No eligible repositories. No profile was generated.');
-  const aggregateOnly = sources.some((s) => typeof s !== 'string' && s.private);
+  const includesPrivate = sources.some((s) => typeof s !== 'string' && s.private);
+  const aggregateOnly = privateToken !== undefined || includesPrivate;
   const report: Report = {
     complete: false,
-    ...(aggregateOnly && { includesPrivate: true }),
+    ...(includesPrivate && { includesPrivate: true }),
     engine: `scc ${sccVersion}`,
     analyzed: 0,
     excluded,
@@ -85,6 +86,17 @@ async function scanSources(
     failures: [],
   };
   const languages = new Map<string, Language>();
+  const privateResults: { name: string; code: number; rows: Language[] }[] = [];
+  function include(rows: Language[]) {
+    report.analyzed++;
+    for (const row of rows) {
+      add(report, row);
+      const total = languages.get(row.name);
+      if (total) add(total, row);
+      else languages.set(row.name, { ...row });
+    }
+  }
+
   const root = await mkdtemp(join(tmpdir(), 'csa-'));
   try {
     let scc: string | undefined;
@@ -133,16 +145,13 @@ async function scanSources(
           }
         }
         deadline.throwIfAborted();
-        let code = 0;
-        for (const row of result) {
-          code += row.code;
-          add(report, row);
-          const total = languages.get(row.name);
-          if (total) add(total, row);
-          else languages.set(row.name, row);
+        const code = result.reduce((sum, row) => sum + row.code, 0);
+        if (isPrivate) {
+          privateResults.push({ name: name.toLowerCase(), code, rows: result });
+        } else {
+          include(result);
+          if (!aggregateOnly) report.repositories.push({ name, revision, code });
         }
-        if (!aggregateOnly) report.repositories.push({ name, revision, code });
-        report.analyzed++;
       } catch (error) {
         if (stage === 'engine setup') throw error;
         if (!aggregateOnly) report.failures.push({ name, stage });
@@ -155,6 +164,12 @@ async function scanSources(
     await rm(root, { recursive: true, force: true, maxRetries: 3 });
   }
   signal.throwIfAborted();
+  // Only measured source lines determine the private ranking. Public projects never compete.
+  privateResults.sort((a, b) => b.code - a.code || compare(a.name, b.name));
+  for (const [index, result] of privateResults.entries()) {
+    if (index < privateRepositoryLimit) include(result.rows);
+    else report.excluded++;
+  }
   report.languages = Array.from(languages.values()).sort(
     (a, b) => b.code - a.code || compare(a.name, b.name),
   );

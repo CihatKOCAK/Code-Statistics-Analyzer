@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
 import { openCache } from './cache.js';
-import { privateAccess } from './github.js';
+import { resolvePrivateAccess } from './private-scope.js';
 import { emitReport, profileOptions } from './profile.js';
 import { renderJson, scan, scanGitHub } from './scan.js';
 import { templateNames, themeNames } from './styles.js';
@@ -9,7 +9,9 @@ const usage = [
     'csa scan <git-root> [...]                         (default json)',
     'csa github --username <login>                    (default text)',
     '  [--include-forks] [--include-archived] [--exclude <name>] (repeatable)',
-    '  [--include-private] reads CSA_PRIVATE_REPOSITORIES and CSA_PRIVATE_TOKEN',
+    '  [--include-private] reads CSA_PRIVATE_TOKEN for personal private repositories',
+    '  [--private-scope selected|accessible] selected requires CSA_PRIVATE_REPOSITORIES',
+    '    accessible adds the top 100 private projects by code, or public only without a token',
     '  [--allow-private-stats] required for files, CI or redirected private results',
     'Both commands accept:',
     '  --cache-dir <workspace-relative directory>  (never caches private GitHub scans)',
@@ -30,6 +32,7 @@ async function main() {
             'include-forks': { type: 'boolean' },
             'include-archived': { type: 'boolean' },
             'include-private': { type: 'boolean' },
+            'private-scope': { type: 'string' },
             'allow-private-stats': { type: 'boolean' },
             'cache-dir': { type: 'string' },
             history: { type: 'string' },
@@ -52,18 +55,22 @@ async function main() {
         console.log(usage);
         return;
     }
-    const { username, 'include-forks': includeForks, 'include-archived': includeArchived, 'include-private': includePrivate, 'allow-private-stats': allowPrivateStats, 'cache-dir': cacheDir, history, exclude, format, ...display } = values;
+    const { username, 'include-forks': includeForks, 'include-archived': includeArchived, 'include-private': includePrivate, 'private-scope': scope, 'allow-private-stats': allowPrivateStats, 'cache-dir': cacheDir, history, exclude, format, ...display } = values;
     const local = command === 'scan';
-    if (local
-        ? !paths.length ||
-            username ||
-            includeForks ||
-            includeArchived ||
-            exclude ||
-            includePrivate ||
-            allowPrivateStats
-        : command !== 'github' || paths.length || !username || (allowPrivateStats && !includePrivate))
+    if ((scope !== undefined && !includePrivate) ||
+        (local
+            ? !paths.length ||
+                username ||
+                includeForks ||
+                includeArchived ||
+                exclude ||
+                includePrivate ||
+                allowPrivateStats
+            : command !== 'github' || paths.length || !username || (allowPrivateStats && !includePrivate)))
         throw new Error(usage);
+    const token = process.env.GITHUB_TOKEN;
+    const credential = process.env.CSA_PRIVATE_TOKEN;
+    const privateRequested = includePrivate && (scope !== 'accessible' || !!credential);
     const options = profileOptions({
         ...display,
         history: history === undefined
@@ -78,13 +85,14 @@ async function main() {
                         includeForks,
                         includeArchived,
                         exclude,
-                        includePrivate,
+                        includePrivate: privateRequested,
+                        accessible: scope === 'accessible',
                     },
             },
         allowPrivateStats,
         format: format ?? (local ? 'json' : 'text'),
     });
-    if (includePrivate &&
+    if (privateRequested &&
         !allowPrivateStats &&
         (options.output ||
             options.readme ||
@@ -94,23 +102,23 @@ async function main() {
             process.env.GITHUB_ACTIONS)) {
         throw new Error('Private statistics require --allow-private-stats outside an interactive preview.');
     }
+    const access = includePrivate
+        ? resolvePrivateAccess(scope, process.env.CSA_PRIVATE_REPOSITORIES, credential, token)
+        : undefined;
     const cache = await openCache(process.cwd(), cacheDir);
-    const token = process.env.GITHUB_TOKEN;
     const report = local
         ? await scan(paths, 0, undefined, cache)
         : await scanGitHub(username, {
             token,
             cache,
-            privateAccess: includePrivate
-                ? privateAccess(process.env.CSA_PRIVATE_REPOSITORIES?.split(',').map((s) => s.trim()) ?? [], process.env.CSA_PRIVATE_TOKEN, token)
-                : undefined,
+            privateAccess: access,
             includeForks,
             includeArchived,
             exclude,
         });
     if (!report.complete) {
         process.exitCode = 1;
-        process.stderr.write(includePrivate ? 'Incomplete private scan. No profile was generated.\n' : renderJson(report));
+        process.stderr.write(access ? 'Incomplete private scan. No profile was generated.\n' : renderJson(report));
         return;
     }
     if (cache)

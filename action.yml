@@ -14,10 +14,13 @@ inputs:
     description: Include eligible archived repositories
     default: 'false'
   include-private:
-    description: Also scan explicitly selected personal private repositories
+    description: Enable a private scope alongside all eligible public repositories
     default: 'false'
+  private-scope:
+    description: Use selected (default) for exact names or accessible for the top 100 personal private repositories by code. Accessible falls back to public only when private-token is absent.
+    required: false
   private-repositories:
-    description: Secret containing comma-separated private repository names without owners
+    description: Secret containing 1–100 comma-separated personal private names for selected scope
     required: false
   private-token:
     description: Separate fine-grained GitHub token restricted to read-only access to those repositories

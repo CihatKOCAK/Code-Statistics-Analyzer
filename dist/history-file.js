@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { measurementVersion } from './cache.js';
+import { privateRepositoryLimit } from './github.js';
 import { maxHistoryBytes, recordHistory } from './history.js';
 import { checkHistoryPath, destination } from './output.js';
 // Track a portfolio across changes in repository membership. Never hash tokens
@@ -17,6 +18,9 @@ function scope(source, engine) {
             !!source.includeForks,
             !!source.includeArchived,
             [...new Set(source.exclude?.map((name) => name.toLowerCase()))].sort(),
+            ...(source.includePrivate && source.accessible
+                ? [`accessible-top-${privateRepositoryLimit}`]
+                : []),
         ];
     const key = JSON.stringify([engine, measurementVersion, identity]);
     return `${mode}-${createHash('sha256').update(key).digest('hex')}`;

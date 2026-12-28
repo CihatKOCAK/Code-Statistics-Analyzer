@@ -154,6 +154,78 @@ const privateInputs = {
   'INPUT_PRIVATE-TOKEN': 'github_pat_demo',
 };
 
+const optionalToken = {
+  'INPUT_INCLUDE-PRIVATE': 'true',
+  'INPUT_ALLOW-PRIVATE-STATS': 'true',
+  'INPUT_PRIVATE-SCOPE': 'accessible',
+};
+
+it.each([undefined, ''])('uses public discovery when the optional token is %s', async (value) => {
+  await runAction({ ...env, ...optionalToken, 'INPUT_PRIVATE-TOKEN': value });
+  expect(scanGitHub).toHaveBeenCalledExactlyOnceWith('Ada', {
+    token: 'example-only',
+    includeForks: false,
+    includeArchived: false,
+    exclude: undefined,
+  });
+  expect(await readFile(outputs, 'utf8')).toContain('complete=true');
+});
+
+it('uses the private token for accessible discovery without needing a name list', async () => {
+  vi.mocked(scanGitHub).mockResolvedValue({ ...report, includesPrivate: true });
+  await runAction({
+    ...env,
+    ...optionalToken,
+    'INPUT_PRIVATE-TOKEN': 'github_pat_fixture',
+    INPUT_FORMAT: 'json',
+  });
+  expect(scanGitHub).toHaveBeenCalledExactlyOnceWith(
+    'Ada',
+    expect.objectContaining({
+      token: 'example-only',
+      privateAccess: { accessible: true, token: 'github_pat_fixture' },
+    }),
+  );
+  const file = await readFile(join(root, 'profile/code-stats.json'), 'utf8');
+  expect(JSON.parse(file)).toMatchObject({ includesPrivate: true, repositories: [], code: 35 });
+  expect(file + (await readFile(outputs, 'utf8'))).not.toMatch(/github_pat|widget|example-only/);
+});
+
+it('never widens a selection or falls back to public on invalid settings', async () => {
+  const enabled = { ...env, ...optionalToken, 'INPUT_PRIVATE-TOKEN': 'github_pat_fixture' };
+  for (const invalid of [
+    { 'INPUT_INCLUDE-PRIVATE': 'false', 'INPUT_ALLOW-PRIVATE-STATS': 'false' },
+    { 'INPUT_ALLOW-PRIVATE-STATS': 'false' },
+    { 'INPUT_PRIVATE-SCOPE': 'all' },
+    { 'INPUT_PRIVATE-REPOSITORIES': 'one' },
+    { 'INPUT_PRIVATE-TOKEN': '  ' },
+    { 'INPUT_PRIVATE-TOKEN': 'invalid' },
+    { INPUT_TOKEN: enabled['INPUT_PRIVATE-TOKEN'] },
+    { RUNNER_DEBUG: '1' },
+  ]) {
+    await expect(runAction({ ...enabled, ...invalid })).rejects.toThrow();
+  }
+  expect(scanGitHub).not.toHaveBeenCalled();
+  expect(await readFile(join(root, 'README.md'), 'utf8')).toBe(readme);
+});
+
+it('keeps the last card if the configured token fails instead of retrying publicly', async () => {
+  const card = join(root, 'card.svg');
+  await writeFile(card, 'last good');
+  vi.mocked(scanGitHub).mockRejectedValueOnce(new Error('GitHub API access denied (HTTP 401).'));
+  await expect(
+    runAction({
+      ...env,
+      ...optionalToken,
+      'INPUT_PRIVATE-TOKEN': 'github_pat_expired',
+      INPUT_OUTPUT: 'card.svg',
+    }),
+  ).rejects.toThrow('401');
+  expect(scanGitHub).toHaveBeenCalledTimes(1);
+  expect(await readFile(card, 'utf8')).toBe('last good');
+  await expect(readFile(outputs)).rejects.toMatchObject({ code: 'ENOENT' });
+});
+
 it('requires two independent opt-ins, a selection and a dedicated credential before access', async () => {
   for (const invalid of [
     { 'INPUT_INCLUDE-PRIVATE': 'false' },
@@ -383,4 +455,19 @@ it('isolates account, filter and private history scopes without storing project 
   vi.mocked(scanGitHub).mockResolvedValue(report);
   await expect(scanOn('2025-01-15', separate)).rejects.toThrow();
   expect(await readFile(path, 'utf8')).toBe(privateHistory);
+});
+
+it('preserves public history on fallback and isolates accessible history from both other scopes', async () => {
+  await scanOn('2025-01-01');
+  await scanOn('2025-01-02', optionalToken);
+  const previous = await historyFile();
+  const authorized = { ...optionalToken, 'INPUT_PRIVATE-TOKEN': 'github_pat_demo' };
+  vi.mocked(scanGitHub).mockResolvedValue({ ...report, includesPrivate: true });
+  await expect(scanOn('2025-01-03', authorized)).rejects.toThrow();
+  expect(await historyFile()).toBe(previous);
+  const separate = { INPUT_HISTORY: 'profile/automatic.json' };
+  await scanOn('2025-01-03', { ...authorized, ...separate });
+  await expect(scanOn('2025-01-04', { ...privateInputs, ...separate })).rejects.toThrow();
+  vi.mocked(scanGitHub).mockResolvedValue(report);
+  await expect(scanOn('2025-01-04', { ...optionalToken, ...separate })).rejects.toThrow();
 });

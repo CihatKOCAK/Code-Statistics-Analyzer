@@ -1,0 +1,20 @@
+{
+  "name": "code-statistics-analyzer",
+  "version": "2.0.0-dev",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "biome lint src",
+    "test": "vitest run",
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@types/node": "24.19.5",
+    "@xmldom/xmldom": "0.9.12",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  }
+}

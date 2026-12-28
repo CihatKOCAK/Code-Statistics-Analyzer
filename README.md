@@ -1,29 +1,22 @@
 # Code Statistics Analyzer
 
-## Description
-This PowerShell script helps you analyze code statistics within a specified directory. It calculates and presents the total number of files and code lines for each project found in the provided root path. The script supports various file extensions (such as `.html`, `.css`, `.js`, `.ts`, `.jsx`, `.tsx`) and excludes the `node_modules` directory from the count.
+Generate GitHub profile statistics for code in public repositories with Git,
+[Boyter's scc](https://github.com/boyter/scc) and Node.js 24. Counts describe a
+repository snapshot, including contributions by others. They do not measure
+individual authorship.
 
-In short, the most resources are getting MERN stack friends for now ㋡
+## Development
 
-## How to Use
-1. Make sure you have PowerShell || Git Bash || Bash installed on your system.
-2. Clone this repository or copy the script code to a local `.ps1` || `.sh` file.
+Use Node.js 24 LTS and Git. Run `npm ci --ignore-scripts`, `npm run lint`,
+`npm run typecheck`, `npm run build` and `npm test`.
 
-## Running the Script
-1. Open PowerShell.
-2. Navigate to the directory where you saved the script using the `cd` command.
-3. Run the script by entering `.\codeCounter.ps1`. || `./codeCounter.sh`
+## Legacy
 
-## Usage
-1. The script will prompt you to enter the root directory path. Provide the path to the directory you want to analyze.
-2. If the root directory corresponds to a Git repository, the script will show code statistics for that project alone.
-3. If the root directory contains multiple projects, the script will display the statistics for each project individually.
+The [original scripts and instructions](legacy/README.md) are preserved for
+reference. Their nonblank line counts are not comparable to v2 source lines.
 
-**Note:**
-- The script counts the number of projects based on the presence of `.git` directories. It only counts projects that are part of a Git repository.
-- It won't work properly if you try to count non-git projects.
+## Licensing
 
-
-You can exit the script by pressing 'E' or continue with a new root path by pressing 'N' when prompted.
-
-Feel free to modify and enhance the script to suit your specific needs!
+[MIT](LICENSE) applies to the new v2 implementation. The original tree had no
+license file. Rights in `legacy/` have not been verified or relicensed here.
+Confirm those rights before redistributing the historical material.

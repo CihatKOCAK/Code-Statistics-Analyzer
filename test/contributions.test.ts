@@ -3,10 +3,10 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { blameLines, checkHistory } from '../src/blame.js';
 import { authorEmails, codeBounds, contributions, contributionText } from '../src/contributions.js';
-import { isolatedGitConfig } from '../src/process.js';
+import * as processes from '../src/process.js';
 
 const base = mkdtempSync(join(tmpdir(), 'csa contribution '));
 const main = join(base, 'mixed');
@@ -36,7 +36,7 @@ function git(cwd: string, ...args: string[]) {
         TEMP,
         TMP,
         TMPDIR,
-        ...isolatedGitConfig,
+        ...processes.isolatedGitConfig,
         GIT_ALLOW_PROTOCOL: 'file',
       },
     },
@@ -97,6 +97,63 @@ it('attributes only retained committed lines across selected repositories and em
   expect(text).toContain('Attributed code lines (bounds): 2–3');
   expect(text).not.toMatch(/example.invalid|shared|alias|mixed|retained comment/);
 }, 90_000);
+
+it('matches aliases using the selected commit even if HEAD and the working mailmap change', async () => {
+  const root = join(base, 'mailmap');
+  mkdirSync(root);
+  git(root, 'init', '-q', '--template=', '-b', 'trunk');
+  const map = (name: string) => `<${name}@example.invalid> <former@example.invalid>\n`;
+  commit(root, 'former', { 'demo.ts': 'export const value = 1;\n', '.mailmap': map('ada') });
+  const revision = git(root, 'rev-parse', 'HEAD');
+  expect(git(root, 'blame', '--line-porcelain', revision, '--', 'demo.ts')).toContain(
+    'author-mail <ada@example.invalid>',
+  );
+  commit(root, 'other', { '.mailmap': map('later') });
+  writeFileSync(join(root, '.mailmap'), map('dirty'));
+  const blame = (sha: string, authors: ReadonlySet<string>) =>
+    blameLines(root, base, sha, 'demo.ts', 1, authors, AbortSignal.timeout(5000));
+  expect(await blame(revision, emails)).toEqual({ attributed: 1, nonblank: 1 });
+  expect(await blame(revision, authorEmails('former@example.invalid'))).toEqual({
+    attributed: 0,
+    nonblank: 0,
+  });
+  expect(await blame(git(root, 'rev-parse', 'HEAD'), emails)).toEqual({
+    attributed: 0,
+    nonblank: 0,
+  });
+}, 20_000);
+
+it('leaves empty author emails unattributed and preserves other contributors in the file', async () => {
+  const root = join(base, 'empty-email');
+  mkdirSync(root);
+  git(root, 'init', '-q', '--template=', '-b', 'trunk');
+  commit(root, 'ada', { 'demo.ts': 'first();\n' });
+  writeFileSync(join(root, 'demo.ts'), 'first();\nsecond();\n');
+  git(root, 'add', 'demo.ts');
+  git(root, 'commit', '-qm', 'second', '--author', 'Anonymous <>');
+  const revision = git(root, 'rev-parse', 'HEAD');
+  expect(git(root, 'blame', '--line-porcelain', revision, '--', 'demo.ts')).toContain(
+    'author-mail <>',
+  );
+  expect(
+    await blameLines(root, base, revision, 'demo.ts', 2, emails, AbortSignal.timeout(5000)),
+  ).toEqual({ attributed: 1, nonblank: 1 });
+}, 20_000);
+
+it('still rejects missing, malformed or duplicate author metadata', async () => {
+  const sha = 'a'.repeat(40);
+  const run = vi.spyOn(processes, 'run');
+  try {
+    for (const author of ['', 'author-mail <bad address>\n', 'author-mail <>\nauthor-mail <>\n']) {
+      run.mockResolvedValueOnce(Buffer.from(`${sha} 1 1 1\n${author}\tline\n`));
+      await expect(
+        blameLines(main, base, sha, source, 1, emails, AbortSignal.timeout(5000)),
+      ).rejects.toThrow(/snapshot/);
+    }
+  } finally {
+    run.mockRestore();
+  }
+});
 
 it('reports an exact count when code ownership is unambiguous', () => {
   expect(codeBounds(4, 2, 4)).toEqual({ minimum: 2, maximum: 2 });

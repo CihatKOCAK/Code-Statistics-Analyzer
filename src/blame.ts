@@ -70,10 +70,16 @@ export async function blameLines(
   )
     throw invalid;
 
+  // The work tree is deliberately empty. Read the committed identity map
+  // from this snapshot even if HEAD moves while the scan is in progress.
   const output = await git(
     root,
     work,
     signal,
+    '-c',
+    `mailmap.blob=${revision}:.mailmap`,
+    '-c',
+    'mailmap.file=/dev/null',
     'blame',
     '--line-porcelain',
     '--no-textconv',
@@ -97,10 +103,10 @@ export async function blameLines(
       if (!header || Number(header[1]) !== seen + 1) throw invalid;
       expectHeader = false;
     } else if (record.startsWith('author-mail ')) {
-      // Match Git's author identity, including any trusted repository mailmap.
-      const email = /^author-mail <([^<>\s]+)>$/.exec(record)?.[1];
-      if (!email || mine !== undefined) throw invalid;
-      mine = emails.has(email.toLowerCase());
+      // Git permits an empty author email. It identifies no selected author.
+      const email = /^author-mail <([^<>\s]*)>$/.exec(record)?.[1];
+      if (email === undefined || mine !== undefined) throw invalid;
+      mine = email !== '' && emails.has(email.toLowerCase());
     } else if (record.startsWith('\t')) {
       if (mine === undefined) throw invalid;
       if (mine) {

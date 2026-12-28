@@ -63,7 +63,10 @@ same source filters and pinned scc archive apply as for a local scan.
 For each measured file, [git blame](https://git-scm.com/docs/git-blame)
 reports the author of the last change to each line in that snapshot.
 `CSA_AUTHOR_EMAILS` matches these email addresses case-insensitively.
-Git mailmap configuration may affect the result. Emails are self-reported.
+Git applies the `.mailmap` from the selected commit. Use the canonical
+addresses in that file. Changes in the working tree and external mailmaps
+do not override the snapshot. An empty author email gets no credit and
+does not affect other lines. Emails are self-reported.
 Reformatting, squashing and later edits can change attribution. Deleted
 lines and contributions on other branches are outside the snapshot.
 

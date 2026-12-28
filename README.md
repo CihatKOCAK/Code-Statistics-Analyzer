@@ -26,11 +26,20 @@ See [all themes and templates](#themes-and-templates) for more previews.
 
 ## GitHub Actions
 
-Copy the [weekly and manual workflow](examples/profile-workflow.yml) into
-your profile repository after adding the [README markers](#update-a-readme).
-The example's `@v2` is **unreleased**. Replace it with a reviewed full commit
-SHA available on GitHub. The Action generates files with read access. An
-optional job commits only changed files with write access.
+To add the card to your own GitHub profile, use your public profile
+repository (`YOUR_USERNAME/YOUR_USERNAME`). No personal token is needed for
+public repositories.
+
+1. Add the [two markers](#update-a-readme) to `README.md` where you want the card.
+2. Copy the [workflow](examples/profile-workflow.yml) to
+   `.github/workflows/code-statistics.yml` on the default branch. Keep the
+   pinned Action reference. The workflow detects your username automatically.
+3. Open **Actions → Update Code Statistics → Run workflow**. The workflow
+   also runs every Monday at 03:23 UTC.
+
+The scan has read access. A separate `publish` job commits changes to the
+README, SVG and history. For a preview without commits, remove that job
+before adding the workflow and download the scan artifact instead.
 See the [setup, inputs, outputs and packaging guide](docs/action.md).
 
 ## CLI
@@ -49,7 +58,8 @@ csa github --username octocat --format svg --theme dark --output profile/code-st
 ```
 
 Local scans measure committed HEAD in one or more Git roots and default to
-JSON. GitHub mode defaults to text. Without file options, output goes to
+JSON. Specify each root once. Duplicate paths to the same directory are
+rejected. GitHub mode defaults to text. Without file options, output goes to
 stdout. Use `--output` to preserve an existing file on failure. The optional
 `GITHUB_TOKEN` environment variable is only used for GitHub API discovery.
 Do not put tokens in command arguments.

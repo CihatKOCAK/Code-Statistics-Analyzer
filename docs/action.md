@@ -2,16 +2,18 @@
 
 The Action **only writes local files**. It never commits or pushes. Use the
 [profile workflow](../examples/profile-workflow.yml) as a starting point.
-The example's `@v2` is a placeholder for an unpublished release. Replace it
-with a reviewed, reachable full commit SHA containing the built runtime before
-enabling the workflow. GitHub cannot fetch a local branch.
+The example pins the analyzer to a full commit SHA that includes the built
+runtime. Keep the `uses` path and SHA when copying it. To upgrade later,
+review the new runtime and update the pin.
 
 ## Setup
 
-1. In your public profile repository, place one [marker pair](../README.md#update-a-readme)
-   where the result should appear. Keep the markers outside fenced code.
-2. Copy the template to `.github/workflows/code-statistics.yml`. Set the
-   analyzer ref. Keep the profile repository's own default branch selected.
+1. In your public profile repository (`YOUR_USERNAME/YOUR_USERNAME`), place
+   one [marker pair](../README.md#update-a-readme) in `README.md` where the
+   result should appear. Keep the markers outside fenced code.
+2. Copy the template to `.github/workflows/code-statistics.yml` on the default
+   branch. The expression `${{ github.repository_owner }}` selects your own
+   personal account. No fork of the analyzer is needed.
 3. For an initial dry run, remove the `publish` job. Run the workflow manually
    and inspect the one-day artifact. Add the job when automatic commits are
    intended and branch protections permit them.

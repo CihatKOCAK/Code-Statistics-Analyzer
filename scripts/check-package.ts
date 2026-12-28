@@ -15,6 +15,9 @@ try {
   assert.match(metadata, /main: dist\/main.js/);
   assert.match(metadata, /^ {2}history:$/m);
   assert.match(metadata, /^ {2}template:$/m);
+  const workflow = readFileSync(join(cwd, 'examples', 'profile-workflow.yml'), 'utf8');
+  assert.match(workflow, /uses: CihatKOCAK\/Code-Statistics-Analyzer@[a-f0-9]{40}$/m);
+  assert.match(workflow, /username: \$\{\{ github\.repository_owner \}\}$/m);
   const help = execFileSync(process.execPath, ['dist/cli.js', '--help'], { cwd, encoding: 'utf8' });
   assert.match(help, /csa github/);
   assert.match(help, /--history/);

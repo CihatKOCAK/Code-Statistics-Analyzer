@@ -25,8 +25,8 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      # v2 is unreleased. Replace @v2 with a reviewed full commit SHA before enabling.
-      - uses: CihatKOCAK/Code-Statistics-Analyzer@v2
+      # Keep the analyzer path and commit pin. The username comes from your repository.
+      - uses: CihatKOCAK/Code-Statistics-Analyzer@df87ca7ab2e4c6096cd6418fc8d253a01f40d0db
         id: statistics
         with:
           username: ${{ github.repository_owner }}

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { discover, privateAccess } from '../src/github.js';
+import { accessibleAccess, discover, privateAccess } from '../src/github.js';
 
 const repo = {
   owner: { login: 'Ada', type: 'User' },
@@ -211,7 +211,7 @@ it('rejects missing, broad, duplicate and ambiguous private selections before an
     [' a'],
     ['a b'],
     ['a'.repeat(101)],
-    Array.from({ length: 51 }, (_, i) => `name-${i}`),
+    Array.from({ length: 101 }, (_, i) => `name-${i}`),
   ]) {
     await expect(discover('Ada', { privateAccess: { names, token } })).rejects.toThrow('distinct');
   }
@@ -302,4 +302,162 @@ it('enforces the combined repository limit before private requests', async () =>
   }
   await expect(discover('Ada', { privateAccess: access })).rejects.toThrow('limit exceeded (500)');
   expect(request).toHaveBeenCalledTimes(5);
+});
+
+it('accepts 100 distinct private names in selection mode', () => {
+  const names = Array.from({ length: 100 }, (_, i) => `name-${i}`);
+  expect(privateAccess(names, token)).toEqual({ names, token });
+});
+
+const active = { ...hidden, disabled: false };
+const automatic = { token: 'public', privateAccess: accessibleAccess(token) };
+const user = { login: 'Ada', type: 'User' };
+
+it('checks the token owner and pages over active personal private repositories with isolated credentials', async () => {
+  request
+    .mockResolvedValueOnce(Response.json([repo]))
+    .mockResolvedValueOnce(Response.json(user))
+    .mockResolvedValueOnce(
+      Response.json(
+        [
+          active,
+          { ...active, name: 'fork', fork: true },
+          { ...active, name: 'archive', archived: true },
+          { ...active, name: 'disabled', disabled: true },
+          { ...active, name: 'excluded' },
+          { ...active, name: 'organization', owner: { login: 'Ada', type: 'Organization' } },
+          { ...active, owner: { login: 'Grace', type: 'User' } },
+          { ...active, name: 'internal', visibility: 'internal' },
+          { ...active, name: 'visible', private: false, visibility: 'public' },
+        ],
+        next,
+      ),
+    )
+    .mockResolvedValueOnce(Response.json([{ ...active, name: 'other' }]));
+  expect(
+    await discover('ada', {
+      ...automatic,
+      includeArchived: true,
+      includeForks: true,
+      exclude: ['EXCLUDED'],
+    }),
+  ).toEqual({
+    repositories: [
+      { owner: 'Ada', name: 'example', branch: 'release/stable', sizeKiB: 12 },
+      { owner: 'Ada', name: 'Hidden', branch: 'release/stable', sizeKiB: 12, private: true },
+      { owner: 'Ada', name: 'other', branch: 'release/stable', sizeKiB: 12, private: true },
+    ],
+    excluded: 8,
+  });
+  const endpoint =
+    'https://api.github.com/user/repos?affiliation=owner&visibility=private&sort=full_name&direction=asc&per_page=100';
+  expect(request.mock.calls.map(([url]) => url)).toEqual([
+    'https://api.github.com/users/ada/repos?type=owner&per_page=100&page=1',
+    'https://api.github.com/user',
+    `${endpoint}&page=1`,
+    `${endpoint}&page=2`,
+  ]);
+  for (const [i, [, init]] of request.mock.calls.entries()) {
+    expect(init).toMatchObject({ method: 'GET', redirect: 'error' });
+    expect(new Headers(init?.headers).get('authorization')).toBe(
+      i === 0 ? 'Bearer public' : `Bearer ${token}`,
+    );
+  }
+});
+
+it('rejects ambiguous modes and unsafe automatic credentials before any request', async () => {
+  expect(() => accessibleAccess('ghp_classic')).toThrow('fine-grained');
+  expect(() => accessibleAccess(token, ` ${token} `)).toThrow('separate');
+  const both = { ...access, ...automatic.privateAccess };
+  await expect(discover('Ada', { privateAccess: both })).rejects.toThrow('one private access mode');
+  await expect(discover('Ada', { ...automatic, token })).rejects.toThrow('separate');
+  vi.stubEnv('NODE_DEBUG', '*');
+  await expect(discover('Ada', automatic)).rejects.toThrow('Disable Node debug');
+  expect(request).not.toHaveBeenCalled();
+});
+
+it('requires a matching authenticated personal account before listing private repositories', async () => {
+  for (const data of [null, {}, { ...user, type: 'Organization' }, { ...user, login: 'Grace' }]) {
+    request.mockResolvedValueOnce(Response.json([repo])).mockResolvedValueOnce(Response.json(data));
+    await expect(discover('Ada', automatic)).rejects.toThrow(
+      /^Private token owner does not match the requested GitHub user\.$/,
+    );
+  }
+  expect(request).toHaveBeenCalledTimes(8);
+});
+
+it('retains public results when no active private repositories are accessible', async () => {
+  for (const rows of [[], [{ ...active, archived: true }]]) {
+    request
+      .mockResolvedValueOnce(Response.json([repo]))
+      .mockResolvedValueOnce(Response.json(user))
+      .mockResolvedValueOnce(Response.json(rows));
+    const result = await discover('Ada', automatic);
+    expect(result.repositories.map((r) => r.name)).toEqual(['example']);
+    expect(result.excluded).toBe(rows.length);
+  }
+});
+
+it('rejects incomplete, unsafe and repeated private metadata without disclosing it', async () => {
+  for (const rows of [
+    [],
+    [{ ...active, name: 'HIDDEN' }],
+    [{ ...active, name: 'example' }],
+    [{ ...active, name: 'secret.git' }],
+    [{ ...active, disabled: undefined }],
+    [{ ...active, archived: 'false' }],
+    [{ ...active, private: undefined }],
+  ]) {
+    request
+      .mockResolvedValueOnce(Response.json([repo]))
+      .mockResolvedValueOnce(Response.json(user))
+      .mockResolvedValueOnce(Response.json([active], next))
+      .mockResolvedValueOnce(Response.json(rows));
+    const result = discover('Ada', automatic);
+    await expect(result).rejects.toThrow(/Invalid|Repeated/);
+    await expect(result).rejects.not.toThrow(/hidden|example|secret|github_pat|https:/i);
+  }
+});
+
+it('never publishes partial discovery or reveals private failure details', async () => {
+  const sensitive = `https://other.invalid/hidden?token=${token}`;
+  for (const failed of ['account', 'page', 'transport']) {
+    request.mockResolvedValueOnce(Response.json([repo]));
+    if (failed !== 'account')
+      request
+        .mockResolvedValueOnce(Response.json(user))
+        .mockResolvedValueOnce(Response.json([active], next));
+    if (failed === 'transport') request.mockRejectedValueOnce(new Error(sensitive));
+    else request.mockResolvedValueOnce(new Response(sensitive, { status: 403 }));
+    const result = discover('Ada', automatic);
+    await expect(result).rejects.toThrow(/HTTP 403|request failed/);
+    await expect(result).rejects.not.toThrow(/hidden|github_pat|other\.invalid/i);
+  }
+});
+
+it('discovers more than 100 private repositories and counts all metadata against the combined limit', async () => {
+  for (const count of [100, 101]) {
+    const skipped = Array.from({ length: count }, (_, i) => ({
+      ...repo,
+      name: `fork-${i}`,
+      fork: true,
+    }));
+    if (count > 100) request.mockResolvedValueOnce(Response.json(skipped.splice(0, 100), next));
+    request
+      .mockResolvedValueOnce(Response.json(skipped))
+      .mockResolvedValueOnce(Response.json(user));
+    for (let page = 0; page < 4; page++) {
+      const rows = Array.from({ length: 100 }, (_, i) => ({
+        ...active,
+        name: `private-${page}-${i}`,
+      }));
+      request.mockResolvedValueOnce(Response.json(rows, page < 3 ? next : undefined));
+    }
+    const result = discover('Ada', automatic);
+    if (count > 100) {
+      await expect(result).rejects.toThrow('limit exceeded (500)');
+    } else {
+      expect((await result).repositories).toHaveLength(400);
+    }
+  }
 });

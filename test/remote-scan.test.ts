@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createCache } from '../src/cache.js';
 import { run, runRemote } from '../src/process.js';
+import { emitReport } from '../src/profile.js';
 import { type Report, renderJson, scanGitHub } from '../src/scan.js';
 import { analyze, installScc } from '../src/scc.js';
 
@@ -31,6 +32,7 @@ const head = (sha = revision, branch = 'main') =>
   Buffer.from(`ref: refs/heads/${branch}\tHEAD\n${sha}\tHEAD\n`);
 const request = vi.fn<typeof fetch>();
 const remote = vi.mocked(runRemote);
+const clones = new Map<string, string>();
 let root: string;
 let cache: ReturnType<typeof createCache>;
 
@@ -48,24 +50,30 @@ beforeEach(async () => {
   );
 
   // Exercise the real HEAD parser and collection path without network or binaries.
-  const privateDirs = new Set<string>();
+  clones.clear();
   remote.mockImplementation(async (op, cwd, _signal, url) => {
     if (op === 'head') return head();
     if (op !== 'clone') throw new Error('Unexpected remote operation');
-    if (url === vault) privateDirs.add(cwd);
+    clones.set(cwd, url);
     await mkdir(join(cwd, 'objects.git'));
     return Buffer.alloc(0);
   });
   vi.mocked(run).mockImplementation(async (_file, args, cwd) => {
     if (args.includes('rev-parse'))
-      return Buffer.from(privateDirs.has(cwd) ? privateRevision : revision);
+      return Buffer.from(clones.get(cwd) === vault ? privateRevision : revision);
     if (args.includes('symbolic-ref')) return Buffer.from('refs/heads/main');
     if (args.includes('ls-tree')) return Buffer.alloc(0);
     throw new Error('Unexpected Git command');
   });
   vi.mocked(installScc).mockResolvedValue('scc');
   vi.mocked(analyze).mockImplementation(async (_exe, dir) => [
-    { name: 'Go', code: privateDirs.has(dirname(dir)) ? 9 : 2, files: 1, comments: 0, blanks: 0 },
+    {
+      name: 'Go',
+      code: clones.get(dirname(dir)) === vault ? 9 : 2,
+      files: 1,
+      comments: 0,
+      blanks: 0,
+    },
   ]);
 });
 afterEach(async () => {
@@ -76,7 +84,7 @@ afterEach(async () => {
 function expectAggregate(report: Report) {
   expect(report).toMatchObject({ includesPrivate: true, repositories: [], failures: [] });
   for (const json of [renderJson(report), renderJson(report, false)]) {
-    expect(json).not.toMatch(/Ada|widget|vault|123456789|github_pat|public-token|[a-f0-9]{40}/);
+    expect(json).not.toMatch(/Ada|widget|vault|123456789|github_pat|public-token|[a-f0-9]{40}/i);
   }
 }
 
@@ -98,6 +106,101 @@ it('reuses public counts and always fetches selected private sources with their 
   expect(
     request.mock.calls.map(([, init]) => new Headers(init?.headers).get('authorization')),
   ).toEqual(['Bearer public-token', `Bearer ${token}`, 'Bearer public-token', `Bearer ${token}`]);
+});
+
+const automatic = { accessible: true as const, token };
+
+it('keeps public counts anonymous when no accessible private repositories qualify', async () => {
+  request
+    .mockResolvedValueOnce(Response.json([project]))
+    .mockResolvedValueOnce(Response.json(project.owner))
+    .mockResolvedValueOnce(Response.json([{ ...hidden, disabled: true }]));
+  const report = await scanGitHub('Ada', { privateAccess: automatic });
+  expect(report).toMatchObject({
+    complete: true,
+    analyzed: 1,
+    excluded: 1,
+    code: 2,
+    repositories: [],
+    failures: [],
+  });
+  expect(report.includesPrivate).toBeUndefined();
+});
+
+function counts(name: string, code: number, files = 1) {
+  return { name, code, files, comments: files, blanks: files * 2 };
+}
+
+function rankedScan(failLast = false) {
+  // The largest download has the fewest source lines. Both final-page projects must win.
+  const candidates = [
+    'VAULT-Z',
+    'vault-small',
+    ...Array.from({ length: 98 }, (_, i) => `vault-${i}`),
+    'vault-a',
+    'vault-split',
+  ].map((name) => ({ ...hidden, name, disabled: false, size: name === 'vault-small' ? 999 : 1 }));
+  request
+    .mockResolvedValueOnce(
+      Response.json([
+        project,
+        { ...project, name: 'widget-2' },
+        { ...project, name: 'old', archived: true },
+      ]),
+    )
+    .mockResolvedValueOnce(Response.json(project.owner))
+    .mockResolvedValueOnce(
+      Response.json(candidates.slice(0, 100), { headers: { link: '<page2>; rel="next"' } }),
+    )
+    .mockResolvedValueOnce(Response.json(candidates.slice(100)));
+
+  const shared = Object.freeze(counts('Go', 10));
+  vi.mocked(analyze).mockImplementation(async (_exe, dir) => {
+    const url = clones.get(dirname(dir));
+    if (url?.includes('/widget')) return [counts('Rust', 1)];
+    if (url?.endsWith('/vault-small.git')) return [counts('Java', 2, 500)];
+    if (url?.endsWith('/VAULT-Z.git')) return [counts('Ruby', 5, 50)];
+    if (url?.endsWith('/vault-a.git')) return [counts('TypeScript', 5)];
+    if (url?.endsWith('/vault-split.git')) {
+      if (failLast) throw new Error(`vault-split ${token}`);
+      return [counts('Go', 3), counts('Rust', 3)];
+    }
+    return [shared];
+  });
+  return scanGitHub('Ada', { privateAccess: automatic, cache });
+}
+
+it('keeps every public project and ranks all private candidates by code then folded name', async () => {
+  const report = await rankedScan();
+  expectAggregate(report);
+  expect(report).toMatchObject({
+    complete: true,
+    analyzed: 102,
+    excluded: 3,
+    failed: 0,
+    files: 103,
+    code: 993,
+    comments: 103,
+    blanks: 206,
+    languages: [counts('Go', 983, 99), counts('Rust', 5, 3), counts('TypeScript', 5)],
+  });
+  expect(analyze).toHaveBeenCalledTimes(104);
+  for (const method of [cache.read, cache.write]) {
+    expect(vi.mocked(method).mock.calls.map(([key]) => key)).toEqual([
+      'github:ada/widget',
+      'github:ada/widget-2',
+    ]);
+  }
+  expect(remote.mock.calls.filter(([, , , , auth]) => auth === token)).toHaveLength(102);
+});
+
+it('blocks publication if a private candidate fails after 100 successful measurements', async () => {
+  const report = await rankedScan(true);
+  expectAggregate(report);
+  expect(report).toMatchObject({ complete: false, failed: 1, analyzed: 102, excluded: 2 });
+  await expect(
+    emitReport(root, report, { format: 'svg', allowPrivateStats: true, output: 'card.svg' }),
+  ).rejects.toThrow('Cannot publish an incomplete report.');
 });
 
 it('aborts discovery after private access is revoked even with a populated public cache', async () => {

@@ -3,7 +3,7 @@ import type { Repository } from './types.js';
 
 export interface DiscoveryOptions {
   token?: string;
-  privateAccess?: { names: string[]; token: string };
+  privateAccess?: { names: string[]; token: string } | { accessible: true; token: string };
   includeForks?: boolean;
   includeArchived?: boolean;
   exclude?: string[];
@@ -15,25 +15,47 @@ const repositoryName = /^[a-zA-Z0-9._-]{1,100}$/;
 const pageSize = 100;
 const maxPages = 5;
 const limit = maxPages * pageSize;
+export const privateRepositoryLimit = 100;
+
+function privateCredential(token: string | undefined, publicToken?: string) {
+  checkPrivateToken(token);
+  if (token === publicToken?.trim()) {
+    throw new Error('Private access requires a separate read-only fine-grained GitHub token.');
+  }
+  return token;
+}
+
+export function accessibleAccess(token: string, publicToken?: string) {
+  return { accessible: true as const, token: privateCredential(token, publicToken) };
+}
 
 export function privateAccess(names: string[], token: string | undefined, publicToken?: string) {
   if (
     !Array.isArray(names) ||
     !names.length ||
-    names.length > 50 ||
+    names.length > privateRepositoryLimit ||
     [...names].some(
       (name) =>
         typeof name !== 'string' || !repositoryName.test(name) || /(?:\.git|\.)$/i.test(name),
     ) ||
     new Set(names.map((name) => name.toLowerCase())).size !== names.length
   ) {
-    throw new Error('Select 1–50 distinct private repository names without owner or .git suffix.');
+    throw new Error(
+      `Select 1–${privateRepositoryLimit} distinct private repository names without owner or .git suffix.`,
+    );
   }
-  checkPrivateToken(token);
-  if (token === publicToken?.trim()) {
-    throw new Error('Private access requires a separate read-only fine-grained GitHub token.');
+  return { names: [...names], token: privateCredential(token, publicToken) };
+}
+
+function validateAccess({ privateAccess: access, token }: DiscoveryOptions) {
+  if (access === undefined) return;
+  if (!isObject(access)) throw new Error('Invalid private access mode.');
+  if ('accessible' in access) {
+    if (access.accessible !== true || 'names' in access)
+      throw new Error('Choose one private access mode.');
+    return accessibleAccess(access.token, token);
   }
-  return { names: [...names], token };
+  return privateAccess(access.names, access.token, token);
 }
 
 function apiError({ status, headers }: Response, privateRepo: boolean): Error {
@@ -94,9 +116,9 @@ async function get(path: string, token?: string, signal?: AbortSignal) {
   return { data, headers: response.headers };
 }
 
-async function getPage(username: string, page: number, { token, signal }: DiscoveryOptions) {
+async function getPage(query: string, page: number, token?: string, signal?: AbortSignal) {
   const { data: entries, headers } = await get(
-    `/users/${username}/repos?type=owner&per_page=${pageSize}&page=${page}`,
+    `${query}&per_page=${pageSize}&page=${page}`,
     token,
     signal,
   );
@@ -116,7 +138,7 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
-function parseRepository(value: unknown) {
+function parseRepository(value: unknown, automatic = false) {
   if (!isObject(value)) throw new Error('Invalid GitHub repository.');
   const { owner, name, default_branch: branch, size, archived, fork, visibility } = value;
   if (
@@ -136,6 +158,7 @@ function parseRepository(value: unknown) {
     size < 0 ||
     typeof archived !== 'boolean' ||
     typeof fork !== 'boolean' ||
+    (automatic && (typeof value.disabled !== 'boolean' || /(?:\.git|\.)$/i.test(name))) ||
     typeof value.private !== 'boolean' ||
     (visibility !== 'public' && visibility !== 'private' && visibility !== 'internal')
   ) {
@@ -147,51 +170,79 @@ function parseRepository(value: unknown) {
     personalPrivate: owner.type === 'User' && value.private && visibility === 'private',
     archived,
     fork,
+    disabled: value.disabled,
   };
 }
 
 export async function discover(username: string, options: DiscoveryOptions = {}) {
   if (!login.test(username)) throw new Error('Invalid GitHub username.');
-  const access =
-    options.privateAccess === undefined
-      ? undefined
-      : privateAccess(options.privateAccess?.names, options.privateAccess?.token, options.token);
+  const access = validateAccess(options);
   const excludedNames = new Set(options.exclude?.map((name) => name.toLowerCase()));
   const repositories: Repository[] = [];
   const seen = new Set<string>();
   const filtered = (fork: boolean, archived: boolean) =>
     (fork && !options.includeForks) || (archived && !options.includeArchived);
   let excluded = 0;
-  for (let page = 1; page <= maxPages; page++) {
-    const { entries, next } = await getPage(username, page, options);
-    for (const value of entries) {
-      const { repository, personalPublic, archived, fork } = parseRepository(value);
-      const owner = repository.owner.toLowerCase();
-      const name = repository.name.toLowerCase();
-      const key = `${owner}/${name}`;
-      if (seen.has(key)) {
-        throw new Error('Repeated GitHub repository during pagination. Retry the scan.');
+  async function list(automatic?: ReturnType<typeof accessibleAccess>) {
+    const query = automatic
+      ? '/user/repos?affiliation=owner&visibility=private&sort=full_name&direction=asc'
+      : `/users/${username}/repos?type=owner`;
+    for (let page = 1; page <= maxPages; page++) {
+      const { entries, next } = await getPage(
+        query,
+        page,
+        automatic?.token ?? options.token,
+        options.signal,
+      );
+      if (seen.size + entries.length > limit)
+        throw new Error(`GitHub repository limit exceeded (${limit}).`);
+      for (const value of entries) {
+        const { repository, personalPublic, personalPrivate, archived, fork, disabled } =
+          parseRepository(value, !!automatic);
+        const owner = repository.owner.toLowerCase();
+        const name = repository.name.toLowerCase();
+        const key = `${owner}/${name}`;
+        if (seen.has(key)) {
+          throw new Error('Repeated GitHub repository during pagination. Retry the scan.');
+        }
+        seen.add(key);
+        // Opt-ins for forks and archives never broaden automatic private discovery.
+        const eligible = automatic
+          ? personalPrivate && !fork && !archived && !disabled
+          : personalPublic && !filtered(fork, archived);
+        if (
+          !eligible ||
+          !login.test(repository.owner) ||
+          owner !== username.toLowerCase() ||
+          excludedNames.has(name)
+        ) {
+          excluded++;
+        } else {
+          repositories.push(automatic ? { ...repository, private: true } : repository);
+        }
       }
-      seen.add(key);
-      if (
-        !personalPublic ||
-        !login.test(repository.owner) ||
-        owner !== username.toLowerCase() ||
-        filtered(fork, archived) ||
-        excludedNames.has(name)
-      ) {
-        excluded++;
-      } else {
-        repositories.push(repository);
-      }
+      if (!next) break;
+      if (page === maxPages || seen.size === limit)
+        throw new Error(`GitHub repository limit exceeded (${limit}).`);
     }
-    if (!next) break;
-    if (page === maxPages) throw new Error(`GitHub repository limit exceeded (${limit}).`);
   }
-  if (access) {
+
+  await list();
+  if (access && 'accessible' in access) {
+    const { data } = await get('/user', access.token, options.signal);
+    if (
+      !isObject(data) ||
+      data.type !== 'User' ||
+      typeof data.login !== 'string' ||
+      !login.test(data.login) ||
+      data.login.toLowerCase() !== username.toLowerCase()
+    )
+      throw new Error('Private token owner does not match the requested GitHub user.');
+    await list(access);
+  } else if (access) {
     if (seen.size + access.names.length > limit)
       throw new Error(`GitHub repository limit exceeded (${limit}).`);
-    // Never enumerate a token's grants. Check each selected name on the fixed API origin.
+    // Selection mode never lists a token's grants.
     for (const name of access.names) {
       if (excludedNames.has(name.toLowerCase())) {
         excluded++;

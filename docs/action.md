@@ -7,6 +7,11 @@ The example pins the analyzer to a full commit SHA that includes the built
 runtime. Keep the `uses` path and SHA when copying it. To upgrade later,
 review the new runtime and update the pin.
 
+For a daily card that can include private projects, choose the
+[optional-token workflow](../examples/accessible-profile-workflow.yml)
+and follow the [daily setup](../README.md#daily-card-with-one-optional-token).
+It commits only the SVG. The setup below covers the weekly public workflow.
+
 ## Setup
 
 1. In your public profile repository (`YOUR_USERNAME/YOUR_USERNAME`), place
@@ -145,10 +150,44 @@ outputs, Git checkouts or caches from local scans inside it.
 allow pull requests to read base-branch caches. Do not trust caches from
 unreviewed workflows or store them in Git.
 
+## Automatic private discovery
+
+Use the [optional-token example](../examples/accessible-profile-workflow.yml)
+for a profile that works with or without a private token. Keep these inputs
+in the read-only scan job.
+
+```yaml
+username: ${{ github.repository_owner }}
+token: ${{ github.token }}
+include-private: true
+private-scope: accessible
+private-token: ${{ secrets.CSA_PRIVATE_TOKEN }}
+allow-private-stats: true
+```
+
+| State of `CSA_PRIVATE_TOKEN` | Result |
+| --- | --- |
+| Missing or empty | Public scan. No private API requests. |
+| Valid, with eligible projects | All eligible public projects and the [top 100 private projects by code](measurement.md#private-access). |
+| Valid, with no eligible private projects | Only eligible public projects contribute. |
+| Invalid, expired, wrong owner or failed scan | The workflow fails and leaves the last card in place. |
+
+GitHub [resolves a missing secret to an empty string](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets).
+Only the optional private credential controls this fallback. The job's
+`github.token` cannot enable private discovery. Do not pass
+`private-repositories` in this mode. Restrict the token to repositories
+whose aggregate results you approve for the profile. Changes to its grants
+take effect on the next scan, including future private repositories if the
+token covers all repositories.
+
+Keep the two example workflows separate. The daily scan needs no history or
+growth metric. It leaves any existing public series intact. If you maintain
+history elsewhere, use separate files for public, selected and accessible
+scans. A scope mismatch stops the update.
+
 ## Selected private repositories
 
-Keep the sample workflow unchanged for public-only scans. To include private
-statistics, first review a local preview and the
+For a fixed list of projects, first review a local preview and the
 [token setup](../README.md#private-repositories). Pin the analyzer to a
 reviewed SHA that supports these inputs. Supply two separate Actions secrets
 to the analyzer step in the read-only job. Never give them to the publish
@@ -157,16 +196,23 @@ job or a workflow running untrusted code.
 | Analyzer input | Value |
 | --- | --- |
 | `include-private` | `true` to select private sources |
-| `private-repositories` | `${{ secrets.CSA_PRIVATE_REPOSITORIES }}` with exact, comma-separated names |
+| `private-scope` | `selected` (default) |
+| `private-repositories` | `${{ secrets.CSA_PRIVATE_REPOSITORIES }}` with 1–100 exact, comma-separated names |
 | `private-token` | `${{ secrets.CSA_PRIVATE_TOKEN }}` with read-only Contents and Metadata on those repositories |
 | `allow-private-stats` | `true` only after approving disclosure of aggregate counts and language data |
 
-Both flags default to false. An incomplete configuration fails before any
-network request. Keep the usual `token` separate. GitHub job permissions
+Both flags default to false. Missing names or credentials in selected mode
+fail before any network request.
+
+### Protect private statistics in either mode
+
+Keep the usual `token` separate. GitHub job permissions
 do not restrict a personal token. Configure its repository selection and
 permissions on GitHub. Only share these results when authorized to do so.
 Artifacts, step outputs and logs may be visible even without the publish job.
 Private sources always bypass the cache and are checked on every run.
+Disable runner debug logging. Pass the private credential only to the
+analyzer step on a trusted branch. Keep it out of the write job.
 Before enabling private scans, remove the public example's history input
 and its upload and commit paths. If you need a private series, use a separate
 file in trusted storage and review the visibility of past totals and changes

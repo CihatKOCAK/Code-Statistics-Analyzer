@@ -1,6 +1,6 @@
 import { appendFile } from 'node:fs/promises';
 import { openCache } from './cache.js';
-import { privateAccess } from './github.js';
+import { resolvePrivateAccess } from './private-scope.js';
 import { emitReport, profileOptions } from './profile.js';
 import { scanGitHub } from './scan.js';
 function changes(period, comparison) {
@@ -31,12 +31,15 @@ export async function runAction(env) {
     if (includePrivate !== allowPrivateStats)
         throw new Error('Private profile output requires both include-private and allow-private-stats.');
     const token = input('token');
+    const scope = input('private-scope');
     const selected = input('private-repositories');
-    const credential = input('private-token');
-    if (!includePrivate && (selected || credential))
+    const credential = env['INPUT_PRIVATE-TOKEN'];
+    if (!includePrivate && (scope || selected || credential))
         throw new Error('Private inputs require include-private.');
+    if (credential && env.RUNNER_DEBUG === '1')
+        throw new Error('Disable runner debug logging before accessing private repositories.');
     const access = includePrivate
-        ? privateAccess(selected?.split(',').map((s) => s.trim()) ?? [], credential, token)
+        ? resolvePrivateAccess(scope, selected, credential, token)
         : undefined;
     const cacheDir = input('cache-dir');
     const cache = await openCache(workspace, cacheDir);
@@ -57,7 +60,16 @@ export async function runAction(env) {
     const options = profileOptions({
         format,
         history: history
-            ? { path: history, cacheDir, source: { username, ...filters, includePrivate } }
+            ? {
+                path: history,
+                cacheDir,
+                source: {
+                    username,
+                    ...filters,
+                    includePrivate: !!access,
+                    accessible: scope === 'accessible',
+                },
+            }
             : undefined,
         allowPrivateStats,
         output,
@@ -83,7 +95,7 @@ export async function runAction(env) {
         .map(([k, v]) => `${k}=${v}\n`)
         .join(''));
     if (!report.complete) {
-        if (includePrivate || report.includesPrivate) {
+        if (access || report.includesPrivate) {
             await send({ complete: false, changed: false });
             throw new Error('Incomplete private scan. No profile files written.');
         }

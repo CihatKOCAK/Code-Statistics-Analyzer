@@ -7,7 +7,7 @@ historical README values or commit churn enter the calculation.
 - GitHub discovery uses [List repositories for a user](https://docs.github.com/en/rest/repos/repos#list-repositories-for-a-user)
   with type owner, 100 results per page. Only public repositories owned by the
   requested **User** login qualify through this endpoint. The optional
-  [private selection](#private-access) uses individual lookups.
+  [private scope](#private-access) uses either exact names or token-based discovery.
   Organizations and internal repositories are always rejected. Forks and archived projects require
   separate opt-ins. Exclusions use exact, case-insensitive repository names.
 - Each uncached public repository is fetched over anonymous HTTPS from github.com as a
@@ -79,14 +79,15 @@ of `{date, code}` values. Each of `growth.weekly` and `growth.monthly` contains
 still yields a line difference, with `percent` set to `null`.
 
 The history file stores a format version, a scope identifier and the points.
-The scope distinguishes public, selected private and local scans. It includes
+The scope distinguishes public, selected private, accessible private and local scans. It includes
 a hash of the engine and measurement versions plus the login and discovery
 filters or the resolved local roots. Changing these settings requires a new
 file. The identifier guards against accidental mix-ups. It cannot authenticate
 the file or protect guessable inputs. Use trusted storage.
 
-Totals reflect every eligible project at each scan. Adding, removing or
-archiving repositories can move the chart even without source edits. The
+Totals reflect the projects included at each scan. Adding, removing or
+archiving repositories, changing token access or crossing the top 100
+cutoff can move the chart even without editing the other projects. The
 scope excludes the list of selected private projects. Start a new series when
 changing that selection to avoid comparing unrelated totals. Private history
 requires `allow-private-stats` and can reveal activity even without names.
@@ -124,17 +125,35 @@ point at confidential projects. Never upload local scan caches.
 
 ## Private access
 
+In `accessible` mode an absent or empty private token selects a public scan.
+With a token, the analyzer checks the [authenticated user](https://docs.github.com/en/rest/users/users#get-the-authenticated-user)
+against the requested personal login, then [lists repositories](https://docs.github.com/en/rest/repos/repos#list-repositories-for-the-authenticated-user)
+with owner affiliation and private visibility. It checks the owner, type and
+visibility again on each record. It skips forks, archived and disabled
+repositories, organization projects and explicit exclusions. Public fork and
+archive options cannot expand this private scope.
+
+Every eligible public repository contributes to the total. All eligible
+private candidates are measured using the same source filters. Order them by
+counted code lines, highest first, then by case-insensitive full repository
+name in ascending order to settle ties. Only the first 100 contribute to
+code, comments, blanks, files, language totals and the `analyzed` count.
+Candidates below the cutoff increment `excluded`. A failed candidate blocks
+publication even if 100 others succeeded. Repository size in bytes and GitHub
+page order never determine the ranking.
+
 With [explicit selection](../README.md#private-repositories), the analyzer
 uses [Get a repository](https://docs.github.com/en/rest/repos/repos#get-a-repository)
 for each supplied name. The owner must be the requested personal login, the name
 must match and both visibility fields must confirm a private repository.
 Missing access, a redirect, a name change or an ambiguous public match aborts
 discovery. Explicit exclusions apply before private lookup. The same fork
-and archive rules apply to both sets. The 500-repository limit includes
-the private selection, with at most 50 private names.
+and archive rules apply to both sets in this mode. The explicit list accepts
+1–100 names. The 500-repository discovery limit covers public and private
+records together, including filtered records, before any ranking.
 
 The analyzer uses only metadata GETs and read-only Git operations. The private
-credential goes to those individual lookups and to a URL-specific HTTPS header
+credential goes to private discovery requests and to a URL-specific HTTPS header
 in [transient Git configuration](https://git-scm.com/docs/git-config#Documentation/git-config.txt-GITCONFIGCOUNT)
 for the selected clone or empty-branch check. It stays out of command arguments,
 Git remotes, persisted configuration and scc. Run on an isolated, trusted

@@ -19,6 +19,13 @@ try {
   const workflow = readFileSync(join(cwd, 'examples', 'profile-workflow.yml'), 'utf8');
   assert.match(workflow, /uses: CihatKOCAK\/Code-Statistics-Analyzer@[a-f0-9]{40}$/m);
   assert.match(workflow, /username: \$\{\{ github\.repository_owner \}\}$/m);
+  const daily = readFileSync(join(cwd, 'examples', 'accessible-profile-workflow.yml'), 'utf8');
+  assert.match(daily, /uses: CihatKOCAK\/Code-Statistics-Analyzer@[a-f0-9]{40}$/m);
+  assert.match(daily, /private-scope: accessible$/m);
+  assert.match(daily, /private-token: \$\{\{ secrets\.CSA_PRIVATE_TOKEN \}\}$/m);
+  assert.match(daily, /path: profile\/code-stats\.svg$/m);
+  assert.doesNotMatch(daily, /private-repositories:|history:|code-history\.json/);
+  assert.doesNotMatch(daily.slice(daily.indexOf('  publish:')), /secrets\./);
   const help = execFileSync(process.execPath, ['dist/cli.js', '--help'], { cwd, encoding: 'utf8' });
   assert.match(help, /csa github/);
   assert.match(help, /--history/);

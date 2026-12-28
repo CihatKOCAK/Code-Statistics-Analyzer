@@ -1,0 +1,93 @@
+# Copy to .github/workflows/code-statistics.yml after reviewing the private scope.
+name: Update Code Statistics
+
+on:
+  schedule:
+    - cron: '23 3 * * *' # Daily at 03:23 UTC
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: profile-code-statistics
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      changed: ${{ steps.statistics.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      # Approve publication of aggregate counts and language shares only.
+      # Without CSA_PRIVATE_TOKEN the same card counts public projects only.
+      - name: Count public and optional private repositories
+        uses: CihatKOCAK/Code-Statistics-Analyzer@d867b52f3dfeebef17c29dd29b0f15d69ecc848d
+        id: statistics
+        with:
+          username: ${{ github.repository_owner }}
+          token: ${{ github.token }}
+          include-forks: false
+          include-archived: false
+          include-private: true
+          private-scope: accessible
+          private-token: ${{ secrets.CSA_PRIVATE_TOKEN }}
+          allow-private-stats: true
+          output: profile/code-stats.svg
+          format: svg
+          theme: ocean
+          template: dashboard
+          width: 880
+          title: "Code statistics"
+          metrics: code,repositories,files,languages,distribution
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.statistics.outputs.changed == 'true'
+        with:
+          name: code-statistics
+          path: profile/code-stats.svg
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+
+  publish:
+    needs: scan
+    if: >-
+      needs.scan.result == 'success' && needs.scan.outputs.changed == 'true' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: code-statistics
+          path: ${{ runner.temp }}/code-statistics
+          digest-mismatch: error
+      - name: Commit only the statistics card
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_dir="$RUNNER_TEMP/code-statistics"
+          source_file="$source_dir/code-stats.svg"
+          file=profile/code-stats.svg
+          [[ ! -L "$source_dir" && ! -L profile && ! -L "$file" ]]
+          [[ -f "$source_file" && ! -L "$source_file" ]]
+          install -D -T -m 0644 -- "$source_file" "$file"
+          git add -- "$file"
+          if git diff --cached --quiet -- "$file"; then
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Update code statistics' -- "$file"
+          git push origin "HEAD:$GITHUB_REF"

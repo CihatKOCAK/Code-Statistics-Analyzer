@@ -6,7 +6,7 @@ Show **lines of code**, top programming languages and code growth in your
 GitHub profile README. Use GitHub Actions to update an SVG stats card or
 badge every week, or run the CLI on local Git repositories.
 
-[Preview a card](#github-profile-card-generator) · [Add it to your profile](#github-actions) · [Browse themes](#themes-and-templates) · [Try the CLI](#cli) · [How lines are counted](#how-are-lines-of-code-counted)
+[Preview a card](#github-profile-card-generator) · [Add it to your profile](#github-actions) · [Include private projects](#private-repositories) · [Browse themes](#themes-and-templates) · [Try the CLI](#cli) · [How lines are counted](#how-are-lines-of-code-counted)
 
 ![Sample GitHub profile stats card showing 128,640 lines of code across 32 repositories, a language breakdown and 12 weeks of growth](examples/dashboard-ocean.svg)
 
@@ -55,6 +55,15 @@ for sensitive information before sharing.
 
 ## GitHub Actions
 
+Choose **one** workflow for your profile.
+
+| Workflow | Repositories included | What it updates |
+| --- | --- | --- |
+| [Public with growth](examples/profile-workflow.yml) | All eligible public repositories | Weekly card, README markers and public history |
+| [Optional private token](examples/accessible-profile-workflow.yml) | All eligible public repositories plus up to 100 private repositories ranked by source lines | Daily card only, with [one optional secret](#private-repositories) |
+
+### Public card with growth
+
 The [profile workflow](examples/profile-workflow.yml) detects your username
 and saves the SVG in your profile repository. Public repositories need no
 personal access token. There is no separate image server to host.
@@ -85,7 +94,7 @@ See the [GitHub Action setup and permissions guide](docs/action.md).
 The analyzer counts lines of code (LOC) on each repository's default branch.
 It starts with public repositories you own and includes all contributors'
 code. You can opt in to forks, archived projects and
-[selected private repositories](#private-repositories) separately.
+[private repositories](#private-repositories) separately.
 Organization repositories are excluded.
 
 Tests count. Comments and blank lines are reported separately in JSON.
@@ -132,7 +141,8 @@ for your OS and CPU. The same check applies.
 | `--include-forks`, `--include-archived` | Opt in separately. Both default off. |
 | `--exclude NAME` | Omit a repository by exact name. Repeat for more. |
 | `--cache-dir DIR` | Reuse counts for unchanged commits. Off by default. |
-| `--include-private` | Add the exact private names in `CSA_PRIVATE_REPOSITORIES` using a separate `CSA_PRIVATE_TOKEN`. |
+| `--include-private` | Enable private discovery with a separate `CSA_PRIVATE_TOKEN`. The default scope requires exact names. |
+| `--private-scope selected\|accessible` | `selected` uses a name list. `accessible` follows the token's grants and uses public repositories alone when the token is absent. |
 | `--allow-private-stats` | Allow private aggregates in files, history, README updates, CI or redirected output. |
 | `--history FILE.json` | Save daily totals and compare them across weeks and months. Off by default. |
 | `--format` | `text`, `badge`, `svg` (card) or `json` |
@@ -217,24 +227,61 @@ caches local. See [cache safety](docs/measurement.md#commit-cache) and the
 
 ## Private repositories
 
-1. Create a [fine-grained GitHub token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)
-   for your personal account. Choose **Only select repositories** and grant
-   read-only **Contents** and **Metadata**. Set an expiration. The analyzer
-   cannot verify the actual permissions from the token string.
-2. Supply the token as `CSA_PRIVATE_TOKEN` through a secret manager. Set
-   `CSA_PRIVATE_REPOSITORIES` to 1–50 comma-separated repository names,
-   without owners, wildcards or `.git`. Keep both values out of Git and
-   command arguments. The public discovery token must be different.
-3. Preview in an interactive terminal with
-   `csa github --username YOUR_LOGIN --include-private`. The analyzer checks
-   each name individually and never lists all repositories available to the token.
-   Organizations and internal repositories are excluded.
+### Daily card with one optional token
 
-Private scans return aggregates only. Counts and language shares can reveal
-information about a project, especially when combined with a public report.
-Add `--allow-private-stats` only if you intend to share those aggregates.
-The [Action requires explicit consent](docs/action.md#selected-private-repositories)
-before it requests access. The example workflow stays public-only.
+1. Add this image to your profile README once. If your README already
+   points to this file, keep the existing link.
+
+   ```md
+   ![Code Statistics](./profile/code-stats.svg)
+   ```
+
+2. Review the [daily workflow](examples/accessible-profile-workflow.yml)
+   and save it as `.github/workflows/code-statistics.yml` in your profile
+   repository. It publishes only the SVG. **Without a token it counts all
+   eligible public projects.**
+3. To include private totals, create an expiring
+   [fine-grained personal access token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)
+   for your personal account. Prefer **Only select repositories** and grant
+   read-only **Contents** and **Metadata**. Save the token as a repository
+   secret named `CSA_PRIVATE_TOKEN` under **Settings → Secrets and variables
+   → Actions**. The workflow already uses GitHub's built-in token for public
+   metadata.
+4. Run **Actions → Update Code Statistics → Run workflow**. The daily
+   schedule is 03:23 UTC. Remove the secret to return to public counts
+   on the next successful run.
+
+With `private-scope: accessible`, **all eligible public repositories stay
+in the total**. The analyzer measures every active personal private project
+the token can read and adds the **100 with the most source lines** after
+filtering. For example, 50 public and 120 eligible private projects produce
+a card for 150 repositories. Forks, archives, disabled private repositories
+and organization projects are excluded from automatic private discovery.
+Newly granted repositories are considered on the next scan. No name list
+is needed. An expired token or a failed measurement keeps the last good card.
+See the [ranking rules and scan limits](docs/measurement.md#private-access).
+
+Only publish aggregates you are comfortable sharing. Totals and language
+shares can reveal changes to private work, especially when compared with
+earlier cards. The daily example leaves README text and history files alone.
+
+### CLI and explicit selection
+
+Use a secret manager to supply the private token. Preview in an interactive
+terminal with one of these commands.
+
+```sh
+csa github --username YOUR_LOGIN --include-private --private-scope accessible
+csa github --username YOUR_LOGIN --include-private --private-scope selected
+```
+
+The default `selected` scope requires both `CSA_PRIVATE_TOKEN` and
+`CSA_PRIVATE_REPOSITORIES` (1–100 distinct, comma-separated names without
+owners or `.git`). It checks each named repository individually. Leave
+the list unset for `accessible`. Keep credentials and private names out of
+Git, command arguments and logs. Add `--allow-private-stats` only to approve
+writing or redirecting private aggregates. See the
+[Action setup and privacy settings](docs/action.md#selected-private-repositories).
 
 ## Update a README
 

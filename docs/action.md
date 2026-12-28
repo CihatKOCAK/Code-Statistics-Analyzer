@@ -228,7 +228,7 @@ runners with Git and tar. Self-hosted runners must support Node 24 and the
 pinned official Actions.
 
 In a fresh checkout run `npm ci --ignore-scripts`, `npm run lint`,
-`npm run typecheck`, `npm test` and `npm run package`. This regenerates
+`npm run typecheck`, `npm test`, `npm run package` and `npm run check:pages`. This regenerates
 the JS and synthetic examples, creates a local tarball and smoke-tests both
 entrypoints outside the checkout. Review and commit `dist/` with its source
 and `action.yml`. CI compares the compiled runtime and previews to Git.

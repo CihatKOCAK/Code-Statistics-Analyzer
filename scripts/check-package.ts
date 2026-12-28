@@ -13,6 +13,9 @@ try {
   const metadata = readFileSync(join(cwd, 'action.yml'), 'utf8');
   assert.match(metadata, /using: node24/);
   assert.match(metadata, /main: dist\/main.js/);
+  assert.match(metadata, /^author: CihatKOCAK$/m);
+  assert.match(metadata, /^branding:\n {2}icon: bar-chart-2\n {2}color: green$/m);
+  assert.match(readFileSync(join(cwd, 'README.tr.md'), 'utf8'), /CSA_AUTHOR_EMAILS/);
   assert.match(metadata, /^ {2}history:$/m);
   assert.match(metadata, /^ {2}template:$/m);
   assert.match(metadata, /^ {2}private-scope:$/m);
@@ -28,6 +31,18 @@ try {
   assert.doesNotMatch(daily.slice(daily.indexOf('  publish:')), /secrets\./);
   const help = execFileSync(process.execPath, ['dist/cli.js', '--help'], { cwd, encoding: 'utf8' });
   assert.match(help, /csa github/);
+  assert.match(help, /csa contributions/);
+  for (const args of [[], ['--format', 'svg'], ['--include-private'], ['--output', 'out.svg']]) {
+    const attempt = spawnSync(
+      process.execPath,
+      ['dist/cli.js', 'contributions', 'unlisted-fixture', ...args],
+      { cwd, encoding: 'utf8', env: { SystemRoot: process.env.SystemRoot } },
+    );
+    assert.equal(attempt.status, 1);
+    assert.equal(attempt.stdout, '');
+    assert.match(attempt.stderr, args.length ? /csa contributions/ : /Set CSA_AUTHOR_EMAILS/);
+    assert.doesNotMatch(attempt.stderr, /unlisted-fixture/);
+  }
   assert.match(help, /--history/);
   assert.match(help, /--template/);
   assert.match(help, /--private-scope/);

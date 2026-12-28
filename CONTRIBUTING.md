@@ -20,7 +20,7 @@ npm run lint
 npm run typecheck
 npm test
 npm run package
-npm run generator
+npm run check:pages
 ```
 
 [CI](.github/workflows/ci.yml) runs these checks on Linux, Windows and macOS.
@@ -28,6 +28,37 @@ The tests use temporary Git repositories and simulated GitHub responses.
 You need no GitHub token. Integration tests download a verified scc archive.
 For offline tests after installation, set `CSA_SCC_ARCHIVE` to the matching
 release archive for your platform.
+
+### Browser tests, coverage and cache benchmark
+
+Linux CI runs the Vitest suite with coverage, tests the built Pages site
+in Chromium and compares cold and warm scans. Run the same checks locally
+with these commands.
+
+```sh
+npm run test:coverage
+npm run browser:install
+npm run test:browser
+npm run benchmark:cache
+```
+
+- **Coverage** includes runtime code under `src/` and `generator/`. Open
+  `coverage/index.html` or read `coverage/coverage-summary.json`. The
+  percentages cover Vitest execution only. Browser code and entry points
+  exercised in separate processes can show zero coverage.
+- **Browser tests** need a one-time Chromium install per Playwright version.
+  On a Linux machine missing system libraries, Playwright also supports
+  `npm run browser:install -- --with-deps`. The tests use an isolated
+  loopback port, synthetic reports and desktop and mobile screen sizes.
+  GitHub responses and the local scan endpoint are simulated in browser tests.
+  Unexpected external requests fail the test. No GitHub account is needed.
+  The scan integration test compares a local Git fixture with the CLI using
+  real scc at the same commit.
+- **Cache benchmark** creates eight temporary Git projects. It compares
+  reports byte for byte, checks counts against known totals and requires
+  all eight cache hits on the second run. It reports elapsed time and
+  peak memory for each CLI process. Git, tar and scc memory is excluded.
+  Timings vary across machines and do not decide whether the test passes.
 
 ## Change how lines are counted
 
@@ -44,7 +75,8 @@ cannot be reused under the new rules.
 
 - Explain the change, link any related issue and list the checks you ran.
 - Include regression tests for fixes. For visual changes, preview
-  `build/profile-card-generator.html` with sample data.
+  `build/profile-card-generator.html` with sample data and try the project
+  path with `npm run pages:preview`. The Pages check builds both versions.
 - `npm run package` rebuilds `dist/`, regenerates the SVGs in `examples/`
   and smoke-tests the package. Review and commit any resulting runtime and
   SVG changes with the source. Keep the local HTML build and npm archive

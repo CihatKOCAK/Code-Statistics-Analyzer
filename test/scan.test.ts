@@ -8,15 +8,19 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
+import { IncomingMessage, ServerResponse } from 'node:http';
+import { Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import { parseReport } from '../generator/report.ts';
+import { createScanHandler } from '../scripts/preview-scan.ts';
 import { createCache } from '../src/cache.js';
 import { selectFiles } from '../src/collect.js';
 import { isolatedGitConfig } from '../src/process.js';
 import { emitReport } from '../src/profile.js';
 import { renderJson, scan } from '../src/scan.js';
-import { installScc, parseScc } from '../src/scc.js';
+import { installScc, parseScc, type SourceFile } from '../src/scc.js';
 
 const root = mkdtempSync(join(tmpdir(), 'csa fixture '));
 const git = (cwd: string, ...args: string[]) =>
@@ -135,6 +139,43 @@ it('uses real scc on committed source, tests and Unicode names with no generated
   expect(existsSync(join(main, 'outside'))).toBe(false);
 }, 20_000);
 
+it('matches the CLI and preview counts at the same committed Git snapshot', async () => {
+  const { PATH, SystemRoot, TEMP, TMP, TMPDIR, CSA_SCC_ARCHIVE } = process.env;
+  const cli = execFileSync(process.execPath, ['dist/cli.js', 'scan', main, '--format', 'json'], {
+    encoding: 'utf8',
+    env: { PATH, SystemRoot, TEMP, TMP, TMPDIR, CSA_SCC_ARCHIVE },
+  });
+  const revision = git(main, 'rev-parse', 'HEAD');
+  expect(JSON.parse(cli).repositories[0].revision).toBe(revision);
+
+  // Substitute only the input source. Run Git and scc again without a network connection.
+  let previewRevision: string | null | undefined;
+  const preview = createScanHandler({
+    renderJson,
+    async scanGitHub(_, options) {
+      const result = await scan([main], 0, options?.signal);
+      previewRevision = result.repositories[0]?.revision;
+      return result;
+    },
+  });
+  const request = new IncomingMessage(new Socket());
+  request.method = 'POST';
+  request.headersDistinct = {
+    host: ['127.0.0.1:4173'],
+    origin: ['http://127.0.0.1:4173'],
+    'x-csa-login': ['sample-user'],
+  };
+  const response = new ServerResponse(request);
+  const end = vi.spyOn(response, 'end');
+  await preview(request, response);
+  request.destroy();
+  expect(response.statusCode).toBe(200);
+  expect(previewRevision).toBe(revision);
+  const body = String(end.mock.calls[0]?.[0]);
+  expect(parseReport(body)).toEqual(parseReport(cli));
+  expect(body).not.toContain(revision);
+}, 30_000);
+
 it('aggregates multiple repositories including an unborn branch, deterministically', async () => {
   const result = await scan([main, empty, second], 3);
   expect(result).toMatchObject({
@@ -194,6 +235,21 @@ it('fails closed on malformed engine output', () => {
     '[{"Name":"C","Count":1,"Code":-1,"Lines":0,"Blank":1,"Comment":0}]',
   ]) {
     expect(() => parseScc(data)).toThrow();
+  }
+});
+
+it('rejects inconsistent file totals before exposing any source for attribution', () => {
+  const counts = { Lines: 1, Code: 1, Comment: 0, Blank: 0 };
+  const file = { ...counts, Location: './demo.ts' };
+  const language = { ...counts, Name: 'TypeScript', Count: 1, Files: [file] };
+  for (const invalid of [
+    { ...language, Count: 2 },
+    { ...language, Files: [{ ...file, Code: 0, Comment: 1 }] },
+    { ...language, Name: '' },
+  ]) {
+    const files: SourceFile[] = [];
+    expect(() => parseScc(JSON.stringify([language, invalid]), undefined, files)).toThrow(/scc/);
+    expect(files).toEqual([]);
   }
 });
 

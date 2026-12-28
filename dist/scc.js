@@ -77,7 +77,7 @@ function validate({ Code, Comment, Blank, Lines }) {
 function filePath(file) {
     return file.Location.replaceAll('\\', '/').replace(/^\.\//, '');
 }
-export function parseScc(output, cssSources) {
+export function parseScc(output, cssSources, files) {
     const rows = JSON.parse(output);
     if (!Array.isArray(rows))
         throw new Error('Invalid scc report.');
@@ -89,7 +89,7 @@ export function parseScc(output, cssSources) {
             !Number.isSafeInteger(row.Count) ||
             row.Count < 0)
             throw new Error('Invalid scc language.');
-        if (!cssSources?.size)
+        if (!cssSources?.size && !files)
             continue;
         if (!Array.isArray(row.Files) || row.Files.length !== row.Count)
             throw new Error('Incomplete scc file list.');
@@ -110,11 +110,14 @@ export function parseScc(output, cssSources) {
         if (['License', 'Properties File', 'INI'].includes(row.Name))
             continue;
         // An ignored, empty or generated preprocessor input cannot replace the output.
-        if (row.Name === 'CSS' && cssSources?.size) {
+        if (files || (row.Name === 'CSS' && cssSources?.size)) {
             for (const file of row.Files) {
-                const source = cssSources.get(filePath(file));
-                if (!source || !counted.has(source))
+                const path = filePath(file);
+                const source = row.Name === 'CSS' ? cssSources?.get(path) : undefined;
+                if (!source || !counted.has(source)) {
+                    files?.push({ path, lines: file.Lines, code: file.Code });
                     continue;
+                }
                 row.Count--;
                 row.Code -= file.Code;
                 row.Comment -= file.Comment;
@@ -135,17 +138,17 @@ export function parseScc(output, cssSources) {
     }
     return result;
 }
-export async function analyze(executable, dir, signal, cssSources) {
+export async function analyze(executable, dir, signal, cssSources, files) {
     const output = await run(executable, [
         '--no-config',
         '--no-gitmodule',
         '--no-min-gen',
         '--no-complexity',
         '--no-cocomo',
-        ...(cssSources?.size ? ['--by-file'] : []),
+        ...(cssSources?.size || files ? ['--by-file'] : []),
         '--format',
         'json',
         '.',
     ], dir, signal);
-    return parseScc(output.toString(), cssSources);
+    return parseScc(output.toString(), cssSources, files);
 }

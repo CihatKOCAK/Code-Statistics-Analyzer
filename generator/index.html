@@ -3,12 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SCRIPT_HASH'; style-src 'unsafe-inline'; img-src blob: data:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SCRIPT_HASH'; style-src 'unsafe-inline'; img-src blob: data:; connect-src CONNECT_POLICY; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#087d70">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Crect width='34' height='34' rx='9' fill='%23087d70'/%3E%3Cpath d='M9 24v-7m8 7V9m8 15V13' stroke='white' stroke-width='3.6' stroke-linecap='round'/%3E%3C/svg%3E">
   <title>GitHub Profile Card Generator · Code Statistics Analyzer</title>
   <meta name="description" content="Design a GitHub profile stats card with six themes and three layouts. Preview a local JSON report, download the SVG or copy a GitHub Actions workflow.">
+  <meta property="og:title" content="GitHub Profile Card Generator">
+  <meta property="og:description" content="Design a code statistics card for your GitHub README. Download the SVG or generate a workflow that keeps it up to date.">
+  <meta property="og:type" content="website">
   <!-- styles -->
 </head>
-<body>
+<body data-mode="GENERATOR_MODE">
+  <noscript>
+    <p class="container">Enable JavaScript to preview a card, or
+      <a href="https://github.com/CihatKOCAK/Code-Statistics-Analyzer#github-actions">set up a card with GitHub Actions</a>.
+    </p>
+    <style>body > :not(noscript) { display: none; }</style>
+  </noscript>
   <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
     <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></symbol>
     <symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 1.2A11 11 0 0 0 8.52 22.64c.55.1.75-.24.75-.53v-2.05c-3.06.67-3.7-1.3-3.7-1.3-.5-1.26-1.22-1.6-1.22-1.6-1-.68.08-.67.08-.67 1.11.08 1.69 1.14 1.69 1.14.98 1.68 2.58 1.2 3.2.92.1-.7.38-1.2.7-1.47-2.44-.28-5-1.22-5-5.44 0-1.2.42-2.18 1.13-2.95-.12-.28-.5-1.4.1-2.91 0 0 .92-.3 3.03 1.13a10.5 10.5 0 0 1 5.5 0c2.1-1.43 3.02-1.13 3.02-1.13.6 1.51.22 2.63.11 2.91.7.77 1.13 1.75 1.13 2.95 0 4.23-2.57 5.15-5.02 5.43.4.35.75 1.02.75 2.05v3c0 .3.2.64.76.53A11 11 0 0 0 12 1.2Z"/></symbol>
@@ -23,6 +35,7 @@
     <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16q-1 0-1-2V5q0-2 2-2h9q2 0 2 1"/></symbol>
     <symbol id="code" viewBox="0 0 24 24"><path d="M6 7l-5 5 5 5m12-10 5 5-5 5M14 4l-4 16"/></symbol>
     <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="link" viewBox="0 0 24 24"><path d="m10 13 4-4m-2-3 2-2a4.25 4.25 0 0 1 6 6l-4 4a4.25 4.25 0 0 1-6 0m4-4a4.25 4.25 0 0 0-6 0l-4 4a4.25 4.25 0 0 0 6 6l2-2"/></symbol>
   </svg>
   <header>
     <div class="container row">
@@ -34,6 +47,10 @@
         Code Statistics Analyzer
       </div>
       <nav>
+        <fieldset class="switch locales" aria-label="Interface language">
+          <button type="button" id="en" lang="en" aria-label="English" aria-pressed="true">EN</button>
+          <button type="button" id="tr" lang="tr" aria-label="Türkçe" aria-pressed="false">TR</button>
+        </fieldset>
         <button type="button" id="guide" class="quiet" aria-label="How to use" title="How to use"><svg aria-hidden="true"><use href="#book"/></svg><span>How to use</span></button>
         <a href="https://github.com/CihatKOCAK/Code-Statistics-Analyzer" target="_blank" rel="noopener noreferrer" aria-label="GitHub repository" title="GitHub repository"><svg aria-hidden="true"><use href="#github"/></svg><span>GitHub</span><svg aria-hidden="true" class="arrow"><use href="#arrow"/></svg></a>
       </nav>
@@ -43,7 +60,7 @@
     <div class="intro row">
       <div>
         <h1>GitHub Profile Card Generator</h1>
-        <p>Customize a code statistics card for your GitHub profile README.</p>
+        <p>Design a README card and keep it current with GitHub Actions.</p>
       </div>
       <div class="actions">
         <input type="file" id="file" accept=".json,application/json" hidden>
@@ -51,6 +68,23 @@
         <button type="button" class="primary" id="download-svg"><svg aria-hidden="true"><use href="#download"/></svg>Download SVG</button>
       </div>
     </div>
+    <form class="panel lookup" id="lookup" hidden>
+      <div class="lookup-title">
+        <label for="account">GitHub username</label>
+        <p id="lookup-info">Preview public numbers from GitHub. No token needed.</p>
+      </div>
+      <div class="lookup-input">
+        <span aria-hidden="true">@</span>
+        <input type="text" id="account" placeholder="octocat" maxlength="40" autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="lookup-info lookup-status">
+      </div>
+      <button type="submit" id="preview-profile" class="primary">Preview profile</button>
+      <button type="button" id="scan-public" hidden>Scan public code</button>
+      <button type="button" id="cancel-lookup" hidden>Cancel</button>
+      <div class="lookup-result">
+        <p role="status" id="lookup-status"></p>
+        <button type="button" id="start-setup" class="quiet" hidden>Set up automatic updates<svg aria-hidden="true"><use href="#arrow"/></svg></button>
+      </div>
+    </form>
     <p id="error" role="alert" hidden></p>
     <div class="workspace">
       <form class="panel" id="editor" autocomplete="off">
@@ -102,7 +136,12 @@
               <label><input type="checkbox" name="metrics" value="growth" id="growth" checked>Code growth</label>
             </div>
             <small id="no-growth" hidden>Import a scan with history to show growth.</small>
+            <small id="metrics-note" hidden>These settings apply to your workflow. The quick preview shows available profile totals.</small>
           </fieldset>
+          <div class="credit-option">
+            <label><input type="checkbox" id="credit"> Include project credit</label>
+            <small>Add a signature to the SVG and a project link to the README.</small>
+          </div>
         </div>
       </form>
       <div class="results">
@@ -110,6 +149,7 @@
           <div class="panel-head row">
             <h2><i class="dot"></i>Live preview</h2>
             <div class="tools">
+              <button type="button" class="quiet" id="share-design" aria-label="Copy design link" title="Copy a link with display settings and sample data only" hidden><svg aria-hidden="true"><use href="#link"/></svg><span>Share design</span></button>
               <fieldset class="switch" aria-label="Preview background">
                 <button type="button" class="icon" id="day" title="Light background" aria-label="Light background" aria-pressed="true"><svg aria-hidden="true"><use href="#sun"/></svg></button>
                 <button type="button" class="icon" id="night" title="Dark background" aria-label="Dark background" aria-pressed="false"><svg aria-hidden="true"><use href="#moon"/></svg></button>
@@ -122,6 +162,7 @@
             <div class="source">
               <svg aria-hidden="true" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg>
               <span id="data-label" role="status">Sample data</span>
+              <button type="button" id="use-stats" class="quiet" aria-haspopup="dialog">Use my stats<svg aria-hidden="true"><use href="#arrow"/></svg></button>
               <button type="button" id="sample" class="quiet" hidden>Use sample</button>
             </div>
             <span id="dimensions"></span>
@@ -143,11 +184,41 @@
             <p>Save the SVG as <code>profile/code-stats.svg</code> in your repository, then paste this line into your README.</p>
           </div>
           <div id="actions" hidden>
-            <p>Add these markers to your README. Save the workflow as <code>.github/workflows/code-statistics.yml</code> to update the card weekly from your public repositories. The workflow commits public history even when the chart is hidden.</p>
+            <p id="workflow-account" hidden><span>Set up this workflow in</span> <a id="setup-repo" href="https://github.com/" target="_blank" rel="noopener noreferrer">GitHub</a>. <span>It always counts the repository owner's projects.</span></p>
+            <div class="schedule-row">
+              <div>
+                <label for="frequency">Update frequency</label>
+                <select id="frequency">
+                  <option value="twice">Every 12 hours</option>
+                  <option value="daily">Daily</option>
+                  <option value="weekly" selected>Weekly</option>
+                </select>
+              </div>
+              <div>
+                <strong id="next-label">Next scheduled run</strong>
+                <time id="next-run"></time>
+              </div>
+            </div>
+            <label class="scope-toggle"><input id="private-mode" type="checkbox"> Include private repositories</label>
+            <div id="private-guide" hidden>
+              <strong>Publish aggregate statistics only</strong>
+              <ol>
+                <li>Create a fine-grained token for your personal account. Select only the repositories you want to count and allow read-only Contents and Metadata.</li>
+                <li>In your profile repository, open Settings → Secrets and variables → Actions → New repository secret.</li>
+                <li><span>Save the token as</span> <code>CSA_PRIVATE_TOKEN</code>. <span>Never paste it into this page or your workflow.</span></li>
+              </ol>
+              <p>Without the secret, only public projects count. With it, up to 100 active personal private repositories are added, ranked by code lines. Forks and organizations are excluded.</p>
+              <p>Totals and language shares become public. This workflow updates only the SVG. It does not write a README or history. An invalid token stops the update.</p>
+              <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Create a token on GitHub</a>
+              <a id="setup-secrets" href="https://github.com/" target="_blank" rel="noopener noreferrer" hidden>Open Actions secrets</a>
+            </div>
+            <p id="steps-public">Paste these markers once in your README. The workflow commits public history even if the chart is hidden.</p>
+            <p id="steps-private" hidden>Paste this image link into your README. Remove any older workflow that writes the same card.</p>
             <div class="snippet">
               <code id="markers"></code>
               <button type="button" class="copy" id="copy-markers"><svg aria-hidden="true"><use href="#copy"/></svg>Copy</button>
             </div>
+            <p><span>Save the workflow in your profile repository at</span> <code>.github/workflows/code-statistics.yml</code><span>. Run it once from the Actions tab.</span></p>
             <div class="actions">
               <button type="button" id="copy-yaml"><svg aria-hidden="true"><use href="#copy"/></svg>Copy workflow</button>
               <button type="button" id="save-yaml" class="primary"><svg aria-hidden="true"><use href="#download"/></svg>Download YAML</button>
@@ -160,16 +231,30 @@
   </main>
   <dialog id="instructions" aria-labelledby="help-title">
     <form method="dialog"><button type="submit" class="quiet icon" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button></form>
-    <h2 id="help-title">How to use the generator</h2>
-    <h3>1. Choose your data</h3>
-    <p>The preview starts with sample data. To use your own numbers, run the CLI from the analyzer checkout and import the resulting JSON file.</p>
-    <pre>node dist/cli.js github --username YOUR_LOGIN --format json --history history.json --output report.json</pre>
-    <p>Reports stay on this device. Choose a complete public or local report up to 2 MiB. Check local totals before sharing them.</p>
-    <h3>2. Style your card</h3>
-    <p>Choose a template, theme, title, width and metrics. The sun and moon change the preview background only.</p>
-    <h3>3. Add it to your profile</h3>
-    <p>Download an SVG and use the Markdown snippet for a snapshot. For weekly updates, use the GitHub Actions tab. Its workflow reads your public repositories and commits the card, history and README changes to your profile repository. Review it before enabling it.</p>
-    <p>History starts with your first scan. Weekly and monthly comparisons appear as you collect more snapshots.</p>
+    <h2 id="help-title">Use your own statistics</h2>
+    <p>Use a public profile for a quick preview. For full source counts, run the workflow on GitHub or import a local report.</p>
+    <div class="profile-setup">
+      <label for="username">GitHub username <span>(optional)</span></label>
+      <input type="text" id="username" maxlength="40" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="octocat" aria-describedby="login-info login-error">
+      <small id="login-info">Typing only personalizes the setup. Preview sends the username to GitHub.</small>
+      <p id="login-error" role="alert" hidden>Use a GitHub username of up to 39 letters, numbers or single hyphens between them.</p>
+      <button type="button" id="dialog-preview" hidden>Preview profile</button>
+    </div>
+    <h3>Automatic updates</h3>
+    <p><span>Choose an update frequency and repository access under GitHub Actions. Copy the README snippet and save the workflow in</span> <span id="repo-label">your profile repository</span>.</p>
+    <p>By default, the workflow counts public projects weekly. Select private repositories to see the secret setup guide.</p>
+    <button type="button" class="primary" id="show-actions"><svg aria-hidden="true"><use href="#code"/></svg>Show workflow setup</button>
+    <h3>Preview a local report</h3>
+    <p><span>With Node.js 24 and Git, run the command from the</span> <a href="https://github.com/CihatKOCAK/Code-Statistics-Analyzer#cli" target="_blank" rel="noopener noreferrer">analyzer checkout</a>.</p>
+    <p id="replace-login"><span>Replace every</span> <code>YOUR_LOGIN</code> <span>with your lowercase username.</span></p>
+    <div class="snippet">
+      <code id="scan-command"></code>
+      <button type="button" class="copy" id="copy-command"><svg aria-hidden="true"><use href="#copy"/></svg>Copy</button>
+    </div>
+    <small id="command-feedback" role="status"></small>
+    <p><span>Import</span> <code id="report-file">report-YOUR_LOGIN.json</code>. <span>Keep the history file for future scans</span> <code id="history-file">history-YOUR_LOGIN.json</code>.</p>
+    <p>Only complete public or local reports up to 2 MiB are accepted. Reports stay on this device.</p>
+    <button type="button" id="choose-report"><svg aria-hidden="true"><use href="#upload"/></svg>Import JSON</button>
   </dialog>
   <dialog id="large" aria-label="Expanded card preview">
     <form method="dialog"><button type="submit" class="icon" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button></form>

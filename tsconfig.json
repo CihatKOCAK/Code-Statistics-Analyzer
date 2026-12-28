@@ -10,5 +10,5 @@
     "skipLibCheck": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["src", "test", "scripts", "generator"]
+  "include": ["src", "test", "scripts", "generator", "e2e", "vitest.config.ts"]
 }

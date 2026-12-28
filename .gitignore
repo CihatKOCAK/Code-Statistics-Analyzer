@@ -1,6 +1,10 @@
 node_modules/
 coverage/
+/test-results/
 build/profile-card-generator.html
+build/pages/
+/history-*.json
+/report-*.json
 pilot/
 *.log
 .env

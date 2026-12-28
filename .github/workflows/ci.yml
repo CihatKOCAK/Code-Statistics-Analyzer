@@ -25,24 +25,37 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run lint
       - run: npm run typecheck
-      - name: Fetch the macOS Intel scc archive with bounded retries
-        if: matrix.os == 'macos-26-intel'
+      - name: Fetch the Linux or macOS Intel scc archive once with bounded retries
+        if: runner.os == 'Linux' || matrix.os == 'macos-26-intel'
         shell: bash
         run: |
           set -euo pipefail
           version=$(node -p "require('./dist/scc.js').sccVersion")
-          archive="$RUNNER_TEMP/scc_Darwin_x86_64.tar.gz"
+          asset="scc_$(uname -s)_$(uname -m).tar.gz"
+          archive="$RUNNER_TEMP/$asset"
           curl -q --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
             --retry 3 --retry-all-errors --connect-timeout 10 --max-time 45 --max-filesize 16777216 \
-            --output "$archive" "https://github.com/boyter/scc/releases/download/v${version}/scc_Darwin_x86_64.tar.gz"
+            --output "$archive" "https://github.com/boyter/scc/releases/download/v${version}/$asset"
           # installScc checks the pinned SHA-256 before extracting or running the binary.
           echo "CSA_SCC_ARCHIVE=$archive" >> "$GITHUB_ENV"
       - name: Run synthetic tests and real Git and scc integration tests
+        if: runner.os != 'Linux'
         run: npm test
+      - name: Run the same suite with V8 coverage
+        if: runner.os == 'Linux'
+        run: npm run test:coverage
       - name: Build and smoke-test the CLI and Action package
         run: npm run package
-      - name: Build the standalone profile card generator
-        run: npm run generator
+      - name: Check offline and GitHub Pages builds without deploying
+        run: npm run check:pages
+      - name: Test desktop and mobile layouts in local Chromium
+        if: runner.os == 'Linux'
+        run: |
+          npm run browser:install -- --with-deps
+          npm run test:browser
+      - name: Compare cold and warm scans of synthetic projects
+        if: runner.os == 'Linux'
+        run: npm run benchmark:cache
       - name: Check committed runtime and previews
         shell: bash
         run: |

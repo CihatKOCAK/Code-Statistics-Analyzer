@@ -52,6 +52,39 @@ historical README values or commit churn enter the calculation.
   total. Comments and blank lines are separate. Reports are sorted and only
   include dates when history is enabled. Zero-code languages can have files or comments.
 
+## Community contributions
+
+`csa contributions` runs only on explicitly listed, trusted local roots with
+full Git history. Each root must contain a real `.git` directory and a commit.
+Use one clone per project. Duplicate paths, shallow clones, partial clones
+and grafts are rejected. Dirty files and staged changes are ignored. The
+same source filters and pinned scc archive apply as for a local scan.
+
+For each measured file, [git blame](https://git-scm.com/docs/git-blame)
+reports the author of the last change to each line in that snapshot.
+`CSA_AUTHOR_EMAILS` matches these email addresses case-insensitively.
+Git applies the `.mailmap` from the selected commit. Use the canonical
+addresses in that file. Changes in the working tree and external mailmaps
+do not override the snapshot. An empty author email gets no credit and
+does not affect other lines. Emails are self-reported.
+Reformatting, squashing and later edits can change attribution. Deleted
+lines and contributions on other branches are outside the snapshot.
+
+The separate text or JSON result contains only aggregate counts.
+
+- `repositories` counts roots reviewed. `files` counts files with at least one match.
+- `attributedLines` counts matching physical lines, including blanks and comments.
+  `nonblankLines` excludes whitespace-only lines and can still include comments.
+- `code.minimum` and `code.maximum` bound the matching code lines. For a file
+  with 10 lines, 8 code lines and 4 matches, at least 2 and at most 4 matches
+  are code. Sum these bounds file by file. Equal bounds give an exact count.
+
+The command runs one blame operation per nonempty measured file and can
+take longer than a normal scan. If the history is incomplete, a line count
+disagrees, or a resource limit is reached, the command fails without a
+partial report. Keep the aggregate private if it could reveal sensitive activity.
+This command never adds results to GitHub discovery, cards or growth history.
+
 ## Growth history
 
 `--history` in the CLI and `history` in the Action opt into recording source

@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createCache } from '../src/cache.js';
+import { collect, currentRevision } from '../src/collect.js';
 import { run, runRemote } from '../src/process.js';
 import { emitReport } from '../src/profile.js';
 import { type Report, renderJson, scanGitHub } from '../src/scan.js';
@@ -87,6 +88,25 @@ function expectAggregate(report: Report) {
     expect(json).not.toMatch(/Ada|widget|vault|123456789|github_pat|public-token|[a-f0-9]{40}/i);
   }
 }
+
+it('rejects mismatched credentials and private cache probes before any network call', async () => {
+  const source = { owner: 'Ada', name: 'fixture', branch: 'main', sizeKiB: 1 };
+  const personal = { ...source, private: true as const };
+  const signal = AbortSignal.timeout(5000);
+  await expect(collect(source, root, signal, token)).rejects.toThrow(/credential selection/);
+  await expect(collect(personal, root, signal)).rejects.toThrow(/credential selection/);
+  await expect(currentRevision(personal, root, signal)).rejects.toThrow(/cannot use the cache/);
+  expect(remote).not.toHaveBeenCalled();
+});
+
+it('redacts engine setup diagnostics when private access was requested', async () => {
+  const diagnostic = new Error('fixture/secret-path');
+  vi.mocked(installScc).mockRejectedValueOnce(diagnostic).mockRejectedValueOnce(diagnostic);
+  await expect(scanGitHub('Ada', mixed)).rejects.toThrow(
+    /^Private scan could not finish\. No profile was generated\.$/,
+  );
+  await expect(scanGitHub('Ada')).rejects.toBe(diagnostic);
+});
 
 it('reuses public counts and always fetches selected private sources with their own credential', async () => {
   const first = await scanGitHub('Ada', { ...mixed, cache });

@@ -1,5 +1,7 @@
 # Code Statistics Analyzer for GitHub Profiles
 
+[Türkçe kurulum rehberi](README.tr.md) · [Roadmap](ROADMAP.md)
+
 [![Linux, Windows and macOS tests](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/workflows/ci.yml/badge.svg)](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/workflows/ci.yml)
 
 Show **lines of code**, top programming languages and code growth in your
@@ -17,41 +19,100 @@ chart. Weekly and monthly changes appear as you build up
 
 ## GitHub Profile Card Generator
 
-Try all six themes and three templates in a live preview. From a checkout
-of this project with Node.js 24, build the standalone page once.
+Try all six themes and three templates in a live preview. The generator
+works as a static GitHub Pages site or a single file you can open offline.
+Choose **EN** or **TR** for the interface and setup guide. Only the language
+preference is saved in browser storage. Full scans use the CLI and Action
+renderer, whose metric labels stay in English.
+
+From a checkout with Node.js 24, install the dependencies once.
 
 ```sh
 npm ci --ignore-scripts
-npm run generator
 ```
 
-Open **`build/profile-card-generator.html`** in your browser. The page works
-offline and uses the same SVG renderer as the CLI and Action. Adjust the
-title, card width and visible metrics. The sun and moon buttons change
-only the preview background.
+| Goal | Command | Result |
+| --- | --- | --- |
+| Preview the project site locally | `npm run pages:preview` | Open [the local site](http://127.0.0.1:4173/Code-Statistics-Analyzer/) while the command runs. |
+| Build static files for GitHub Pages | `npm run pages` | `build/pages/` contains a self-contained `index.html` and an empty `.nojekyll` file. |
+| Open the generator offline | `npm run generator` | Open `build/profile-card-generator.html` directly in your browser. |
 
-The initial preview and download use sample data. To see your own numbers,
-select **Import JSON** and choose a complete CLI report. For example, run
-the following command with your GitHub login.
+The [Pages entry file](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site)
+is at the root of `build/pages/`. Use only that directory as the site
+artifact. None of the commands deploys files or changes GitHub settings.
+The local server listens on the loopback address. Stop it with Ctrl+C.
+
+### Preview your numbers
+
+The card starts with **Sample data**. Enter a personal GitHub username to
+prepare links and a CLI command locally. Typing never triggers a lookup.
+
+- **Preview profile** sends the login to the GitHub API without credentials.
+  It looks for a compatible card at `profile/code-stats.svg` in the public
+  profile repository. **Published card** shows its last published totals,
+  which may include private activity. If no code count is available,
+  **GitHub profile** shows public repository, follower, following and gist
+  counts. The editor never estimates lines from repository size.
+- **Scan public code** is available only with `npm run pages:preview`.
+  It downloads eligible public snapshots and measures them on your machine
+  with Git and scc. Allow up to five minutes. Use **Cancel** to stop.
+  The static Pages site cannot run this scan. The quick preview shows
+  available totals while the workflow uses your chosen metrics.
+- **Import JSON** also works offline. It opens a complete CLI report
+  without a network request. Choose **Use my stats** to generate a
+  command with separate report and history files for each account.
+
+The download uses the visible card. For a fresh measurement on GitHub,
+choose **Set up automatic updates** after a lookup or open **GitHub Actions**.
+
+### Import a CLI report
+
+For example, replace all three occurrences of `octocat` with your lowercase login.
 
 ```sh
-node dist/cli.js github --username YOUR_LOGIN --format json --history history.json --output report.json
+node dist/cli.js github --username octocat --format json --history history-octocat.json --output report-octocat.json
 ```
 
-Import `report.json`. Keep `history.json` for later scans. Reports stay in
-the browser and are discarded when you close the page. The generator
+Import `report-octocat.json`. Keep `history-octocat.json` for later scans.
+To continue an older series, rename that account's `history.json` to the
+new name before the first scan, without overwriting an existing series.
+Reports stay in the browser until you close the page. The generator
 accepts public and local reports up to 2 MiB and rejects incomplete reports
 and reports marked as including private repositories. Check local totals
 for sensitive information before sharing.
 
+### Save a card or schedule updates
+
 - **Markdown** embeds a static snapshot. Select **Download SVG**, save the
   card at `profile/code-stats.svg` in your repository and copy the Markdown
   snippet into your README.
-- **GitHub Actions** gives you README markers and a weekly workflow with
-  your display settings. It uses the profile owner's public repositories
-  and starts its own history. Imported report data stays out of the YAML.
-  Review the workflow before adding it to your repository. It commits
-  public history even if you hide the growth chart.
+- **GitHub Actions** generates a workflow for the profile repository owner.
+  Choose **Every 12 hours** (03:23 and 15:23 UTC), **Daily** (03:23 UTC) or
+  **Weekly** (Monday at 03:23 UTC, the default). The next time shown is
+  the scheduled slot. The actual run may start later. The workflow omits
+  the preview login and report data.
+- The default public workflow uses README markers and commits public
+  history even if the chart is hidden. **Include private repositories**
+  opens a [secret setup guide](#private-repositories) and switches the
+  snippet to a static image link. This workflow writes only the SVG.
+  Store `CSA_PRIVATE_TOKEN` in GitHub Actions secrets. Never enter it in
+  the generator. An absent secret keeps the scan public. An invalid
+  token stops the update.
+
+Copy the matching snippet into your README and save the reviewed YAML at
+`.github/workflows/code-statistics.yml`. Run it once from **Actions**.
+Use one workflow per card.
+
+### Share a design
+
+On the web version, **Share design** copies a link that opens the same theme,
+layout, width, metrics and credit setting with sample data. The link omits
+your title, username, data, schedule and private settings. A localhost link only works
+where the preview server is running. The offline file hides this control.
+
+**Include project credit** is off by default. Enable it to add a signature
+to the SVG. The Markdown links the card to this project. With public
+history, the project link sits below the README markers so updates preserve it.
 
 ## GitHub Actions
 
@@ -96,6 +157,8 @@ It starts with public repositories you own and includes all contributors'
 code. You can opt in to forks, archived projects and
 [private repositories](#private-repositories) separately.
 Organization repositories are excluded.
+For a separate breakdown of your contributions to a shared project,
+see [Community contributions](#community-contributions).
 
 Tests count. Comments and blank lines are reported separately in JSON.
 The analyzer filters out common dependencies, generated files, build output,
@@ -151,6 +214,23 @@ for your OS and CPU. The same check applies.
 | `--accent`, `--background` | Quoted six-digit hex colors, e.g. `'#2463eb'`. Check contrast against the theme. |
 | `--width`, `--title`, `--attribution` | Card width 360–1000 px (default 560), custom heading and optional credit |
 | `--metrics` | Comma-separated subset of `code,repositories,files,languages,distribution,growth`. Cards show all available metrics by default. Growth requires history. |
+
+## Community contributions
+
+To check which lines in a shared project you last changed, select one or
+more trusted **full local Git clones** and supply your Git author emails.
+Include your GitHub noreply address if you used it for commits.
+
+```sh
+CSA_AUTHOR_EMAILS=dev@example.com,other@example.com \
+  node dist/cli.js contributions ../community-project --format json
+```
+
+Omit `--format json` for a text summary. This measures lines still present
+at each committed HEAD. A shared file may give a range for code lines
+because the line counter separates comments and code only at file level.
+The report stays separate from profile totals. No organization discovery,
+GitHub token or profile write is involved. See [how attribution works](docs/measurement.md#community-contributions).
 
 ## Themes and templates
 
@@ -314,13 +394,15 @@ npm run lint
 npm run typecheck
 npm test
 npm run package
-npm run generator
+npm run check:pages
 ```
 
 Tests create temporary Git repositories with synthetic source files. GitHub
 API responses are simulated. No personal repository, profile data or token
 is needed. Integration tests use the real scc binary. For an offline test run
 after installation, set `CSA_SCC_ARCHIVE` to the verified platform archive.
+See [additional Linux checks](CONTRIBUTING.md#browser-tests-coverage-and-cache-benchmark)
+to reproduce the coverage report, browser tests and cache benchmark.
 
 | Test suite | What it checks |
 | --- | --- |
@@ -328,14 +410,22 @@ after installation, set `CSA_SCC_ARCHIVE` to the verified platform archive.
 | [Cache](test/cache.test.ts) and [remote scans](test/remote-scan.test.ts) | Commit changes, corrupted entries, private isolation and revoked access |
 | [Git subprocesses](test/process.test.ts) | Credential scoping, allowed URLs and redacted diagnostics |
 | [Git and scc](test/scan.test.ts) | Exact counts across commits and repositories, Unicode paths, ignored files, symlinks and failure handling |
+| [Community contributions](test/contributions.test.ts) | Author matching, surviving lines, code bounds and incomplete Git history |
 | [Generated and vendor files](test/artifacts.test.ts) | Exact content matches, bounded source maps and preservation of original stylesheets |
 | [Growth history](test/history.test.ts) | UTC dates, month boundaries, missing measurements, zero baselines and retention |
 | [Rendering](test/render.test.ts) | Valid XML, escaping, palettes, template widths, language shares and growth layouts |
 | [Generator](test/generator.test.ts) and [report import](test/generator-report.test.ts) | Preview data, generated workflow settings, invalid reports and history checks |
+| [Profile lookup](test/public-preview.test.ts) and [local scans](test/preview-scan.test.ts) | Anonymous requests, published counts, cancellation and redaction |
+| [Workflow schedules](test/schedule.test.ts) | Next UTC slot, public fallback and private workflow settings |
+| [Pages build](scripts/check-pages.ts) | Offline and web network policies, script integrity, public file list and project URL routing |
+| [Browser tests](e2e/generator.e2e.ts) | Chromium desktop and mobile layouts, account changes, imports, design sharing and downloads |
+| [Cache benchmark](scripts/benchmark-cache.ts) | Identical results with empty and populated caches, elapsed time and CLI peak memory |
 | [File updates](test/output.test.ts) and [profiles](test/profile.test.ts) | Marker validation, path safety and a clean Git status after repeat runs |
 | [Action](test/action.test.ts) | Runner inputs, outputs and protection against partial updates |
 
 The package check loads both compiled entrypoints outside the checkout.
+The Pages check builds both HTML files and uses a temporary loopback server.
+It does not publish an artifact.
 CI also verifies that the committed runtime and example SVGs match a rebuild.
 
 ## Community
@@ -347,7 +437,10 @@ For vulnerabilities or private data exposure, follow the
 [security policy](SECURITY.md) before sharing any details.
 
 To contribute a change, read the [contributing guide](CONTRIBUTING.md)
-and the [code of conduct](CODE_OF_CONDUCT.md).
+and the [code of conduct](CODE_OF_CONDUCT.md). See the [changelog](CHANGELOG.md)
+for migration notes and the [release guide](docs/release.md) for the
+Marketplace checklist. The [demo and launch drafts](docs/launch.md) include
+an example walkthrough in English and posts in English and Turkish.
 
 ## Legacy and licensing
 

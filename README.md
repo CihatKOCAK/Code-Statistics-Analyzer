@@ -128,7 +128,8 @@ updated. Repeating a successful run leaves identical files untouched.
 ## Tests and verification
 
 The [CI workflow](.github/workflows/ci.yml) runs the same checks on Linux,
-Windows and macOS. The badge links to GitHub's recorded runs. To reproduce
+Windows and macOS 26 (Intel x64). Apple Silicon is outside the current CI
+matrix. The badge links to GitHub's recorded runs. To reproduce
 the checks locally with Node.js 24, Git and tar, run the following commands
 from a source checkout.
 

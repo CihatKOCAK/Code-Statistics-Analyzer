@@ -6,7 +6,7 @@ Show **lines of code**, top programming languages and code growth in your
 GitHub profile README. Use GitHub Actions to update an SVG stats card or
 badge every week, or run the CLI on local Git repositories.
 
-[Add a card to your profile](#github-actions) · [Browse themes](#themes-and-templates) · [Try the CLI](#cli) · [How lines are counted](#how-are-lines-of-code-counted)
+[Preview a card](#github-profile-card-generator) · [Add it to your profile](#github-actions) · [Browse themes](#themes-and-templates) · [Try the CLI](#cli) · [How lines are counted](#how-are-lines-of-code-counted)
 
 ![Sample GitHub profile stats card showing 128,640 lines of code across 32 repositories, a language breakdown and 12 weeks of growth](examples/dashboard-ocean.svg)
 
@@ -14,6 +14,44 @@ The Ocean dashboard above uses [sample data](scripts/examples.ts). The
 first scan sets your baseline. Scan again on a later day to start the
 chart. Weekly and monthly changes appear as you build up
 [history](#growth-over-time).
+
+## GitHub Profile Card Generator
+
+Try all six themes and three templates in a live preview. From a checkout
+of this project with Node.js 24, build the standalone page once.
+
+```sh
+npm ci --ignore-scripts
+npm run generator
+```
+
+Open **`build/profile-card-generator.html`** in your browser. The page works
+offline and uses the same SVG renderer as the CLI and Action. Adjust the
+title, card width and visible metrics. The sun and moon buttons change
+only the preview background.
+
+The initial preview and download use sample data. To see your own numbers,
+select **Import JSON** and choose a complete CLI report. For example, run
+the following command with your GitHub login.
+
+```sh
+node dist/cli.js github --username YOUR_LOGIN --format json --history history.json --output report.json
+```
+
+Import `report.json`. Keep `history.json` for later scans. Reports stay in
+the browser and are discarded when you close the page. The generator
+accepts public and local reports up to 2 MiB and rejects incomplete reports
+and reports marked as including private repositories. Check local totals
+for sensitive information before sharing.
+
+- **Markdown** embeds a static snapshot. Select **Download SVG**, save the
+  card at `profile/code-stats.svg` in your repository and copy the Markdown
+  snippet into your README.
+- **GitHub Actions** gives you README markers and a weekly workflow with
+  your display settings. It uses the profile owner's public repositories
+  and starts its own history. Imported report data stays out of the YAML.
+  Review the workflow before adding it to your repository. It commits
+  public history even if you hide the growth chart.
 
 ## GitHub Actions
 
@@ -229,6 +267,7 @@ npm run lint
 npm run typecheck
 npm test
 npm run package
+npm run generator
 ```
 
 Tests create temporary Git repositories with synthetic source files. GitHub
@@ -245,6 +284,7 @@ after installation, set `CSA_SCC_ARCHIVE` to the verified platform archive.
 | [Generated and vendor files](test/artifacts.test.ts) | Exact content matches, bounded source maps and preservation of original stylesheets |
 | [Growth history](test/history.test.ts) | UTC dates, month boundaries, missing measurements, zero baselines and retention |
 | [Rendering](test/render.test.ts) | Valid XML, escaping, palettes, template widths, language shares and growth layouts |
+| [Generator](test/generator.test.ts) and [report import](test/generator-report.test.ts) | Preview data, generated workflow settings, invalid reports and history checks |
 | [File updates](test/output.test.ts) and [profiles](test/profile.test.ts) | Marker validation, path safety and a clean Git status after repeat runs |
 | [Action](test/action.test.ts) | Runner inputs, outputs and protection against partial updates |
 

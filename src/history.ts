@@ -30,7 +30,8 @@ function point(value: unknown): HistoryPoint {
 }
 
 function load(previous: string, scope: string, today: string): HistoryPoint[] {
-  if (Buffer.byteLength(previous) > maxHistoryBytes) throw new Error('History file too large.');
+  if (new TextEncoder().encode(previous).byteLength > maxHistoryBytes)
+    throw new Error('History file too large.');
   let history: unknown;
   try {
     history = JSON.parse(previous);

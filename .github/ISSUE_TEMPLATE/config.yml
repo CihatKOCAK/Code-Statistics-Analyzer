@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security and private data
+    url: https://github.com/CihatKOCAK/Code-Statistics-Analyzer/blob/main/SECURITY.md
+    about: Read how to report a vulnerability or data leak privately.
+  - name: How lines are counted
+    url: https://github.com/CihatKOCAK/Code-Statistics-Analyzer/blob/main/docs/measurement.md
+    about: Check the counting rules and exclusions before reporting a difference.

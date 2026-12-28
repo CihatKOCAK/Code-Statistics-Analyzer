@@ -29,6 +29,10 @@ function workspaceParts(name) {
     const parts = name.split(/[\\/]/);
     if (parts[0] === '.')
         parts.shift();
+    // Windows can report an overlong name as missing until the final rename.
+    if (parts.some((part) => Buffer.byteLength(part, 'utf8') > 255)) {
+        throw new Error('Each workspace-relative path component must be at most 255 UTF-8 bytes.');
+    }
     if (!parts.length ||
         parts.some((part) => !part || reserved.test(part.normalize('NFKC').replace(/\p{Cf}/gu, '')))) {
         throw new Error('Expected a safe workspace-relative file path');

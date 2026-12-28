@@ -147,7 +147,8 @@ Text replaces only the content between the markers. Images require an output
 file and insert a relative link, such as
 `![Code Statistics](./profile/code-stats.svg)`. Missing, duplicate or reversed
 markers fail before writing. All paths must be distinct and relative to the
-current workspace. Symlinks, hardlinks, .git and parent traversal are rejected.
+current workspace. Each directory name and filename is limited to 255 UTF-8
+bytes across platforms. Symlinks, hardlinks, .git and parent traversal are rejected.
 Use a trusted workspace without concurrent file writers. The analyzer stages
 all changes and replaces each file atomically, with history last. An OS
 failure between renames can leave a partial update. Repeating a successful

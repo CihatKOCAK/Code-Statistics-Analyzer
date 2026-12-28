@@ -12,7 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { writeOutputs } from '../src/output.js';
+import { checkHistoryPath, writeOutputs } from '../src/output.js';
 
 const start = '<!-- CODE-STATS:START -->';
 const end = '<!-- CODE-STATS:END -->';
@@ -163,6 +163,13 @@ it('leaves no temporary files on an invalid destination', async () => {
 
 const history = { path: 'profile/history.json', content: '{"points":[]}\n' };
 
+it('checks the UTF-8 byte limit on each path component before filesystem access', () => {
+  const stem = 'é'.repeat(125);
+  expect(() => checkHistoryPath(`profile/${stem}.json`)).not.toThrow();
+  expect(() => checkHistoryPath(`profile/${stem}x.json`)).toThrow(/255 UTF-8 bytes/);
+  expect(() => checkHistoryPath(`${'x'.repeat(256)}/history.json`)).toThrow(/255 UTF-8 bytes/);
+});
+
 it('tracks history-only changes and leaves identical files untouched', async () => {
   const file = join(root, history.path);
   const next = { ...history, content: '{"points":[{"date":"2026-01-01","code":7}]}\n' };
@@ -192,9 +199,12 @@ it('preserves existing files when the README or the history destination is inval
   expect(await readFile(join(root, history.path), 'utf8')).toBe(history.content);
   await writeFile(join(root, readme), start + end);
   const tooLong = { ...history, path: `${'x'.repeat(300)}.json` };
-  await expect(writeOutputs(root, { ...update, history: tooLong })).rejects.toThrow();
+  await expect(writeOutputs(root, { ...update, history: tooLong })).rejects.toThrow(
+    /255 UTF-8 bytes/,
+  );
   expect(await readFile(join(root, readme), 'utf8')).toBe(start + end);
   expect(await readFile(join(root, image.output), 'utf8')).toBe(image.content);
+  expect(await readFile(join(root, history.path), 'utf8')).toBe(history.content);
   expect(await readdir(root)).toHaveLength(2);
   expect(await readdir(join(root, 'profile'))).toHaveLength(2);
 });

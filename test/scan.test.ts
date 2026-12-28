@@ -6,6 +6,7 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { createCache } from '../src/cache.js';
 import { selectFiles } from '../src/collect.js';
 import { isolatedGitConfig } from '../src/process.js';
+import { emitReport } from '../src/profile.js';
 import { renderJson, scan } from '../src/scan.js';
 import { installScc, parseScc } from '../src/scc.js';
 
@@ -302,4 +303,31 @@ it('keeps cached language counts separate during aggregation and never caches a 
   expect(rerun).toMatchObject({ complete: true, code: 6, files: 5 });
   expect(cache.hits).toBe(2);
   expect((await scan([main], 0, undefined, cache)).code).toBe(4);
+}, 30_000);
+
+it('measures growth across real commits without counting its own chart or history', async () => {
+  const dir = repository('growth', { 'source.ts': 'foo();\n' });
+  const options = {
+    format: 'svg' as const,
+    output: 'card.svg',
+    history: { path: 'history.json', source: { paths: [dir] } },
+  };
+  const record = async (date: string) => {
+    const report = await scan([dir]);
+    vi.setSystemTime(new Date(date));
+    try {
+      return await emitReport(dir, report, options, true);
+    } finally {
+      vi.useRealTimers();
+    }
+  };
+  expect((await record('2026-01-05')).growth?.weekly).toBeNull();
+  git(dir, 'add', 'card.svg', 'history.json');
+  git(dir, 'commit', '-qm', 'profile assets');
+  expect((await record('2026-01-05')).changed).toBe(false);
+  writeFileSync(join(dir, 'source.ts'), 'foo();\nbar();\n');
+  git(dir, 'commit', '-qam', 'second line');
+  const result = await record('2026-01-12');
+  expect(result.growth?.weekly).toEqual({ date: '2026-01-05', lines: 1, percent: 100 });
+  expect(result.content).toContain('Weekly change +1 line (+100%) since 2026-01-05.');
 }, 30_000);

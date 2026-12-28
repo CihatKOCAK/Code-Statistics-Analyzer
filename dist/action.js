@@ -3,6 +3,15 @@ import { openCache } from './cache.js';
 import { privateAccess } from './github.js';
 import { emitReport, profileOptions } from './profile.js';
 import { scanGitHub } from './scan.js';
+function changes(period, comparison) {
+    return comparison
+        ? {
+            [`${period}-baseline`]: comparison.date,
+            [`${period}-change`]: comparison.lines,
+            ...(comparison.percent !== null && { [`${period}-percent`]: comparison.percent }),
+        }
+        : {};
+}
 // GitHub maps JavaScript Action inputs to uppercase INPUT_* keys, retaining hyphens.
 export async function runAction(env) {
     const input = (name) => env[`INPUT_${name.toUpperCase()}`]?.trim() || undefined;
@@ -29,7 +38,17 @@ export async function runAction(env) {
     const access = includePrivate
         ? privateAccess(selected?.split(',').map((s) => s.trim()) ?? [], credential, token)
         : undefined;
-    const cache = await openCache(workspace, input('cache-dir'));
+    const cacheDir = input('cache-dir');
+    const cache = await openCache(workspace, cacheDir);
+    const history = input('history');
+    const filters = {
+        includeForks: flag('include-forks'),
+        includeArchived: flag('include-archived'),
+        exclude: input('exclude')
+            ?.split(',')
+            .map((s) => s.trim())
+            .filter(Boolean),
+    };
     const update = flag('update-readme');
     const format = input('format') ?? 'svg';
     const extension = format === 'json' ? 'json' : format === 'text' ? 'txt' : 'svg';
@@ -37,6 +56,9 @@ export async function runAction(env) {
         (update && format === 'text' ? undefined : `profile/code-stats.${extension}`);
     const options = profileOptions({
         format,
+        history: history
+            ? { path: history, cacheDir, source: { username, ...filters, includePrivate } }
+            : undefined,
         allowPrivateStats,
         output,
         readme: update ? (input('readme') ?? 'README.md') : undefined,
@@ -52,12 +74,7 @@ export async function runAction(env) {
         token,
         ...(access && { privateAccess: access }),
         ...(cache && { cache }),
-        includeForks: flag('include-forks'),
-        includeArchived: flag('include-archived'),
-        exclude: input('exclude')
-            ?.split(',')
-            .map((s) => s.trim())
-            .filter(Boolean),
+        ...filters,
     });
     const { analyzed, failed, excluded, code, files, comments, blanks, languages } = report;
     const counts = { analyzed, failed, excluded };
@@ -73,9 +90,11 @@ export async function runAction(env) {
         const failures = report.failures.map((f) => `${f.name} (${f.stage})`).join(', ');
         throw new Error(`Incomplete scan. No files written. Failed repositories: ${failures}`);
     }
-    const { changed } = await emitReport(workspace, report, options);
+    const { changed, growth } = await emitReport(workspace, report, options);
     await send({
         ...counts,
+        ...changes('weekly', growth?.weekly),
+        ...changes('monthly', growth?.monthly),
         ...(cache && { 'cache-hits': cache.hits }),
         complete: true,
         changed,

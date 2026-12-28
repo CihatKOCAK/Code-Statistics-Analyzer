@@ -28,6 +28,9 @@ inputs:
   cache-dir:
     description: Optional trusted workspace-relative directory for public repository counts
     required: false
+  history:
+    description: Optional workspace-relative JSON file for daily source totals and weekly and monthly comparisons
+    required: false
   exclude:
     description: Comma-separated repository names to omit
     required: false
@@ -50,7 +53,7 @@ inputs:
     description: Background color in six-digit hex with a leading hash
     required: false
   metrics:
-    description: Card metrics selected from code, repositories, files, languages and distribution
+    description: Card metrics selected from code, repositories, files, languages, distribution and growth (requires history)
     required: false
   attribution:
     description: Show project credit on the card
@@ -70,7 +73,19 @@ outputs:
   complete:
     description: Whether all selected repositories were analyzed
   changed:
-    description: Whether any profile file was changed
+    description: Whether a profile or history file changed
+  weekly-baseline:
+    description: Actual UTC snapshot date used for the weekly comparison, when available
+  weekly-change:
+    description: Signed change in source lines from the weekly baseline, when available
+  weekly-percent:
+    description: Percentage change from a nonzero weekly baseline, when available
+  monthly-baseline:
+    description: Actual UTC snapshot date used for the monthly comparison, when available
+  monthly-change:
+    description: Signed change in source lines from the monthly baseline, when available
+  monthly-percent:
+    description: Percentage change from a nonzero monthly baseline, when available
   analyzed:
     description: Repositories successfully analyzed
   failed:

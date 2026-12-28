@@ -1,4 +1,5 @@
-import { writeOutputs } from './output.js';
+import { prepareHistory } from './history-file.js';
+import { checkHistoryPath, writeOutputs } from './output.js';
 import { renderBadge, renderCard, renderText } from './render.js';
 import { renderJson } from './scan.js';
 export function profileOptions(input) {
@@ -15,41 +16,58 @@ export function profileOptions(input) {
         throw new Error('Embedding an image requires an output path.');
     if (output && /(?:^|[\\/])readme\.md$/i.test(output))
         throw new Error('Use the README option to update README.md.');
+    const metrics = input.metrics?.split(',').map((value) => value.trim());
+    if (input.history)
+        checkHistoryPath(input.history.path, input.history.cacheDir);
+    else if (format === 'svg' && metrics?.includes('growth'))
+        throw new Error('The growth metric requires a history file.');
     return {
         ...input,
         format,
         theme,
         width: input.width === undefined ? undefined : Number(input.width),
-        metrics: input.metrics?.split(',').map((value) => value.trim()),
+        metrics,
     };
 }
 export async function emitReport(root, report, options, local = false) {
     if (!report.complete || report.failed || !report.analyzed)
         throw new Error('Cannot publish an incomplete report.');
     const { format, output, readme } = options;
-    if (report.includesPrivate && (output || readme) && !options.allowPrivateStats) {
+    if (report.includesPrivate &&
+        (output || readme || options.history) &&
+        !options.allowPrivateStats) {
         throw new Error('Writing private statistics requires allow-private-stats.');
     }
+    const series = options.history &&
+        (await prepareHistory(root, options.history, report, options.allowPrivateStats));
+    const stats = series
+        ? {
+            ...report,
+            ...(series.privateSeries && { includesPrivate: true }),
+            growth: series.growth,
+        }
+        : report;
     let content;
     switch (format) {
         case 'json':
-            content = renderJson(report, output === undefined);
+            content = renderJson(stats, output === undefined);
             break;
         case 'text':
-            content = `${renderText(report, local)}\n`;
+            content = `${renderText(stats, local)}\n`;
             break;
         case 'badge':
-            content = renderBadge(report, options);
+            content = renderBadge(stats, options);
             break;
         case 'svg':
-            content = renderCard(report, options);
+            content = renderCard(stats, options);
             break;
     }
     const changed = await writeOutputs(root, {
         output,
         readme,
+        history: series?.history,
         content,
         image: format === 'svg' || format === 'badge',
     });
-    return { content, changed };
+    return { content, changed, growth: series?.growth };
 }

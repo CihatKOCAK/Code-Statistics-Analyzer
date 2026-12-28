@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { destination } from './output.js';
 import { sccVersion } from './scc.js';
 // Bump when file selection, artifact detection or scc options change.
-const measurementVersion = 1;
+export const measurementVersion = 1;
 const maxBytes = 128 * 1024;
 const fullRevision = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/;
 function digest(value) {

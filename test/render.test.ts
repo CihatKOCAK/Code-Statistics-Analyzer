@@ -146,6 +146,9 @@ describe('Growth', () => {
     expect(svg).toContain('First snapshot');
     expect(svg).not.toContain('growth-fill');
     expect(svg.match(/No baseline/g)).toHaveLength(2);
+    const single = renderCard(series(['2026-01-01', 1]), { metrics: ['growth'] });
+    expect(single).toContain('First snapshot · 1 line</text>');
+    expect(single).toContain('<desc>1 line of source code');
     expect(renderText(start)).toContain('Weekly change unavailable.');
     expect(() => renderCard(stats, { metrics: ['growth'] })).toThrow(/history/);
   });

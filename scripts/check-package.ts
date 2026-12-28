@@ -13,8 +13,23 @@ try {
   const metadata = readFileSync(join(cwd, 'action.yml'), 'utf8');
   assert.match(metadata, /using: node24/);
   assert.match(metadata, /main: dist\/main.js/);
+  assert.match(metadata, /^ {2}history:$/m);
   const help = execFileSync(process.execPath, ['dist/cli.js', '--help'], { cwd, encoding: 'utf8' });
   assert.match(help, /csa github/);
+  assert.match(help, /--history/);
+  // An unborn local HEAD exercises history in the packaged CLI without a network download.
+  execFileSync('git', ['init', '-q', '--template=', 'fixture'], { cwd: work });
+  const report = JSON.parse(
+    execFileSync(
+      process.execPath,
+      ['dist/cli.js', 'scan', join(work, 'fixture'), '--history', 'series.json'],
+      { cwd, encoding: 'utf8' },
+    ),
+  );
+  const series = JSON.parse(readFileSync(join(cwd, 'series.json'), 'utf8'));
+  assert.equal(series.points.length, 1);
+  assert.equal(series.points[0].code, 0);
+  assert.deepEqual(report.growth, { points: series.points, weekly: null, monthly: null });
   // Load the complete Action outside the checkout, without node_modules or live GitHub access.
   const action = spawnSync(process.execPath, ['dist/main.js'], {
     cwd,

@@ -41,6 +41,7 @@ beforeEach(async () => {
   vi.mocked(scanGitHub).mockReset().mockResolvedValue(report);
 });
 afterEach(async () => {
+  vi.useRealTimers();
   await rm(root, { recursive: true, force: true });
 });
 
@@ -177,6 +178,19 @@ it('rejects an unsafe cache location before discovery', async () => {
   expect(scanGitHub).not.toHaveBeenCalled();
 });
 
+it('rejects invalid history paths, cache overlap and missing history before discovery', async () => {
+  for (const inputs of [
+    { INPUT_HISTORY: '../outside.json' },
+    { INPUT_HISTORY: 'README.md' },
+    { INPUT_HISTORY: './Ca\u200bche\\history.json', 'INPUT_CACHE-DIR': 'cache/' },
+    { INPUT_HISTORY: 'series.json', 'INPUT_CACHE-DIR': 'series.json/cache' },
+    { INPUT_METRICS: 'code, growth' },
+  ]) {
+    await expect(runAction({ ...env, ...inputs })).rejects.toThrow();
+  }
+  expect(scanGitHub).not.toHaveBeenCalled();
+});
+
 it('only emits aggregates from a private scan with consent and separates cache diagnostics', async () => {
   vi.mocked(scanGitHub).mockResolvedValue({ ...report, includesPrivate: true });
   await runAction({ ...env, ...privateInputs, INPUT_FORMAT: 'json', 'INPUT_CACHE-DIR': 'counts' });
@@ -222,4 +236,117 @@ it('retains existing files and withholds all partial counts when a private scan 
   expect(await readFile(outputs, 'utf8')).toBe('complete=false\nchanged=false\n');
   expect(await readFile(card, 'utf8')).toBe('last good');
   expect(await readFile(join(root, 'README.md'), 'utf8')).toBe(readme);
+});
+
+const historyPath = 'profile/code-history.json';
+const historyFile = () => readFile(join(root, historyPath), 'utf8');
+
+async function scanOn(instant: string, inputs: NodeJS.ProcessEnv = {}) {
+  vi.setSystemTime(new Date(instant));
+  await writeFile(outputs, '');
+  await runAction({ ...env, INPUT_HISTORY: historyPath, ...inputs });
+  return (await readFile(outputs, 'utf8')).trim().split('\n');
+}
+
+function count(code: number) {
+  vi.mocked(scanGitHub).mockResolvedValue({
+    ...report,
+    code,
+    languages: report.languages.map((row) => ({ ...row, code })),
+    repositories: report.repositories.map((repo) => ({ ...repo, code })),
+  });
+}
+
+it('records only the latest observation per UTC day and detects history-only changes', async () => {
+  const badge = { INPUT_FORMAT: 'badge' };
+  const first = await scanOn('2024-12-31T23:59:00Z', badge);
+  expect(first).toContain('changed=true');
+  expect(first.join('\n')).not.toMatch(/weekly-|monthly-/);
+  const replay = await scanOn('2025-01-01T01:59:00+02:00', badge);
+  expect(replay).toContain('changed=false');
+  const next = await scanOn('2025-01-01T00:00:00Z', badge);
+  expect(next).toContain('changed=true');
+  count(42);
+  await scanOn('2025-01-01T10:00:00Z', badge);
+  expect(JSON.parse(await historyFile())).toEqual({
+    version: 1,
+    scope: expect.any(String),
+    points: [
+      { date: '2024-12-31', code: 35 },
+      { date: '2025-01-01', code: 42 },
+    ],
+  });
+});
+
+it('uses actual comparison dates and signed deltas in Action outputs, JSON and the card', async () => {
+  count(50);
+  await scanOn('2024-02-29');
+  count(20);
+  await scanOn('2024-03-22');
+  count(35);
+  const values = await scanOn('2024-03-31', { INPUT_FORMAT: 'json' });
+  expect(values).toEqual(
+    expect.arrayContaining([
+      'weekly-baseline=2024-03-22',
+      'weekly-change=15',
+      'weekly-percent=75',
+      'monthly-baseline=2024-02-29',
+      'monthly-change=-15',
+      'monthly-percent=-30',
+    ]),
+  );
+  const json = JSON.parse(await readFile(join(root, 'profile/code-stats.json'), 'utf8'));
+  expect(json.growth).toEqual({
+    points: JSON.parse(await historyFile()).points,
+    weekly: { date: '2024-03-22', lines: 15, percent: 75 },
+    monthly: { date: '2024-02-29', lines: -15, percent: -30 },
+  });
+  await scanOn('2024-03-31');
+  const svg = await readFile(join(root, 'profile/code-stats.svg'), 'utf8');
+  for (const label of ['Code growth', 'Weekly', 'Monthly']) expect(svg).toContain(label);
+});
+
+it('keeps an absolute delta but omits an undefined percentage when the baseline is zero', async () => {
+  count(0);
+  await scanOn('2025-01-01');
+  count(35);
+  const values = await scanOn('2025-01-08');
+  expect(values).toContain('weekly-change=35');
+  expect(values.join('\n')).not.toMatch(/weekly-percent|monthly-/);
+});
+
+it('preserves the last successful measurement after invalid README markers or an incomplete scan', async () => {
+  await scanOn('2025-01-01');
+  const original = await historyFile();
+  await writeFile(join(root, 'README.md'), 'no markers');
+  await expect(scanOn('2025-01-08', { 'INPUT_UPDATE-README': 'true' })).rejects.toThrow();
+  expect(await historyFile()).toBe(original);
+  vi.mocked(scanGitHub).mockResolvedValue({ ...report, complete: false, failed: 1 });
+  await expect(scanOn('2025-01-08')).rejects.toThrow('Incomplete');
+  expect(await historyFile()).toBe(original);
+  expect(await readFile(outputs, 'utf8')).not.toMatch(/weekly-|monthly-/);
+});
+
+it('isolates account, filter and private history scopes without storing project details', async () => {
+  await scanOn('2025-01-01');
+  const original = await historyFile();
+  for (const inputs of [
+    { INPUT_USERNAME: 'Bob' },
+    { INPUT_EXCLUDE: 'other' },
+    { 'INPUT_INCLUDE-FORKS': 'true' },
+  ]) {
+    await expect(scanOn('2025-01-08', inputs)).rejects.toThrow();
+  }
+  vi.mocked(scanGitHub).mockResolvedValue({ ...report, includesPrivate: true });
+  await expect(scanOn('2025-01-08', privateInputs)).rejects.toThrow();
+  expect(await historyFile()).toBe(original);
+  const separate = { INPUT_HISTORY: 'profile/selected-history.json' };
+  await scanOn('2025-01-08', { ...privateInputs, ...separate });
+  const path = join(root, separate.INPUT_HISTORY);
+  const privateHistory = await readFile(path, 'utf8');
+  expect(JSON.parse(privateHistory).points).toEqual([{ date: '2025-01-08', code: 35 }]);
+  expect(privateHistory).not.toMatch(/project-hidden|sandbox|github_pat|widget|example-only|a{40}/);
+  vi.mocked(scanGitHub).mockResolvedValue(report);
+  await expect(scanOn('2025-01-15', separate)).rejects.toThrow();
+  expect(await readFile(path, 'utf8')).toBe(privateHistory);
 });

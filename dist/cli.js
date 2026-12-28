@@ -12,10 +12,11 @@ const usage = [
     '  [--allow-private-stats] required for files, CI or redirected private results',
     'Both commands accept:',
     '  --cache-dir <workspace-relative directory>  (never caches private GitHub scans)',
+    '  --history <workspace-relative .json file>    (record daily totals and show changes)',
     '  --format json|text|badge|svg  --output <file>  --readme <file>',
     '  --theme light|dark  --title <text>  --width 360..1000  --attribution',
     '  --accent <#RRGGBB>  --background <#RRGGBB>',
-    '  --metrics code,repositories,files,languages,distribution',
+    '  --metrics code,repositories,files,languages,distribution,growth',
     'Set GITHUB_TOKEN for authenticated public API discovery. Use -- before paths beginning with -.',
 ].join('\n');
 async function main() {
@@ -28,6 +29,7 @@ async function main() {
             'include-private': { type: 'boolean' },
             'allow-private-stats': { type: 'boolean' },
             'cache-dir': { type: 'string' },
+            history: { type: 'string' },
             exclude: { type: 'string', multiple: true },
             help: { type: 'boolean', short: 'h' },
             format: { type: 'string' },
@@ -46,7 +48,7 @@ async function main() {
         console.log(usage);
         return;
     }
-    const { username, 'include-forks': includeForks, 'include-archived': includeArchived, 'include-private': includePrivate, 'allow-private-stats': allowPrivateStats, 'cache-dir': cacheDir, exclude, format, ...display } = values;
+    const { username, 'include-forks': includeForks, 'include-archived': includeArchived, 'include-private': includePrivate, 'allow-private-stats': allowPrivateStats, 'cache-dir': cacheDir, history, exclude, format, ...display } = values;
     const local = command === 'scan';
     if (local
         ? !paths.length ||
@@ -60,6 +62,21 @@ async function main() {
         throw new Error(usage);
     const options = profileOptions({
         ...display,
+        history: history === undefined
+            ? undefined
+            : {
+                path: history,
+                cacheDir,
+                source: local
+                    ? { paths }
+                    : {
+                        username: username,
+                        includeForks,
+                        includeArchived,
+                        exclude,
+                        includePrivate,
+                    },
+            },
         allowPrivateStats,
         format: format ?? (local ? 'json' : 'text'),
     });
@@ -67,6 +84,7 @@ async function main() {
         !allowPrivateStats &&
         (options.output ||
             options.readme ||
+            options.history ||
             !process.stdout.isTTY ||
             process.env.CI ||
             process.env.GITHUB_ACTIONS)) {

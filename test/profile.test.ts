@@ -3,6 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
+import { maxHistoryBytes } from '../src/history.js';
 import { isolatedGitConfig } from '../src/process.js';
 import { emitReport, profileOptions } from '../src/profile.js';
 import type { Report } from '../src/scan.js';
@@ -90,6 +91,69 @@ it('rejects incompatible presentation options', () => {
   expect(() => profileOptions({ format: 'json', readme: 'README.md' })).toThrow('README');
   expect(() => profileOptions({ format: 'text', output: 'ReadMe.md' })).toThrow('README');
   expect(() => profileOptions({ format: 'html' })).toThrow('format');
+});
+
+it('leaves every file intact when the existing history cannot be read safely', async () => {
+  const history = { path: 'series.json', source: { username: 'Ada' } };
+  const path = join(dir, history.path);
+  const output = 'preview.svg';
+  await writeFile(join(dir, output), 'previous');
+  for (const [data, reason] of [
+    [Buffer.from('invalid sensitive content'), 'Invalid history JSON'],
+    [Buffer.from([0xff]), 'UTF-8'],
+    [Buffer.alloc(maxHistoryBytes + 1), 'too large'],
+  ] as const) {
+    await writeFile(path, data);
+    await expect(emitReport(dir, example, { ...options, output, history })).rejects.toThrow(reason);
+    expect((await readFile(path)).equals(data)).toBe(true);
+    expect(await readFile(join(dir, output), 'utf8')).toBe('previous');
+    expect(await readFile(join(dir, 'README.md'), 'utf8')).toBe(original);
+  }
+});
+
+it('keeps local paths out of history and rejects a different source or counting engine', async () => {
+  const run = (paths: string[], engine = example.engine) =>
+    emitReport(
+      dir,
+      { ...example, engine },
+      {
+        format: 'json',
+        history: { path: 'series.json', source: { paths } },
+      },
+      true,
+    );
+  const a = join(dir, 'accounting');
+  const b = join(dir, 'research');
+  const { content } = await run([a, b]);
+  const path = join(dir, 'series.json');
+  const original = await readFile(path, 'utf8');
+  expect(original).not.toMatch(/accounting|research/);
+  expect(JSON.parse(content).growth.points).toEqual(JSON.parse(original).points);
+  expect((await run([b, a])).changed).toBe(false);
+  await expect(run([b])).rejects.toThrow('scope');
+  await expect(run([a, b], 'new engine')).rejects.toThrow('scope');
+  expect(await readFile(path, 'utf8')).toBe(original);
+});
+
+it('protects private series even when filters remove all private repositories today', async () => {
+  const history = { path: 'private.json', source: { username: 'Ada', includePrivate: true } };
+  const json = { format: 'json' as const, history };
+  await expect(emitReport(dir, example, json)).rejects.toThrow('allow-private-stats');
+  const { content } = await emitReport(dir, example, { ...json, allowPrivateStats: true });
+  expect(JSON.parse(content)).toMatchObject({ includesPrivate: true, repositories: [] });
+  const publicFile = { path: 'public.json', source: { username: 'Ada' } };
+  await expect(
+    emitReport(
+      dir,
+      { ...example, includesPrivate: true },
+      {
+        ...json,
+        allowPrivateStats: true,
+        history: publicFile,
+      },
+    ),
+  ).rejects.toThrow('separate file');
+  await expect(readFile(join(dir, publicFile.path))).rejects.toMatchObject({ code: 'ENOENT' });
 });
 
 it('allows a private text preview and requires explicit permission for every profile destination', async () => {

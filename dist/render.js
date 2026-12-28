@@ -72,6 +72,7 @@ function label(value, width, size, bold = false) {
     return `<svg width="${width}" height="${size + 8}" overflow="hidden"><text y="${size}" font-size="${size}" font-weight="${bold ? 600 : 400}">${xml(fitted)}</text></svg>`;
 }
 const number = new Intl.NumberFormat('en-US').format;
+const lineCount = (count) => `${number(count)} ${count === 1 ? 'line' : 'lines'}`;
 const font = 'system-ui, -apple-system, Segoe UI, Arial, sans-serif';
 const signed = new Intl.NumberFormat('en-US', {
     signDisplay: 'exceptZero',
@@ -89,11 +90,10 @@ function summary({ weekly, monthly }) {
 }
 export function renderText(stats, local = false) {
     validate(stats);
-    const lines = stats.code === 1 ? 'line' : 'lines';
     const repos = stats.analyzed === 1 ? 'repository' : 'repositories';
     const scope = stats.includesPrivate ? 'selected' : 'public';
     const subject = local ? 'Local scan found' : `My ${scope} repositories contain`;
-    const sentence = `${subject} ${number(stats.code)} ${lines} of source code across ${number(stats.analyzed)} ${repos}.`;
+    const sentence = `${subject} ${lineCount(stats.code)} of source code across ${number(stats.analyzed)} ${repos}.`;
     return stats.growth ? `${sentence} ${summary(stats.growth)}` : sentence;
 }
 export function renderBadge(stats, options = {}) {
@@ -105,7 +105,7 @@ export function renderBadge(stats, options = {}) {
     const [r, g, b] = [rgb >> 16, (rgb >> 8) & 255, rgb & 255];
     const ink = (299 * r + 587 * g + 114 * b) / 1000 > 145 ? '#101a2b' : '#ffffff';
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="22" viewBox="0 0 ${width} 22" role="img">
-  <title>${digits} lines of source code</title>
+  <title>${lineCount(stats.code)} of source code</title>
   <rect x=".5" y=".5" width="${width - 1}" height="21" rx="5" fill="${background}" stroke="${border}"/>
   <path fill="${accent}" d="M92 0H${width - 5}q5 0 5 5v12q0 5 -5 5H92Z"/>
   <g font-family="${font}" text-anchor="middle" font-size="11" font-weight="600">
@@ -197,7 +197,7 @@ function growthChart({ points, weekly, monthly }, width, theme) {
     ];
     let footer = 0;
     if (points.length === 1) {
-        parts.push(`<circle cx="5" cy="55" r="4" fill="${accent}"/>`, `<text x="17" y="59" font-size="12" fill="${muted}">First snapshot · ${number(last.code)} lines</text>`);
+        parts.push(`<circle cx="5" cy="55" r="4" fill="${accent}"/>`, `<text x="17" y="59" font-size="12" fill="${muted}">First snapshot · ${lineCount(last.code)}</text>`);
         footer = 81;
     }
     else {
@@ -230,7 +230,7 @@ function growthChart({ points, weekly, monthly }, width, theme) {
                 parts.push(`<circle cx="${cx}" cy="${cy}" r="7" fill="${accent}" opacity=".18"/>`);
             }
             if (when === end || points.length <= (right - left) / 14) {
-                parts.push(`<circle cx="${cx}" cy="${cy}" r="${when === end ? 4.5 : 3}" fill="${when === end ? accent : background}" stroke="${when === end ? background : accent}" stroke-width="1.7"><title>${fullDate(when)} · ${number(code)} lines</title></circle>`);
+                parts.push(`<circle cx="${cx}" cy="${cy}" r="${when === end ? 4.5 : 3}" fill="${when === end ? accent : background}" stroke="${when === end ? background : accent}" stroke-width="1.7"><title>${fullDate(when)} · ${lineCount(code)}</title></circle>`);
             }
             if (when === start || when === end || (cx - previousLabel >= 72 && right - cx >= 80)) {
                 const anchor = when === start ? 'start' : when === end ? 'end' : 'middle';
@@ -325,7 +325,7 @@ export function renderCard(stats, options = {}) {
     }
     const height = pad + y;
     const description = [
-        ...(hero ? [`${number(stats.code)} lines of source code`] : []),
+        ...(hero || growth ? [`${lineCount(stats.code)} of source code`] : []),
         ...rows.map((row) => `${number(row.value)} ${row.label.toLowerCase()}`),
         ...(growth ? [xml(summary(growth))] : []),
     ].join(', ');

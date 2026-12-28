@@ -40,7 +40,7 @@ function imageLink(readme: string, output: string): string {
 const reserved =
   /^(?:\.git|git~\d+)$|^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)|[. ]$|[\p{Cc}<>:"|?*]/iu;
 
-export async function destination(root: string, name: string) {
+function workspaceParts(name: string) {
   const parts = name.split(/[\\/]/);
   if (parts[0] === '.') parts.shift();
   if (
@@ -49,6 +49,11 @@ export async function destination(root: string, name: string) {
   ) {
     throw new Error('Expected a safe workspace-relative file path');
   }
+  return parts;
+}
+
+export async function destination(root: string, name: string) {
+  const parts = workspaceParts(name);
   let path = root;
   let stat: Stats | undefined;
   for (const part of parts) {
@@ -69,19 +74,36 @@ export async function destination(root: string, name: string) {
 
 type Destination = Awaited<ReturnType<typeof destination>>;
 
+function pathKey(path: string) {
+  return path
+    .normalize('NFKC')
+    .replace(/\p{Cf}/gu, '')
+    .toLowerCase();
+}
+
+function overlaps(a: string, b: string) {
+  return a === b || a.startsWith(b + sep) || b.startsWith(a + sep);
+}
+
+// Check before discovery, since a cache miss can write files during the scan.
+export function checkHistoryPath(name: string, cacheDir?: string) {
+  const path = join(...workspaceParts(name));
+  if (!/\.json$/i.test(path)) throw new Error('History requires a .json file.');
+  if (cacheDir) {
+    const cache = join(...workspaceParts(cacheDir.replace(/[\\/]$/, '')));
+    if (overlaps(pathKey(path), pathKey(cache)))
+      throw new Error('Keep history outside the cache directory.');
+  }
+}
+
 function ensureDistinct(targets: (Destination | undefined)[]) {
   const seen = new Map<string, Stats | undefined>();
   for (const target of targets) {
     if (!target) continue;
-    const path = target.path
-      .normalize('NFKC')
-      .replace(/\p{Cf}/gu, '')
-      .toLowerCase();
+    const path = pathKey(target.path);
     for (const [other, stat] of seen) {
       if (
-        path === other ||
-        path.startsWith(other + sep) ||
-        other.startsWith(path + sep) ||
+        overlaps(path, other) ||
         (stat && target.stat?.dev === stat.dev && target.stat.ino === stat.ino)
       ) {
         throw new Error('Output, README and history paths must be distinct and non-overlapping');

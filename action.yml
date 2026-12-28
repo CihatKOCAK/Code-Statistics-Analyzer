@@ -38,8 +38,11 @@ inputs:
     description: svg, badge, text or json
     default: svg
   theme:
-    description: light or dark
+    description: Card or badge theme selected from light, dark, ocean, dusk, sand and forest
     default: light
+  template:
+    description: SVG card layout selected from classic (default), compact and dashboard
+    required: false
   width:
     description: Card width in pixels from 360 to 1000
     default: '560'

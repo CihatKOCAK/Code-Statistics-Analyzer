@@ -70,6 +70,7 @@ export async function runAction(env: NodeJS.ProcessEnv) {
     output,
     readme: update ? (input('readme') ?? 'README.md') : undefined,
     theme: input('theme'),
+    template: input('template'),
     title: input('title'),
     width: input('width'),
     metrics: input('metrics'),

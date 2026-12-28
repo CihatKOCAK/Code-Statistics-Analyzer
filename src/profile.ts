@@ -2,6 +2,7 @@ import { type HistoryFile, prepareHistory } from './history-file.js';
 import { checkHistoryPath, writeOutputs } from './output.js';
 import { type RenderOptions, renderBadge, renderCard, renderText } from './render.js';
 import { type Report, renderJson } from './scan.js';
+import { parseTemplate, parseTheme } from './styles.js';
 
 export interface ProfileOptions extends RenderOptions {
   format: 'json' | 'text' | 'badge' | 'svg';
@@ -18,6 +19,7 @@ export function profileOptions(input: {
   readme?: string;
   allowPrivateStats?: boolean;
   theme?: string;
+  template?: string;
   title?: string;
   width?: string;
   accent?: string;
@@ -25,13 +27,12 @@ export function profileOptions(input: {
   metrics?: string;
   attribution?: boolean;
 }): ProfileOptions {
-  const { format, theme, output, readme } = input;
+  const { format, theme, template, output, readme } = input;
   if (format !== 'json' && format !== 'svg' && format !== 'badge' && format !== 'text') {
     throw new Error('Expected format json, text, badge or svg.');
   }
-  if (theme !== undefined && theme !== 'light' && theme !== 'dark') {
-    throw new Error('Expected a light or dark theme.');
-  }
+  if (template !== undefined && format !== 'svg')
+    throw new Error('Card templates require the svg format.');
   if (readme !== undefined && format === 'json')
     throw new Error('README updates require text, badge or svg.');
   if (readme !== undefined && format !== 'text' && !output)
@@ -45,7 +46,8 @@ export function profileOptions(input: {
   return {
     ...input,
     format,
-    theme,
+    theme: theme === undefined ? undefined : parseTheme(theme),
+    template: template === undefined ? undefined : parseTemplate(template),
     width: input.width === undefined ? undefined : Number(input.width),
     metrics,
   };

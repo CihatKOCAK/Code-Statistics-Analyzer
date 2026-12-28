@@ -191,6 +191,19 @@ it('rejects invalid history paths, cache overlap and missing history before disc
   expect(scanGitHub).not.toHaveBeenCalled();
 });
 
+it('rejects unknown styles and incompatible templates before discovery or profile changes', async () => {
+  for (const inputs of [
+    { INPUT_THEME: '__proto__' },
+    { INPUT_TEMPLATE: 'unrecognized' },
+    { INPUT_TEMPLATE: 'dashboard', INPUT_FORMAT: 'badge' },
+  ]) {
+    await expect(runAction({ ...env, ...inputs, 'INPUT_UPDATE-README': 'true' })).rejects.toThrow();
+  }
+  expect(scanGitHub).not.toHaveBeenCalled();
+  expect(await readFile(join(root, 'README.md'), 'utf8')).toBe(readme);
+  await expect(readFile(outputs)).rejects.toMatchObject({ code: 'ENOENT' });
+});
+
 it('only emits aggregates from a private scan with consent and separates cache diagnostics', async () => {
   vi.mocked(scanGitHub).mockResolvedValue({ ...report, includesPrivate: true });
   await runAction({ ...env, ...privateInputs, INPUT_FORMAT: 'json', 'INPUT_CACHE-DIR': 'counts' });
@@ -256,6 +269,27 @@ function count(code: number) {
     repositories: report.repositories.map((repo) => ({ ...repo, code })),
   });
 }
+
+it('updates card styles independently of the measured history and skips identical reruns', async () => {
+  const date = '2026-01-12';
+  const path = join(root, 'profile/code-stats.svg');
+  const compact = { INPUT_THEME: 'ocean', INPUT_TEMPLATE: 'compact' };
+  await scanOn('2026-01-05', compact);
+  count(42);
+  const result = await scanOn(date, compact);
+  expect(result).toContain('weekly-change=7');
+  const first = await readFile(path, 'utf8');
+  expect(first).toContain('data-template="compact"');
+  const history = await historyFile();
+  const dusk = { ...compact, INPUT_THEME: 'dusk' };
+  expect(await scanOn(date, dusk)).toContain('changed=true');
+  expect(await readFile(path, 'utf8')).not.toBe(first);
+  const dashboard = { ...dusk, INPUT_TEMPLATE: 'dashboard' };
+  expect(await scanOn(date, dashboard)).toContain('changed=true');
+  expect(await readFile(path, 'utf8')).toContain('data-template="dashboard"');
+  expect(await scanOn(date, dashboard)).toContain('changed=false');
+  expect(await historyFile()).toBe(history);
+});
 
 it('records only the latest observation per UTC day and detects history-only changes', async () => {
   const badge = { INPUT_FORMAT: 'badge' };

@@ -4,6 +4,7 @@ import { openCache } from './cache.js';
 import { privateAccess } from './github.js';
 import { emitReport, profileOptions } from './profile.js';
 import { renderJson, scan, scanGitHub } from './scan.js';
+import { templateNames, themeNames } from './styles.js';
 
 const usage = [
   'csa scan <git-root> [...]                         (default json)',
@@ -15,7 +16,9 @@ const usage = [
   '  --cache-dir <workspace-relative directory>  (never caches private GitHub scans)',
   '  --history <workspace-relative .json file>    (record daily totals and show changes)',
   '  --format json|text|badge|svg  --output <file>  --readme <file>',
-  '  --theme light|dark  --title <text>  --width 360..1000  --attribution',
+  `  --theme ${themeNames.join('|')}  (card or badge, default light)`,
+  `  --template ${templateNames.join('|')}  (SVG card only, default classic)`,
+  '  --title <text>  --width 360..1000  --attribution',
   '  --accent <#RRGGBB>  --background <#RRGGBB>',
   '  --metrics code,repositories,files,languages,distribution,growth',
   'Set GITHUB_TOKEN for authenticated public API discovery. Use -- before paths beginning with -.',
@@ -41,6 +44,7 @@ async function main() {
       output: { type: 'string' },
       readme: { type: 'string' },
       theme: { type: 'string' },
+      template: { type: 'string' },
       title: { type: 'string' },
       width: { type: 'string' },
       attribution: { type: 'boolean' },

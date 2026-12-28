@@ -91,6 +91,20 @@ it('rejects incompatible presentation options', () => {
   expect(() => profileOptions({ format: 'json', readme: 'README.md' })).toThrow('README');
   expect(() => profileOptions({ format: 'text', output: 'ReadMe.md' })).toThrow('README');
   expect(() => profileOptions({ format: 'html' })).toThrow('format');
+  for (const format of ['badge', 'json', 'text']) {
+    expect(() => profileOptions({ format, template: 'classic' })).toThrow(/templates require/);
+  }
+});
+
+it('keeps classic light as the default and applies new themes to badges', async () => {
+  const render = async (input: Parameters<typeof profileOptions>[0]) =>
+    (await emitReport(dir, example, profileOptions(input))).content;
+  expect(await render({ format: 'svg' })).toBe(
+    await render({ format: 'svg', theme: 'light', template: 'classic' }),
+  );
+  expect(await render({ format: 'badge', theme: 'sand' })).not.toBe(
+    await render({ format: 'badge' }),
+  );
 });
 
 it('leaves every file intact when the existing history cannot be read safely', async () => {

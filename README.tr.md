@@ -88,8 +88,9 @@ verilerle deneyebilir, **SVG indir** ile ekrandaki kartı kaydedebilirsiniz.
 
 GitHub Pages sürümünü yerelde denemek için `npm run pages:preview` komutunu
 çalıştırıp [önizlemeyi](http://127.0.0.1:4173/Code-Statistics-Analyzer/) açın.
-`npm run pages` statik dosyaları `build/pages/` altında hazırlar. Bu komutlar
-siteyi yayımlamaz.
+`npm run pages`, `build/pages/` altında `index.html`, bağlantı paylaşımlarında
+kullanılan `social-preview.png` ve boş bir `.nojekyll` dosyası oluşturur.
+Bu komutlar siteyi yayımlamaz.
 
 ### Kullanıcı adıyla önizleme
 

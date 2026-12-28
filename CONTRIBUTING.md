@@ -60,6 +60,23 @@ npm run benchmark:cache
   peak memory for each CLI process. Git, tar and scc memory is excluded.
   Timings vary across machines and do not decide whether the test passes.
 
+## Update the social previews
+
+Edit the [artwork](assets/social/previews.html) or the [chart](assets/social/stack.svg).
+After installing Chromium, run `npm run social:render` to regenerate both PNGs
+with the [sample data](scripts/sample.ts). Inspect the images before committing
+them, as system fonts can vary. Run `npm run check:pages` to verify the images,
+metadata and local preview routes.
+
+- [repository.png](assets/social/repository.png) is the 1280 × 640 image for
+  **Settings → General → Social preview** on GitHub. Upload it separately.
+- [generator.png](assets/social/generator.png) is the 1200 × 630 image for
+  Open Graph and X cards. The Pages build copies it to `social-preview.png`.
+  If you host a fork, update the canonical and social URLs in
+  [generator/index.html](generator/index.html) and [the checks](scripts/check-pages.ts).
+
+Neither command uploads an image or deploys the site.
+
 ## Change how lines are counted
 
 Start with the [measurement rules](docs/measurement.md). The analyzer counts

@@ -36,7 +36,7 @@ npm ci --ignore-scripts
 | Goal | Command | Result |
 | --- | --- | --- |
 | Preview the project site locally | `npm run pages:preview` | Open [the local site](http://127.0.0.1:4173/Code-Statistics-Analyzer/) while the command runs. |
-| Build static files for GitHub Pages | `npm run pages` | `build/pages/` contains a self-contained `index.html` and an empty `.nojekyll` file. |
+| Build static files for GitHub Pages | `npm run pages` | `build/pages/` contains `index.html`, `social-preview.png` and an empty `.nojekyll` file. |
 | Open the generator offline | `npm run generator` | Open `build/profile-card-generator.html` directly in your browser. |
 
 The [Pages entry file](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site)

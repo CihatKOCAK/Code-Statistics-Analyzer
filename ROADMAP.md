@@ -14,7 +14,7 @@ a personal token. Record runner wait time separately.
 | --- | --- |
 | First installation | [Time setup](#3-simplify-setup) and [test the pinned Action](#5-verify-the-merge) in a disposable profile. |
 | Security | [Verify repository protections and inspect release outputs for private data](#1-review-code-and-security). |
-| Generator | [Automate approved Pages deployments](#6-launch-github-pages) and [finish social previews and the demo](#7-make-the-project-easy-to-discover). |
+| Generator | [Automate approved Pages deployments](#6-launch-github-pages), [verify live social previews and record the demo](#7-make-the-project-easy-to-discover). |
 | Community contributions | [Bring the local attribution report to Actions and cards](#9-automate-community-contributions) and measure performance on large histories. |
 | Distribution | [Review licensing, packaging and versioning](#8-prepare-the-stable-release-and-marketplace-listing). GitHub Release and Marketplace publication require separate approval. npm is optional. |
 | Outreach | [Verify the bilingual drafts](#10-reach-developers) before sharing them with developer communities. |
@@ -189,9 +189,12 @@ passed for `778ae9c`, including package verification and both generator builds.
   passed on all three platforms after a macOS retry.
 - [x] Set the [repository](https://github.com/CihatKOCAK/Code-Statistics-Analyzer)
   Website to the live generator and verify the About description and topics.
-- [ ] Check the GitHub social preview and the shared Pages URL. The repository
-  has a default preview image. The [generator](generator/index.html) has an
-  Open Graph title and description but no `og:image` or `og:url` yet.
+- [x] Prepare the [repository](assets/social/repository.png) and
+  [generator](assets/social/generator.png) previews locally. Verify the static
+  Open Graph and X card metadata, image dimensions and Pages routes with
+  `npm run check:pages`.
+- [ ] After approval, upload the repository preview and deploy the Pages
+  build. Verify the title, description and image when sharing each live URL.
 - [ ] Record a short setup video or GIF with sample data and a text alternative.
 
 ### 8. Prepare the stable release and Marketplace listing

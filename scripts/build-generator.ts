@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'rolldown';
 import { workflowSettings } from '../generator/workflow.ts';
+import { destination } from '../src/output.ts';
 
 const pages = process.argv.includes('--pages');
 const workflow = readFileSync('examples/profile-workflow.yml', 'utf8');
@@ -57,21 +58,20 @@ function directory(path: string) {
   if (!lstatSync(path).isDirectory()) throw new Error(`Expected a real directory at ${path}.`);
 }
 
-function write(file: string, contents: string) {
-  const existing = lstatSync(file, { throwIfNoEntry: false });
-  if (existing && (!existing.isFile() || existing.nlink !== 1))
-    throw new Error(`Refusing to overwrite a linked or non-regular file at ${file}.`);
-  writeFileSync(file, contents);
-}
-
+const folder = pages ? 'build/pages' : 'build';
+const entry = pages ? 'index.html' : 'profile-card-generator.html';
+const files = new Map<string, string | Buffer>([[entry, html]]);
 directory('build');
 if (pages) {
+  const image = await destination(process.cwd(), 'assets/social/generator.png');
+  files.set('social-preview.png', readFileSync(image.path));
+  files.set('.nojekyll', '');
   // A future deploy must never include reports, local previews or stray files.
-  directory('build/pages');
-  if (readdirSync('build/pages').some((name) => name !== 'index.html' && name !== '.nojekyll'))
+  directory(folder);
+  if (readdirSync(folder).some((name) => !files.has(name)))
     throw new Error('Move unrelated files out of build/pages before rebuilding.');
-  write('build/pages/.nojekyll', '');
 }
-const file = resolve(pages ? 'build/pages/index.html' : 'build/profile-card-generator.html');
-write(file, html);
-console.log(`Open ${pathToFileURL(file).href} in your browser.`);
+// Reject links and non-regular files before overwriting any part of the build.
+for (const name of files.keys()) await destination(process.cwd(), `${folder}/${name}`);
+for (const [name, contents] of files) writeFileSync(resolve(folder, name), contents);
+console.log(`Open ${pathToFileURL(resolve(folder, entry)).href} in your browser.`);

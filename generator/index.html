@@ -35,6 +35,7 @@
     <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16q-1 0-1-2V5q0-2 2-2h9q2 0 2 1"/></symbol>
     <symbol id="code" viewBox="0 0 24 24"><path d="M6 7l-5 5 5 5m12-10 5 5-5 5M14 4l-4 16"/></symbol>
     <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="link" viewBox="0 0 24 24"><path d="m10 13 4-4m-2-3 2-2a4.25 4.25 0 0 1 6 6l-4 4a4.25 4.25 0 0 1-6 0m4-4a4.25 4.25 0 0 0-6 0l-4 4a4.25 4.25 0 0 0 6 6l2-2"/></symbol>
   </svg>
   <header>
     <div class="container row">
@@ -115,6 +116,10 @@
             </div>
             <small id="no-growth" hidden>Import a scan with history to show growth.</small>
           </fieldset>
+          <div class="credit-option">
+            <label><input type="checkbox" id="credit"> Include project credit</label>
+            <small>Add a signature to the SVG and a project link to the README.</small>
+          </div>
         </div>
       </form>
       <div class="results">
@@ -122,6 +127,7 @@
           <div class="panel-head row">
             <h2><i class="dot"></i>Live preview</h2>
             <div class="tools">
+              <button type="button" class="quiet" id="share-design" aria-label="Copy design link" title="Copy a link with display settings and sample data only" hidden><svg aria-hidden="true"><use href="#link"/></svg><span>Share design</span></button>
               <fieldset class="switch" aria-label="Preview background">
                 <button type="button" class="icon" id="day" title="Light background" aria-label="Light background" aria-pressed="true"><svg aria-hidden="true"><use href="#sun"/></svg></button>
                 <button type="button" class="icon" id="night" title="Dark background" aria-label="Dark background" aria-pressed="false"><svg aria-hidden="true"><use href="#moon"/></svg></button>

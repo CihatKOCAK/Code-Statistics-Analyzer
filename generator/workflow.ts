@@ -2,10 +2,22 @@ import type { RenderOptions } from '../src/render.ts';
 
 export type Settings = Required<
   Pick<RenderOptions, 'theme' | 'template' | 'title' | 'width' | 'metrics'>
->;
+> &
+  Pick<RenderOptions, 'attribution'>;
 
 export const markdown = '![Code Statistics](./profile/code-stats.svg)';
 export const markers = '<!-- CODE-STATS:START -->\n<!-- CODE-STATS:END -->';
+const project =
+  'https://github.com/CihatKOCAK/Code-Statistics-Analyzer#github-profile-card-generator';
+
+export function embed(attribution: boolean) {
+  return attribution
+    ? {
+        markdown: `[${markdown}](${project})`,
+        markers: `${markers}\n\n[Create your own stats card](${project})`,
+      }
+    : { markdown, markers };
+}
 
 // Change only the analyzer's display options. No report data enters the workflow.
 export function workflowSettings(source: string, settings: Settings) {
@@ -23,6 +35,7 @@ export function workflowSettings(source: string, settings: Settings) {
     `width: ${width}`,
     `title: ${JSON.stringify(title)}`,
     `metrics: ${metrics.join(',')}`,
+    ...(settings.attribution ? ['attribution: true'] : []),
   ];
   return source.replace(original, () => lines.map((line) => `          ${line}`).join('\n'));
 }

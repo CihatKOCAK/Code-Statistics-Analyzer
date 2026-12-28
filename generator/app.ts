@@ -2,8 +2,9 @@ import { measured } from '../scripts/sample.ts';
 import { renderCard } from '../src/render.ts';
 import { palette, parseTemplate, parseTheme, themeNames } from '../src/styles.ts';
 import type { Statistics } from '../src/types.js';
+import { designLink, readDesign } from './design.ts';
 import { maxReportBytes, parseReport } from './report.ts';
-import { markdown, markers, type Settings, workflowSettings } from './workflow.ts';
+import { embed, type Settings, workflowSettings } from './workflow.ts';
 
 declare const __PROFILE_WORKFLOW__: string;
 
@@ -23,6 +24,7 @@ const instructions = element<HTMLDialogElement>('instructions');
 const username = input('username');
 const profile = element<HTMLAnchorElement>('repo-link');
 const command = element('scan-command');
+const shareDesign = element('share-design');
 let stats = measured;
 let workflow = '';
 let toastTimer: number;
@@ -70,7 +72,14 @@ function render() {
     title: input('title').value.trim() || 'Code statistics',
     width: input('width').valueAsNumber,
     metrics: data.getAll('metrics').map(String),
+    attribution: input('credit').checked,
   };
+  const snippets = embed(!!settings.attribution);
+  element('snippet').textContent = snippets.markdown;
+  element('markers').textContent = snippets.markers;
+  const link = designLink(new URL(location.href), settings);
+  shareDesign.hidden = !link;
+  shareDesign.onclick = () => copy(link, undefined, 'Design link copied. Opens with sample data.');
   const svg = renderCard(stats, settings);
   const { width, title } = settings;
   const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
@@ -197,11 +206,11 @@ element('expand-card').onclick = () => {
   element<HTMLDialogElement>('large').showModal();
 };
 
-async function copy(text: string, feedback?: HTMLElement) {
+async function copy(text: string, feedback?: HTMLElement, message = 'Copied to clipboard') {
   try {
     await navigator.clipboard.writeText(text);
     if (feedback) feedback.textContent = 'Command copied';
-    else notify('Copied to clipboard');
+    else notify(message);
   } catch {
     const dialog = element<HTMLDialogElement>('manual');
     const field = element<HTMLTextAreaElement>('copy-text');
@@ -211,10 +220,8 @@ async function copy(text: string, feedback?: HTMLElement) {
   }
 }
 
-element('snippet').textContent = markdown;
-element('markers').textContent = markers;
-element('copy-md').onclick = () => copy(markdown);
-element('copy-markers').onclick = () => copy(markers);
+element('copy-md').onclick = () => copy(element('snippet').textContent ?? '');
+element('copy-markers').onclick = () => copy(element('markers').textContent ?? '');
 element('copy-yaml').onclick = () => copy(workflow);
 element('copy-command').onclick = () =>
   copy(command.textContent ?? '', element('command-feedback'));
@@ -234,4 +241,19 @@ element('save-yaml').onclick = () => {
   download(url, 'code-statistics.yml');
   window.setTimeout(() => URL.revokeObjectURL(url), 10000);
 };
+function loadDesign() {
+  const design = readDesign(location.hash);
+  if (!design) return;
+  for (const field of form.querySelectorAll<HTMLInputElement>('input[name]')) {
+    if (field.name === 'theme' || field.name === 'template')
+      field.checked = field.value === design[field.name];
+    if (field.name === 'metrics') field.checked = design.metrics.includes(field.value);
+  }
+  input('title').value = input('title').defaultValue;
+  input('width').value = String(design.width);
+  input('credit').checked = design.attribution;
+  useData(measured);
+}
+window.addEventListener('hashchange', loadDesign);
 render();
+loadDesign();

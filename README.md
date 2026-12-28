@@ -66,6 +66,18 @@ for sensitive information before sharing.
   Review the workflow before adding it to your repository. It commits
   public history even if you hide the growth chart.
 
+### Share a design
+
+On the web version, **Share design** copies a link that opens the same theme,
+layout, width, metrics and credit setting with sample data. The link omits
+your title, username and imported statistics. A localhost link only works
+where the preview server is running. The offline file hides this control.
+
+**Include project credit** is off by default. Enable it to add a signature
+to the SVG. The Markdown then links the card to this project. For automatic
+updates, the generated snippet puts a project link below the README markers
+so the weekly update preserves it.
+
 ## GitHub Actions
 
 Choose **one** workflow for your profile.

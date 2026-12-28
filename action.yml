@@ -1,5 +1,5 @@
 name: Code Statistics Analyzer
-description: Measure source lines in personal GitHub repositories and generate a profile card, badge, text or JSON.
+description: Count lines of code across GitHub repositories and generate an SVG profile README card, badge, text summary or JSON report.
 inputs:
   username:
     description: Personal GitHub login

@@ -1,52 +1,72 @@
-# Code Statistics Analyzer
+# Code Statistics Analyzer for GitHub Profiles
 
-[![CI](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/workflows/ci.yml/badge.svg)](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/workflows/ci.yml)
+[![Linux, Windows and macOS tests](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/workflows/ci.yml/badge.svg)](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/workflows/ci.yml)
 
-Generate a profile card, badge or short sentence from source lines in your
-public GitHub repositories. Optionally include selected personal private
-repositories with [separate access and sharing controls](#private-repositories).
-Run locally or on GitHub Actions. No server,
-database or paid service is required by the analyzer.
+Show **lines of code**, top programming languages and code growth in your
+GitHub profile README. Use GitHub Actions to update an SVG stats card or
+badge every week, or run the CLI on local Git repositories.
 
-Counts describe complete repository snapshots, including contributions by
-others. They do not measure individual authorship.
+[Add a card to your profile](#github-actions) · [Browse themes](#themes-and-templates) · [Try the CLI](#cli) · [How lines are counted](#how-are-lines-of-code-counted)
 
-## Preview with synthetic data
+![Sample GitHub profile stats card showing 128,640 lines of code across 32 repositories, a language breakdown and 12 weeks of growth](examples/dashboard-ocean.svg)
 
-![Ocean dashboard with a language breakdown and twelve weekly measurements](examples/dashboard-ocean.svg)
-
-![Compact sand card with totals and language shares](examples/compact-sand.svg)
-
-![Sample badge](examples/badge.svg)
-
-> My public repositories contain 128,640 lines of source code across 32 repositories.
-
-These examples use [invented data](scripts/examples.ts), independent of any account.
-See [all themes and templates](#themes-and-templates) for more previews.
+The Ocean dashboard above uses [sample data](scripts/examples.ts). The
+first scan sets your baseline. Scan again on a later day to start the
+chart. Weekly and monthly changes appear as you build up
+[history](#growth-over-time).
 
 ## GitHub Actions
 
-To add the card to your own GitHub profile, use your public profile
-repository (`YOUR_USERNAME/YOUR_USERNAME`). No personal token is needed for
-public repositories.
+The [profile workflow](examples/profile-workflow.yml) detects your username
+and saves the SVG in your profile repository. Public repositories need no
+personal access token. There is no separate image server to host.
 
-1. Add the [two markers](#update-a-readme) to `README.md` where you want the card.
-2. Copy the [workflow](examples/profile-workflow.yml) to
+1. In your public profile repository (`YOUR_USERNAME/YOUR_USERNAME`), paste
+   these two lines into `README.md` where you want the card. Use exactly one
+   pair, outside any code block.
+
+   ```md
+   <!-- CODE-STATS:START -->
+   <!-- CODE-STATS:END -->
+   ```
+
+2. Copy the [workflow file](examples/profile-workflow.yml) to
    `.github/workflows/code-statistics.yml` on the default branch. Keep the
-   pinned Action reference. The workflow detects your username automatically.
-3. Open **Actions → Update Code Statistics → Run workflow**. The workflow
-   also runs every Monday at 03:23 UTC.
+   pinned Action reference. The default is a dark classic card. To match
+   the preview, use the [Ocean dashboard settings](docs/action.md#choose-a-card-layout).
+3. Open **Actions → Update Code Statistics → Run workflow** on the default
+   branch. The workflow also runs every Monday at 03:23 UTC.
 
-The scan has read access. A separate `publish` job commits changes to the
-README, SVG and history. For a preview without commits, remove that job
-before adding the workflow and download the scan artifact instead.
-See the [setup, inputs, outputs and packaging guide](docs/action.md).
+The scan has read access. A separate `publish` job commits the README,
+SVG and public history when they change. **For a preview without commits**,
+remove that job before installing the workflow and download the scan artifact.
+See the [GitHub Action setup and permissions guide](docs/action.md).
+
+## How are lines of code counted?
+
+The analyzer counts lines of code (LOC) on each repository's default branch.
+It starts with public repositories you own and includes all contributors'
+code. You can opt in to forks, archived projects and
+[selected private repositories](#private-repositories) separately.
+Organization repositories are excluded.
+
+Tests count. Comments and blank lines are reported separately in JSON.
+The analyzer filters out common dependencies, generated files, build output,
+lockfiles and submodules. Language percentages use each language's share of
+the total source lines. See the [counting rules and limitations](docs/measurement.md).
 
 ## CLI
 
 Use Node.js 24 LTS, Git and system tar on Linux, macOS or Windows (x64 or arm64).
-The compiled runtime is included. From this repository, use `node dist/cli.js` in place of `csa`, or run `npm link --ignore-scripts`
-for a local command.
+To count lines of code in a local Git repository, run the compiled CLI
+from a checkout of this project. Replace the path with your Git root.
+
+```sh
+node dist/cli.js scan /path/to/your/repository --format text
+```
+
+For the examples below, use `node dist/cli.js` in place of `csa`, or run
+`npm link --ignore-scripts` from this checkout for a local command.
 
 ```sh
 csa scan .
@@ -84,14 +104,9 @@ for your OS and CPU. The same check applies.
 | `--width`, `--title`, `--attribution` | Card width 360–1000 px (default 560), custom heading and optional credit |
 | `--metrics` | Comma-separated subset of `code,repositories,files,languages,distribution,growth`. Cards show all available metrics by default. Growth requires history. |
 
-Only personal public repositories qualify by default. Tests count. Common dependencies,
-generated files, build artifacts, lockfiles and submodules are excluded.
-See [measurement and safety](docs/measurement.md) for file rules, limits,
-failure behavior, JSON fields and assumptions.
+## Themes and templates
 
-### Themes and templates
-
-Combine any theme with any card template. The light palettes are `light`,
+Choose from **six themes and three card templates**. The light palettes are `light`,
 `sand` and `forest`. For a dark background, try `dark`, `ocean` or `dusk`.
 The same themes work with badges. Only `--format svg` accepts `--template`.
 
@@ -100,6 +115,19 @@ The same themes work with badges. Only `--format svg` accepts `--template`.
 | `classic` | Large total, repository details and a language bar | [Light](examples/card-light.svg) · [Dark](examples/card-dark.svg) |
 | `compact` | Counters in a row, language bar and a shorter history chart | [Sand](examples/compact-sand.svg) · [Dusk with history](examples/compact-dusk.svg) |
 | `dashboard` | Language ring, ranked shares and separate counters | [Forest](examples/dashboard-forest.svg) · [Ocean with history](examples/dashboard-ocean.svg) |
+
+### Preview with synthetic data
+
+![Compact Sand card with 128,640 lines of code, 32 repositories and seven languages](examples/compact-sand.svg)
+
+For a smaller README, choose a badge (`--format badge`) or a sentence
+(`--format text`). Both examples use the same [sample data](scripts/examples.ts).
+
+![Lines of code badge showing 128,640 source lines](examples/badge.svg)
+
+> My public repositories contain 128,640 lines of source code across 32 repositories.
+
+### Customize a card with the CLI
 
 ```sh
 csa scan . --format svg --template compact --theme sand --output profile/summary.svg
@@ -113,7 +141,7 @@ are at least two measurements. Narrower cards stack them. Use `--metrics`
 to choose what to show. For example, `--metrics code,distribution` keeps
 just the total and language breakdown. Changing styles preserves the series.
 
-### Growth over time
+## Growth over time
 
 Run the same command on different days, keeping the history file between
 runs. Both local and GitHub scans support history.
@@ -130,7 +158,7 @@ Use `--metrics growth` for a chart alone or `--metrics code,growth` to include
 the current total. Text includes both comparisons and JSON adds a `growth`
 object. Badges keep their compact layout.
 
-![Synthetic weekly snapshots with weekly and monthly changes](examples/growth-dark.svg)
+![Sample code growth chart showing a weekly increase of 3,340 lines and a monthly increase of 10,800 lines](examples/growth-dark.svg)
 
 [Light version](examples/growth-light.svg) · [How comparisons work](docs/measurement.md#growth-history)
 
@@ -139,7 +167,7 @@ cache. Keep local history out of Git if it contains sensitive totals. The
 [sample workflow](docs/action.md#keep-history-between-runs) stores public
 totals in the profile repository so the next run can use them.
 
-### Commit cache
+## Commit cache
 
 Use a dedicated, trusted directory relative to the workspace. Add it to
 `.gitignore`. Each run checks the current commit before using counts. On a hit,
@@ -149,7 +177,7 @@ cache. Local scans cannot tell whether a checkout is confidential. Keep their
 caches local. See [cache safety](docs/measurement.md#commit-cache) and the
 [optional Actions cache step](docs/action.md#reuse-public-counts).
 
-### Private repositories
+## Private repositories
 
 1. Create a [fine-grained GitHub token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)
    for your personal account. Choose **Only select repositories** and grant
@@ -172,13 +200,9 @@ before it requests access. The example workflow stays public-only.
 
 ## Update a README
 
-Add exactly one pair of markers, with blank lines separating the block from
-surrounding HTML. Pass `--readme README.md` for text, a badge or a card.
-
-```md
-<!-- CODE-STATS:START -->
-<!-- CODE-STATS:END -->
-```
+Use the [same two markers as the profile workflow](#github-actions), with
+blank lines separating the block from surrounding HTML. Pass
+`--readme README.md` to the CLI for text, a badge or a card.
 
 Text replaces only the content between the markers. Images require an output
 file and insert a relative link, such as

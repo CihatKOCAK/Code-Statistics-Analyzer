@@ -1,6 +1,22 @@
 {
   "name": "code-statistics-analyzer",
   "version": "2.0.0-dev",
+  "description": "Generate GitHub profile README cards and badges with lines of code, top languages and code growth using GitHub Actions or the CLI.",
+  "homepage": "https://github.com/CihatKOCAK/Code-Statistics-Analyzer#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CihatKOCAK/Code-Statistics-Analyzer.git"
+  },
+  "keywords": [
+    "github-profile-readme",
+    "github-actions",
+    "github-stats",
+    "lines-of-code",
+    "code-statistics",
+    "readme-badges",
+    "svg",
+    "cli"
+  ],
   "private": true,
   "bin": {
     "csa": "./dist/cli.js"

@@ -372,7 +372,9 @@ For vulnerabilities or private data exposure, follow the
 [security policy](SECURITY.md) before sharing any details.
 
 To contribute a change, read the [contributing guide](CONTRIBUTING.md)
-and the [code of conduct](CODE_OF_CONDUCT.md).
+and the [code of conduct](CODE_OF_CONDUCT.md). See the [changelog](CHANGELOG.md)
+for migration notes and the [release guide](docs/release.md) for the
+Marketplace checklist.
 
 ## Legacy and licensing
 

@@ -1,0 +1,110 @@
+name: Code Statistics Analyzer
+description: Measure source lines in personal GitHub repositories and generate a profile card, badge, text or JSON.
+inputs:
+  username:
+    description: Personal GitHub login
+    required: true
+  token:
+    description: Optional GitHub token for public repository metadata requests
+    required: false
+  include-forks:
+    description: Include eligible forks owned by the user
+    default: 'false'
+  include-archived:
+    description: Include eligible archived repositories
+    default: 'false'
+  include-private:
+    description: Also scan explicitly selected personal private repositories
+    default: 'false'
+  private-repositories:
+    description: Secret containing comma-separated private repository names without owners
+    required: false
+  private-token:
+    description: Separate fine-grained GitHub token restricted to read-only access to those repositories
+    required: false
+  allow-private-stats:
+    description: Explicitly allow private-derived aggregates in files and Action outputs
+    default: 'false'
+  cache-dir:
+    description: Optional trusted workspace-relative directory for public repository counts
+    required: false
+  history:
+    description: Optional workspace-relative JSON file for daily source totals and weekly and monthly comparisons
+    required: false
+  exclude:
+    description: Comma-separated repository names to omit
+    required: false
+  format:
+    description: svg, badge, text or json
+    default: svg
+  theme:
+    description: Card or badge theme selected from light, dark, ocean, dusk, sand and forest
+    default: light
+  template:
+    description: SVG card layout selected from classic (default), compact and dashboard
+    required: false
+  width:
+    description: Card width in pixels from 360 to 1000
+    default: '560'
+  title:
+    description: Custom card heading
+    required: false
+  accent:
+    description: Accent color in six-digit hex with a leading hash
+    required: false
+  background:
+    description: Background color in six-digit hex with a leading hash
+    required: false
+  metrics:
+    description: Card metrics selected from code, repositories, files, languages, distribution and growth (requires history)
+    required: false
+  attribution:
+    description: Show project credit on the card
+    default: 'false'
+  output:
+    description: Workspace-relative file destination. Defaults to profile/code-stats with a format-specific extension
+    required: false
+  update-readme:
+    description: Replace the content between CODE-STATS markers in the README
+    default: 'false'
+  readme:
+    description: Workspace-relative path for README updates
+    default: README.md
+outputs:
+  cache-hits:
+    description: Public snapshots reused when caching is enabled
+  complete:
+    description: Whether all selected repositories were analyzed
+  changed:
+    description: Whether a profile or history file changed
+  weekly-baseline:
+    description: Actual UTC snapshot date used for the weekly comparison, when available
+  weekly-change:
+    description: Signed change in source lines from the weekly baseline, when available
+  weekly-percent:
+    description: Percentage change from a nonzero weekly baseline, when available
+  monthly-baseline:
+    description: Actual UTC snapshot date used for the monthly comparison, when available
+  monthly-change:
+    description: Signed change in source lines from the monthly baseline, when available
+  monthly-percent:
+    description: Percentage change from a nonzero monthly baseline, when available
+  analyzed:
+    description: Repositories successfully analyzed
+  failed:
+    description: Repositories that could not be analyzed
+  excluded:
+    description: Repositories omitted by filters
+  files:
+    description: Number of source files
+  code:
+    description: Source lines of code
+  comments:
+    description: Comment lines
+  blanks:
+    description: Blank lines
+  languages:
+    description: Number of language classifications
+runs:
+  using: node24
+  main: dist/main.js

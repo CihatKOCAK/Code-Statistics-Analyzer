@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="246" viewBox="0 0 560 246" role="img">
+  <title>Code statistics · Sample data</title>
+  <desc>128,640 lines of source code, 32 repositories analyzed, 1,248 source files, 7 languages</desc>
+  <rect x=".5" y=".5" width="559" height="245" rx="16" fill="#101a2b" stroke="#2c3b54"/>
+  <g transform="translate(24 24)" font-family="system-ui, -apple-system, Segoe UI, Arial, sans-serif" fill="#eff5ff">
+  <path stroke="#80adff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M6 5l-5 6 5 6M18 5l5 6-5 6M14 2l-4 18"/>
+  <g transform="translate(34 0)"><svg width="478" height="25" overflow="hidden"><text y="17" font-size="17" font-weight="600">Code statistics · Sample data</text></svg></g>
+  <text y="81" font-size="42" font-weight="700" fill="#80adff">128,640</text>
+  <text y="106" font-size="14" fill="#aabbd1">Lines of code</text>
+  <path d="M256 42v72" stroke="#2c3b54"/>
+  <text x="280" y="59" font-size="13" fill="#aabbd1">Repositories analyzed</text>
+  <text x="512" y="59" text-anchor="end" font-size="14" font-weight="600">32</text>
+  <text x="280" y="83" font-size="13" fill="#aabbd1">Source files</text>
+  <text x="512" y="83" text-anchor="end" font-size="14" font-weight="600">1,248</text>
+  <text x="280" y="107" font-size="13" fill="#aabbd1">Languages</text>
+  <text x="512" y="107" text-anchor="end" font-size="14" font-weight="600">7</text>
+  <g transform="translate(0 136)">
+    <clipPath id="bar"><rect width="512" height="10" rx="5"/></clipPath>
+    <g clip-path="url(#bar)">
+      <svg width="512" height="10" viewBox="0 0 128640 10" preserveAspectRatio="none">
+        <rect x="0" width="54112" height="10" fill="#80adff"/>
+        <rect x="54112" width="30128" height="10" fill="#37d8b7"/>
+        <rect x="84240" width="18300" height="10" fill="#ffc066"/>
+        <rect x="102540" width="12240" height="10" fill="#bc95ff"/>
+        <rect x="114780" width="9088" height="10" fill="#ff809c"/>
+        <rect x="123868" width="4772" height="10" fill="#7285a0"/>
+      </svg>
+    </g>
+    <g transform="translate(0 21)">
+      <circle cx="5" cy="8.5" r="4.5" fill="#80adff"/>
+      <g transform="translate(16 0)"><svg width="88" height="21" overflow="hidden"><text y="13" font-size="13" font-weight="400">TypeScript</text></svg></g>
+      <text x="154" y="13" font-size="12" text-anchor="end" fill="#aabbd1">42.1%</text>
+    </g>
+    <g transform="translate(178 21)">
+      <circle cx="5" cy="8.5" r="4.5" fill="#37d8b7"/>
+      <g transform="translate(16 0)"><svg width="88" height="21" overflow="hidden"><text y="13" font-size="13" font-weight="400">Python</text></svg></g>
+      <text x="154" y="13" font-size="12" text-anchor="end" fill="#aabbd1">23.4%</text>
+    </g>
+    <g transform="translate(356 21)">
+      <circle cx="5" cy="8.5" r="4.5" fill="#ffc066"/>
+      <g transform="translate(16 0)"><svg width="88" height="21" overflow="hidden"><text y="13" font-size="13" font-weight="400">JavaScript</text></svg></g>
+      <text x="154" y="13" font-size="12" text-anchor="end" fill="#aabbd1">14.2%</text>
+    </g>
+    <g transform="translate(0 47)">
+      <circle cx="5" cy="8.5" r="4.5" fill="#bc95ff"/>
+      <g transform="translate(16 0)"><svg width="88" height="21" overflow="hidden"><text y="13" font-size="13" font-weight="400">Go</text></svg></g>
+      <text x="154" y="13" font-size="12" text-anchor="end" fill="#aabbd1">9.5%</text>
+    </g>
+    <g transform="translate(178 47)">
+      <circle cx="5" cy="8.5" r="4.5" fill="#ff809c"/>
+      <g transform="translate(16 0)"><svg width="88" height="21" overflow="hidden"><text y="13" font-size="13" font-weight="400">CSS</text></svg></g>
+      <text x="154" y="13" font-size="12" text-anchor="end" fill="#aabbd1">7.1%</text>
+    </g>
+    <g transform="translate(356 47)">
+      <circle cx="5" cy="8.5" r="4.5" fill="#7285a0"/>
+      <g transform="translate(16 0)"><svg width="88" height="21" overflow="hidden"><text y="13" font-size="13" font-weight="400">Other</text></svg></g>
+      <text x="154" y="13" font-size="12" text-anchor="end" fill="#aabbd1">3.7%</text>
+    </g>
+  </g>
+  </g>
+</svg>

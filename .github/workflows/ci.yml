@@ -1,0 +1,48 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        # Keep macOS 26 coverage on x64 while hosted ARM64 capacity is limited.
+        os: [ubuntu-latest, windows-latest, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm run lint
+      - run: npm run typecheck
+      - name: Fetch the macOS Intel scc archive with bounded retries
+        if: matrix.os == 'macos-26-intel'
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./dist/scc.js').sccVersion")
+          archive="$RUNNER_TEMP/scc_Darwin_x86_64.tar.gz"
+          curl -q --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+            --retry 3 --retry-all-errors --connect-timeout 10 --max-time 45 --max-filesize 16777216 \
+            --output "$archive" "https://github.com/boyter/scc/releases/download/v${version}/scc_Darwin_x86_64.tar.gz"
+          # installScc checks the pinned SHA-256 before extracting or running the binary.
+          echo "CSA_SCC_ARCHIVE=$archive" >> "$GITHUB_ENV"
+      - name: Run synthetic tests and real Git and scc integration tests
+        run: npm test
+      - name: Build and smoke-test the CLI and Action package
+        run: npm run package
+      - name: Check committed runtime and previews
+        shell: bash
+        run: |
+          git diff --exit-code -- dist examples
+          test -z "$(git ls-files --others --exclude-standard -- dist examples)"

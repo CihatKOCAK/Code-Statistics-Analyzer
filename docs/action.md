@@ -1,0 +1,198 @@
+# Running the GitHub Action
+
+The Action **only writes local files**. It never commits or pushes. Use the
+[profile workflow](../examples/profile-workflow.yml) as a starting point.
+The example pins the analyzer to a full commit SHA that includes the built
+runtime. Keep the `uses` path and SHA when copying it. To upgrade later,
+review the new runtime and update the pin.
+
+## Setup
+
+1. In your public profile repository (`YOUR_USERNAME/YOUR_USERNAME`), place
+   one [marker pair](../README.md#update-a-readme) in `README.md` where the
+   result should appear. Keep the markers outside fenced code.
+2. Copy the template to `.github/workflows/code-statistics.yml` on the default
+   branch. The expression `${{ github.repository_owner }}` selects your own
+   personal account. No fork of the analyzer is needed.
+3. For an initial dry run, remove the `publish` job. Run the workflow manually
+   and inspect the one-day artifact. Add the job when automatic commits are
+   intended and branch protections permit them.
+4. The example schedules Mondays at 03:23 UTC and supports manual runs. A
+   concurrency group serializes runs. Analysis times out after 30 minutes,
+   publication after five. If the default branch moves, the non-forced push
+   can be rejected. Rerun on the newer revision.
+
+The scan job has `contents: read`. Checkout does not persist credentials.
+The optional `token` is for public REST metadata only. The public-only
+sample passes `github.token` and needs no personal token. An API error, rate limit,
+invalid README or incomplete scan fails the job without uploading results.
+
+Only the separate publication job has `contents: write`. It runs on a successful
+changed result, checks out the original workflow SHA, downloads the same run's
+artifact into a temporary directory, verifies the digest, copies only the
+README, SVG and public history file and checks the staged diff. It never
+executes downloaded code.
+Keep the upload paths and the publish allowlist in sync when changing filenames
+or switching to text-only output. Use the scan job alone if write access is
+unavailable. Scheduled runs depend on GitHub Actions being enabled and subject
+to the account's normal limits.
+
+## Contract
+
+See [action.yml](../action.yml) for all inputs. Boolean inputs accept true
+and false. A personal `username` is required. `include-private`,
+`include-forks` and `include-archived` default to false. `exclude`
+is a comma-separated list of repository names. The [CLI display options](../README.md#cli)
+also work as Action inputs, without the leading dashes.
+
+| Format | Default destination | With update-readme enabled |
+| --- | --- | --- |
+| svg (default) | profile/code-stats.svg | Relative card image |
+| badge | profile/code-stats.svg | Relative badge image |
+| text | profile/code-stats.txt | Inline sentence, no file unless output is set |
+| json | profile/code-stats.json | Unsupported |
+
+Use `output` for a different workspace-relative path. `update-readme` defaults
+to false and `readme` to README.md.
+
+### Choose a card layout
+
+Set `theme` and `template` in the analyzer step's `with` block. These settings
+use the wide dashboard from the [preview gallery](../README.md#themes-and-templates)
+with the same public file paths as the example workflow.
+
+```yaml
+with:
+  username: ${{ github.repository_owner }}
+  token: ${{ github.token }}
+  format: svg
+  template: dashboard
+  theme: ocean
+  width: 880
+  output: profile/code-stats.svg
+  history: profile/code-history.json
+  update-readme: true
+```
+
+Choose `classic` (default), `compact` or `dashboard` for SVG cards. Omit
+`template` for badges, text or JSON. Cards and badges accept `light` (default),
+`dark`, `ocean`, `dusk`, `sand` and `forest` as themes. Optional `accent` and
+`background` colors override their palette entries. Unknown names fail
+before discovery. A style change can update the image without resetting
+the measurement history.
+
+### Step outputs
+
+The step exposes `complete`, `changed`, `analyzed`, `excluded`, `failed`,
+`files`, `code`, `comments`, `blanks` and `languages` through GITHUB_OUTPUT.
+Read them as strings. On a public scan failure during collection or analysis,
+only repository counts and false completion/change flags are written.
+For a private scan failure, only the false flags are written. Earlier
+errors can leave no outputs. Never commit files from a failed job.
+
+## Keep history between runs
+
+The optional `history` input takes a workspace-relative JSON path. The
+public example uses `profile/code-history.json`. The first checkout can start
+without this file. The scan writes it alongside the card and includes it in
+the artifact. Once the publication job commits it, later checkouts have a
+baseline. For dry runs, save and restore the file yourself if you need to
+accumulate observations. To disable history, remove the input, the upload
+path and its entry in the publish job's `files` array.
+
+Each new UTC date adds a measurement, so `changed` becomes true even when
+the count stays flat. Identical reruns that day leave files unchanged.
+The card includes the chart automatically. If you supply `metrics`, include
+`growth` to show the chart. Other formats can record history too.
+
+| Step outputs | Meaning |
+| --- | --- |
+| `weekly-baseline`, `monthly-baseline` | Actual earlier UTC date in YYYY-MM-DD form |
+| `weekly-change`, `monthly-change` | Signed difference in source lines |
+| `weekly-percent`, `monthly-percent` | Numeric percentage change without a percent sign |
+
+The step omits outputs for a period with no eligible baseline. A zero baseline
+omits only the percentage. Check for an empty output before interpreting a
+number. See [comparison dates and file format](measurement.md#growth-history).
+
+The sample commits every recorded total publicly. Removing old points from
+the current JSON file leaves prior Git commits intact. Keep histories outside
+the reusable cache and use a separate file for each scope.
+
+## Reuse public counts
+
+Set `cache-dir: .csa-cache` on the analyzer step to enable the
+[commit cache](measurement.md#commit-cache). The `cache-hits` step output
+reports reuse separately from the profile. GitHub-hosted runners are temporary.
+To carry public counts between runs, insert this optional step after checkout
+and before the analyzer in the trusted default-branch scan job.
+
+```yaml
+- uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+  with:
+    path: .csa-cache
+    key: csa-public-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+    restore-keys: |
+      csa-public-${{ runner.os }}-${{ runner.arch }}-
+```
+
+The unique key lets [actions/cache](https://github.com/actions/cache)
+save a fresh version. The analyzer checks each restored entry against HEAD.
+Reserve this directory for public counts. Never place secrets, profile
+outputs, Git checkouts or caches from local scans inside it.
+[GitHub cache access rules](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching)
+allow pull requests to read base-branch caches. Do not trust caches from
+unreviewed workflows or store them in Git.
+
+## Selected private repositories
+
+Keep the sample workflow unchanged for public-only scans. To include private
+statistics, first review a local preview and the
+[token setup](../README.md#private-repositories). Pin the analyzer to a
+reviewed SHA that supports these inputs. Supply two separate Actions secrets
+to the analyzer step in the read-only job. Never give them to the publish
+job or a workflow running untrusted code.
+
+| Analyzer input | Value |
+| --- | --- |
+| `include-private` | `true` to select private sources |
+| `private-repositories` | `${{ secrets.CSA_PRIVATE_REPOSITORIES }}` with exact, comma-separated names |
+| `private-token` | `${{ secrets.CSA_PRIVATE_TOKEN }}` with read-only Contents and Metadata on those repositories |
+| `allow-private-stats` | `true` only after approving disclosure of aggregate counts and language data |
+
+Both flags default to false. An incomplete configuration fails before any
+network request. Keep the usual `token` separate. GitHub job permissions
+do not restrict a personal token. Configure its repository selection and
+permissions on GitHub. Only share these results when authorized to do so.
+Artifacts, step outputs and logs may be visible even without the publish job.
+Private sources always bypass the cache and are checked on every run.
+Before enabling private scans, remove the public example's history input
+and its upload and commit paths. If you need a private series, use a separate
+file in trusted storage and review the visibility of past totals and changes
+as well as the current card.
+
+## Building and reviewing a release candidate
+
+[Node.js 24 LTS](https://nodejs.org/en/about/previous-releases) matches
+[GitHub's node24 JavaScript runtime](https://docs.github.com/en/actions/reference/workflows-and-actions/metadata-syntax#runs-for-javascript-actions).
+The runtime imports only Node built-ins and relative ES modules compiled by
+TypeScript. No npm install runs in a consumer workflow. Use current GitHub-hosted
+runners with Git and tar. Self-hosted runners must support Node 24 and the
+pinned official Actions.
+
+In a fresh checkout run `npm ci --ignore-scripts`, `npm run lint`,
+`npm run typecheck`, `npm test` and `npm run package`. This regenerates
+the JS and synthetic examples, creates a local tarball and smoke-tests both
+entrypoints outside the checkout. Review and commit `dist/` with its source
+and `action.yml`. CI compares the compiled runtime and previews to Git.
+GitHub resolves action.yml, package.json and dist/ directly from the referenced
+Git tree. A release asset alone cannot supply them. Packaging does not publish,
+tag or push. The npm package is marked private.
+
+For maintenance, review the full commit pins of
+[checkout](https://github.com/actions/checkout/releases/tag/v7.0.1),
+[setup-node](https://github.com/actions/setup-node/releases/tag/v7.2.0),
+[upload-artifact](https://github.com/actions/upload-artifact/releases/tag/v7.0.2)
+and [download-artifact](https://github.com/actions/download-artifact/releases/tag/v8.0.2).
+Follow [GitHub's security guidance](https://docs.github.com/en/actions/reference/security/secure-use)
+and revisit [scc integrity and limits](measurement.md) on each update.

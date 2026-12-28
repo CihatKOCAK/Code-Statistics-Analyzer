@@ -2,6 +2,7 @@ import { DOMParser, onErrorStopParsing } from '@xmldom/xmldom';
 import { describe, expect, it } from 'vitest';
 import { recordHistory } from '../src/history.js';
 import { renderBadge, renderCard, renderText } from '../src/render.js';
+import { type Template, type Theme, templateNames, themeNames } from '../src/styles.js';
 import type { Statistics } from '../src/types.js';
 
 function report(...rows: [string, number][]): Statistics {
@@ -25,6 +26,8 @@ function parse(svg: string) {
 }
 
 const stats = report(['Go', 500], ['TypeScript', 1500]);
+const many = report(['A', 21], ['B', 20], ['C', 20], ['D', 20], ['E', 9], ['F', 5], ['G', 5]);
+
 describe('Profile output', () => {
   it('describes repository content, with singular and plural forms', () => {
     expect(renderText(stats)).toBe(
@@ -35,36 +38,129 @@ describe('Profile output', () => {
     );
   });
 
-  it('produces deterministic XML in both themes', () => {
-    for (const render of [renderCard, renderBadge]) {
-      const light = render(stats);
-      const dark = render(stats, { theme: 'dark' });
-      expect(light).toBe(render(stats, { theme: 'light' }));
-      expect(light).not.toBe(dark);
-      for (const svg of [light, dark]) {
-        expect(parse(svg).documentElement?.textContent).toContain('2,000');
+  it('defaults to the classic light card and renders distinct, deterministic badges', () => {
+    expect(renderCard(stats)).toBe(renderCard(stats, { theme: 'light', template: 'classic' }));
+    expect(renderBadge(stats)).toBe(renderBadge(stats, { theme: 'light' }));
+    const badges = new Set<string>();
+    for (const theme of themeNames) {
+      const badge = renderBadge(stats, { theme });
+      expect(badge).toBe(renderBadge(stats, { theme }));
+      expect(parse(badge).documentElement?.textContent).toContain('2,000');
+      badges.add(badge);
+    }
+    expect(badges.size).toBe(themeNames.length);
+  });
+
+  it.each(templateNames)(
+    'renders self-contained %s cards at minimum, default and maximum widths',
+    (template) => {
+      for (const width of [360, 560, 1000]) {
+        const cards = new Set<string>();
+        for (const theme of themeNames) {
+          const options = { template, theme, width };
+          const svg = renderCard(stats, options);
+          expect(svg).toBe(renderCard(stats, options));
+          const root = parse(svg).documentElement;
+          expect(root?.getAttribute('width')).toBe(String(width));
+          if (template !== 'classic') expect(root?.getAttribute('data-template')).toBe(template);
+          expect(root?.textContent).toContain('2,000');
+          expect(svg).not.toMatch(
+            /NaN|Infinity|undefined|<style|<script|<foreignObject|href="(?!#)/,
+          );
+          cards.add(svg);
+        }
+        expect(cards.size).toBe(themeNames.length);
       }
+    },
+  );
+
+  it('uses less vertical space in the compact layout', () => {
+    const height = (template: Template) =>
+      Number(parse(renderCard(stats, { template })).documentElement?.getAttribute('height'));
+    expect(height('compact')).toBeGreaterThan(0);
+    expect(height('compact')).toBeLessThan(height('classic'));
+  });
+
+  it('uses source shares for dashboard arcs and hides unselected counts', () => {
+    const card = parse(
+      renderCard(stats, { template: 'dashboard', metrics: ['distribution'], width: 900 }),
+    );
+    const arcs = Array.from(card.getElementsByTagName('circle')).filter((node) =>
+      node.hasAttribute('stroke-dasharray'),
+    );
+    expect(arcs).toHaveLength(2);
+    for (const [i, arc] of arcs.entries()) {
+      const circumference = 2 * Math.PI * Number(arc.getAttribute('r'));
+      const length = Number.parseFloat(arc.getAttribute('stroke-dasharray') ?? '');
+      expect(length / circumference).toBeCloseTo(i ? 0.25 : 0.75, 4);
+      expect(Number(arc.getAttribute('stroke-dashoffset')) / circumference).toBeCloseTo(
+        i ? -0.75 : 0,
+        4,
+      );
+    }
+    expect(card.getElementsByTagName('desc').item(0)?.textContent).toBe(
+      'TypeScript 75.0%, Go 25.0%',
+    );
+    expect(card.documentElement?.textContent).not.toMatch(/2,000|1,500|500/);
+  });
+
+  it.each(['compact', 'dashboard'] as const)(
+    'wraps large counts on a narrow %s card',
+    (template) => {
+      const counts = { ...stats, files: 25_000_000 };
+      const card = parse(
+        renderCard(counts, {
+          width: 360,
+          template,
+          metrics: ['code', 'files', 'languages', 'repositories'],
+        }),
+      );
+      const value = Array.from(card.getElementsByTagName('text')).find(
+        (node) => node.textContent === '25,000,000',
+      );
+      expect(Number(value?.getAttribute('font-size'))).toBeGreaterThanOrEqual(14);
+    },
+  );
+
+  it('rejects unrecognized and inherited style names at runtime', () => {
+    for (const name of ['unknown', '__proto__', 'constructor', 'toString']) {
+      expect(() => renderCard(stats, { theme: name as Theme })).toThrow(/theme/i);
+      expect(() => renderBadge(stats, { theme: name as Theme })).toThrow(/theme/i);
+      expect(() => renderCard(stats, { template: name as Template })).toThrow(/template/i);
     }
   });
 
-  it('keeps user text as text and strips XML-invalid characters', () => {
-    const title = `</title><script>"&'</script>`;
-    const svg = renderCard(report(['<A&B>', 1]), { title: `${title}\u0000\ud800\u202e\uffff` });
-    const doc = parse(svg);
-    expect(doc.getElementsByTagName('title').item(0)?.textContent).toBe(title);
-    expect(doc.getElementsByTagName('script').length).toBe(0);
-    expect(svg).toContain('&lt;A&amp;B&gt;');
-    expect(svg).toContain('&quot;&amp;&apos;');
-  });
+  it.each(templateNames)(
+    'escapes user text and strips XML-invalid characters in %s',
+    (template) => {
+      const title = `</title><script>"&'</script>`;
+      const svg = renderCard(report(['<A&B>', 1]), {
+        template,
+        title: `${title}\u0000\ud800\u202e\uffff`,
+      });
+      const doc = parse(svg);
+      expect(doc.getElementsByTagName('title').item(0)?.textContent).toBe(title);
+      expect(doc.getElementsByTagName('script').length).toBe(0);
+      expect(svg).toContain('&lt;A&amp;B&gt;');
+      expect(svg).toContain('&quot;&amp;&apos;');
+    },
+  );
 
-  it('bounds long names, title and counts even at minimum width', () => {
-    const long = '💻語'.repeat(50_000);
-    const svg = renderCard(report([long, Number.MAX_SAFE_INTEGER]), { title: long, width: 360 });
-    expect(parse(svg).documentElement?.getAttribute('width')).toBe('360');
-    expect(svg).toContain('…');
-    expect(svg).toContain('overflow="hidden"');
-    expect(svg.length).toBeLessThan(5000);
-  });
+  it.each(templateNames)(
+    'bounds long names, title and counts at minimum width in %s',
+    (template) => {
+      const long = '💻語'.repeat(50_000);
+      const svg = renderCard(report([long, Number.MAX_SAFE_INTEGER]), {
+        template,
+        title: long,
+        width: 360,
+      });
+      expect(parse(svg).documentElement?.getAttribute('width')).toBe('360');
+      expect(svg).toContain('…');
+      expect(svg).toContain('overflow="hidden"');
+      expect(svg.length).toBeLessThan(template === 'classic' ? 5000 : 12000);
+    },
+  );
 
   it('uses source-line shares for the bar and legend in descending order', () => {
     const card = renderCard(stats);
@@ -74,23 +170,26 @@ describe('Profile output', () => {
     expect(card).toContain('25.0%');
     expect(card).toContain('viewBox="0 0 2000 10"');
     expect(card).toContain('x="1500" width="500"');
-    const many = report(['A', 20], ['B', 20], ['C', 20], ['D', 20], ['E', 10], ['F', 5], ['G', 5]);
     const grouped = renderCard(many);
     expect(parse(grouped).getElementsByTagName('circle').length).toBe(6);
-    expect(grouped).toContain('Other');
-    expect(grouped).not.toContain('>F<');
     expect(grouped).toContain('x="90" width="10"');
   });
 
-  it('gracefully displays an empty repository', () => {
-    const empty = renderCard(report());
+  it.each(templateNames)('handles empty and grouped language data in %s', (template) => {
+    const empty = renderCard(report(), { template, width: 360 });
     expect(empty).toContain('No source lines detected');
     expect(empty).not.toMatch(/NaN|Infinity/);
     parse(empty);
+    const grouped = renderCard(many, { template, metrics: ['distribution'] });
+    expect(grouped).toContain('Other');
+    expect(grouped).not.toMatch(/>F<|>G</);
+    expect(grouped).toContain('10.0%');
   });
 
-  it('supports a compact customized card', () => {
+  it.each(templateNames)('respects color, title, metric and credit settings in %s', (template) => {
     const svg = renderCard(stats, {
+      template,
+      theme: 'ocean',
       title: 'Example',
       metrics: ['code'],
       width: 700,
@@ -104,7 +203,9 @@ describe('Profile output', () => {
     expect(svg).toContain('#59FA98');
     expect(svg).toContain('width="700"');
     expect(svg).not.toMatch(/Source files|Repositories analyzed|Languages|TypeScript/);
-    expect(renderCard(stats, { metrics: ['languages'] })).not.toContain('Lines of code');
+    expect(renderCard(stats, { template, metrics: ['languages'] })).not.toMatch(
+      /Lines of code|2,000/,
+    );
   });
 
   it('rejects untrusted attribute values, out-of-range dimensions and invalid metrics', () => {
@@ -153,7 +254,21 @@ describe('Growth', () => {
     expect(() => renderCard(stats, { metrics: ['growth'] })).toThrow(/history/);
   });
 
-  it('renders positive and negative comparisons in both themes with accessible dates', () => {
+  it.each(templateNames)('keeps signed changes and baseline dates accessible in %s', (template) => {
+    const sample = series(['2026-01-02', 100], ['2026-01-26', 140], ['2026-02-02', 105]);
+    const card = renderCard(sample, { template, theme: 'dusk', width: 360 });
+    const description = parse(card).getElementsByTagName('desc').item(0)?.textContent;
+    expect(description).toContain('-35 lines (-25%) since 2026-01-26');
+    expect(description).toContain('+5 lines (+5%) since 2026-01-02');
+    expect(renderCard(sample, { template, metrics: ['code'] })).not.toMatch(
+      /Weekly|Monthly|Code growth/,
+    );
+    expect(renderCard(sample, { template, metrics: ['growth'] })).not.toContain(
+      'Repositories analyzed',
+    );
+  });
+
+  it('shows both dates on the classic chart in light and dark themes', () => {
     const sample = series(['2026-01-02', 100], ['2026-01-26', 140], ['2026-02-02', 105]);
     const text = renderText(sample);
     expect(text).toContain('Weekly change -35 lines (-25%) since 2026-01-26.');
@@ -168,9 +283,18 @@ describe('Growth', () => {
       expect(svg).toContain('Weekly · since Jan 26');
       expect(svg).toContain('Monthly · since Jan 2');
     }
-    expect(renderCard(sample, { metrics: ['code'] })).not.toContain('Code growth');
-    expect(renderCard(sample, { metrics: ['growth'] })).not.toContain('Repositories analyzed');
     expect(renderBadge(sample)).toBe(renderBadge(report(['Go', 105])));
+  });
+
+  it('fits a dashboard timeline beside the distribution at 800 pixels', () => {
+    const sample = series(['2026-01-26', 140], ['2026-02-02', 105]);
+    const height = (width: number) => {
+      const card = parse(renderCard(sample, { width, template: 'dashboard' }));
+      expect(card.documentElement?.textContent).toContain('Weekly · since Jan 26');
+      expect(card.documentElement?.textContent).toContain('Go 100.0%');
+      return Number(card.documentElement?.getAttribute('height'));
+    };
+    expect(height(800)).toBeLessThan(height(799));
   });
 
   it('places points by elapsed days, including unchanged and zero baselines', () => {

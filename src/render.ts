@@ -1,46 +1,28 @@
+import {
+  coordinate,
+  distribution,
+  label,
+  languageRing,
+  languageShares,
+  metricStrip,
+  number,
+  xml,
+} from './layout.ts';
+import {
+  type Palette,
+  type PaletteOptions,
+  palette,
+  parseTemplate,
+  type Template,
+} from './styles.ts';
 import type { Change, Growth, Statistics } from './types.js';
 
-export interface RenderOptions {
-  theme?: 'light' | 'dark';
+export interface RenderOptions extends PaletteOptions {
+  template?: Template;
   width?: number;
   title?: string;
-  accent?: string;
-  background?: string;
   metrics?: string[];
   attribution?: boolean;
-}
-
-const themes = {
-  light: {
-    text: '#162235',
-    muted: '#516175',
-    border: '#d6deea',
-    background: '#ffffff',
-    accent: '#2557ce',
-    positive: '#007557',
-    negative: '#b43647',
-    colors: ['#009884', '#ef9724', '#9461dd', '#e35878', '#8c9aad'],
-  },
-  dark: {
-    text: '#eff5ff',
-    muted: '#aabbd1',
-    border: '#2c3b54',
-    background: '#101a2b',
-    accent: '#80adff',
-    positive: '#56dbb3',
-    negative: '#ff98a2',
-    colors: ['#37d8b7', '#ffc066', '#bc95ff', '#ff809c', '#7285a0'],
-  },
-};
-
-function palette({ theme = 'light', accent, background }: RenderOptions) {
-  if (theme !== 'light' && theme !== 'dark') throw new Error('Expected a light or dark theme.');
-  for (const color of [accent, background]) {
-    if (color !== undefined && !/^#[0-9a-f]{6}$/i.test(color))
-      throw new Error('Expected a #RRGGBB color.');
-  }
-  const base = themes[theme];
-  return { ...base, accent: accent ?? base.accent, background: background ?? base.background };
 }
 
 function validate(stats: Statistics) {
@@ -55,38 +37,6 @@ function validate(stats: Statistics) {
     throw new Error('History does not match the current total.');
 }
 
-function xml(value: string) {
-  return value
-    .replace(/[\p{Cc}\p{Cs}\p{Bidi_Control}\uFFFE\uFFFF]/gu, '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&apos;');
-}
-
-// Each label gets its own clipped viewport, even if a fallback font is wider than expected.
-function label(value: string, width: number, size: number, bold = false) {
-  let units = 0;
-  let fitted = '';
-  for (const char of value) {
-    units += /[iljft. ]/.test(char)
-      ? 0.35
-      : /[a-z0-9]/.test(char)
-        ? 0.58
-        : /[A-VX-Z]/.test(char)
-          ? 0.74
-          : 1;
-    if ((units + 1) * size > width) {
-      fitted += '…';
-      break;
-    }
-    fitted += char;
-  }
-  return `<svg width="${width}" height="${size + 8}" overflow="hidden"><text y="${size}" font-size="${size}" font-weight="${bold ? 600 : 400}">${xml(fitted)}</text></svg>`;
-}
-
-const number = new Intl.NumberFormat('en-US').format;
 const lineCount = (count: number) => `${number(count)} ${count === 1 ? 'line' : 'lines'}`;
 const font = 'system-ui, -apple-system, Segoe UI, Arial, sans-serif';
 
@@ -134,60 +84,6 @@ export function renderBadge(stats: Statistics, options: RenderOptions = {}): str
 </svg>\n`;
 }
 
-function distribution(
-  stats: Statistics,
-  width: number,
-  { accent, colors, muted, border }: ReturnType<typeof palette>,
-) {
-  const rows = stats.languages
-    .filter((l) => l.code > 0)
-    .sort((a, b) => b.code - a.code || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
-  if (!rows.length) {
-    return {
-      height: 38,
-      svg: `<rect width="${width}" height="10" rx="5" fill="${border}"/>
-    <text y="34" font-size="13" fill="${muted}">No source lines detected</text>`,
-    };
-  }
-  const languages =
-    rows.length <= 6
-      ? rows
-      : [
-          ...rows.slice(0, 5),
-          {
-            name: 'Other',
-            code: rows.slice(5).reduce((sum, l) => sum + l.code, 0),
-          },
-        ];
-  const columns = width >= 500 ? 3 : 2;
-  const cell = Math.floor((width + 24) / columns);
-  const segments = [];
-  const legend = [];
-  let start = 0;
-  for (const [i, language] of languages.entries()) {
-    const fraction = language.code / stats.code;
-    const share = fraction < 0.001 ? '&lt;0.1%' : `${(100 * fraction).toFixed(1)}%`;
-    const color = i === 0 ? accent : colors[i - 1];
-    segments.push(`<rect x="${start}" width="${language.code}" height="10" fill="${color}"/>`);
-    start += language.code;
-    legend.push(`<g transform="translate(${(i % columns) * cell} ${21 + Math.floor(i / columns) * 26})">
-      <circle cx="5" cy="8.5" r="4.5" fill="${color}"/>
-      <g transform="translate(16 0)">${label(language.name, cell - 90, 13)}</g>
-      <text x="${cell - 24}" y="13" font-size="12" text-anchor="end" fill="${muted}">${share}</text>
-    </g>`);
-  }
-  return {
-    height: 38 + Math.floor((languages.length - 1) / columns) * 26,
-    svg: `<clipPath id="bar"><rect width="${width}" height="10" rx="5"/></clipPath>
-    <g clip-path="url(#bar)">
-      <svg width="${width}" height="10" viewBox="0 0 ${stats.code} 10" preserveAspectRatio="none">
-        ${segments.join('\n        ')}
-      </svg>
-    </g>
-    ${legend.join('\n    ')}`,
-  };
-}
-
 const shortDate = new Intl.DateTimeFormat('en-US', {
   month: 'short',
   day: 'numeric',
@@ -199,12 +95,11 @@ const fullDate = new Intl.DateTimeFormat('en-US', {
   year: 'numeric',
   timeZone: 'UTC',
 }).format;
-const coordinate = (value: number) => Math.round(value * 100) / 100;
-
 function growthChart(
   { points, weekly, monthly }: Growth,
   width: number,
-  theme: ReturnType<typeof palette>,
+  theme: Palette,
+  compact = false,
 ) {
   const { border, muted, background, accent } = theme;
   const first = points[0];
@@ -249,11 +144,12 @@ function growthChart(
     }
     const left = number(high).length * 7 + 9;
     const right = width - 7;
-    const bottom = 154;
+    const plotHeight = compact ? 40 : 98;
+    const bottom = (compact ? 46 : 56) + plotHeight;
     const x = (date: number) =>
       coordinate(left + ((date - start) / (end - start)) * (right - left));
-    const y = (value: number) => coordinate(bottom - ((value - low) / (high - low)) * 98);
-    const ticks = new Set([high, low + Math.round((high - low) / 2), low]);
+    const y = (value: number) => coordinate(bottom - ((value - low) / (high - low)) * plotHeight);
+    const ticks = compact ? [high, low] : new Set([high, low + Math.round((high - low) / 2), low]);
     for (const tick of ticks) {
       parts.push(
         `<text x="${left - 10}" y="${y(tick) + 4}" font-size="11" fill="${muted}" text-anchor="end">${number(tick)}</text>`,
@@ -277,7 +173,7 @@ function growthChart(
       if (when === end) {
         parts.push(`<circle cx="${cx}" cy="${cy}" r="7" fill="${accent}" opacity=".18"/>`);
       }
-      if (when === end || points.length <= (right - left) / 14) {
+      if (when === end || (!compact && points.length <= (right - left) / 14)) {
         parts.push(
           `<circle cx="${cx}" cy="${cy}" r="${when === end ? 4.5 : 3}" fill="${when === end ? accent : background}" stroke="${when === end ? background : accent}" stroke-width="1.7"><title>${fullDate(when)} · ${lineCount(code)}</title></circle>`,
         );
@@ -285,12 +181,12 @@ function growthChart(
       if (when === start || when === end || (cx - previousLabel >= 72 && right - cx >= 80)) {
         const anchor = when === start ? 'start' : when === end ? 'end' : 'middle';
         parts.push(
-          `<text x="${cx}" y="178" text-anchor="${anchor}" font-size="11" fill="${muted}">${shortDate(when)}</text>`,
+          `<text x="${cx}" y="${bottom + (compact ? 19 : 24)}" text-anchor="${anchor}" font-size="11" fill="${muted}">${shortDate(when)}</text>`,
         );
         previousLabel = cx;
       }
     }
-    footer = 203;
+    footer = bottom + (compact ? 34 : 49);
   }
   const half = width / 2;
   parts.push(`<path d="M${half} ${footer}v44" stroke="${border}"/>`);
@@ -320,7 +216,12 @@ const allMetrics = ['code', 'repositories', 'files', 'languages', 'distribution'
 export function renderCard(stats: Statistics, options: RenderOptions = {}): string {
   validate(stats);
   const availableMetrics = stats.growth ? [...allMetrics, 'growth'] : allMetrics;
-  const { width = 560, title = 'Code statistics', metrics = availableMetrics } = options;
+  const {
+    width = 560,
+    title = 'Code statistics',
+    metrics = availableMetrics,
+    template = 'classic',
+  } = options;
   if (!stats.growth && metrics.includes('growth'))
     throw new Error('The growth metric requires a history file.');
   if (!Number.isInteger(width) || width < 360 || width > 1000)
@@ -332,25 +233,43 @@ export function renderCard(stats: Statistics, options: RenderOptions = {}): stri
   ) {
     throw new Error(`Choose distinct metrics from ${availableMetrics.join(', ')}.`);
   }
+  parseTemplate(template);
   const theme = palette(options);
   const { text, muted, border, background, accent } = theme;
-  const pad = width < 460 ? 18 : 24;
+  const growth = metrics.includes('growth') ? stats.growth : undefined;
+  const shares = metrics.includes('distribution') ? languageShares(stats, theme) : undefined;
+  const compact = template === 'compact';
+  const dashboard = template === 'dashboard';
+  const pad = compact ? 14 : width < 460 ? 18 : 24;
   const inner = width - 2 * pad;
+  const gap = compact ? 14 : 22;
   const rows = [
     { id: 'repositories', label: 'Repositories analyzed', value: stats.analyzed },
     { id: 'files', label: 'Source files', value: stats.files },
     { id: 'languages', label: 'Languages', value: stats.languages.length },
   ].filter((row) => metrics.includes(row.id));
   const hero = metrics.includes('code');
-  const split = hero && rows.length > 0;
-  const narrow = split && width < 500;
-  const parts = [
-    `<path stroke="${accent}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M6 5l-5 6 5 6M18 5l5 6-5 6M14 2l-4 18"/>`,
-    `<g transform="translate(34 0)">${label(title, inner - 34, 17, true)}</g>`,
-  ];
+  const icon = `<path stroke="${accent}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M6 5l-5 6 5 6M18 5l5 6-5 6M14 2l-4 18"/>`;
+  const heading = dashboard
+    ? `<rect width="32" height="32" rx="9" fill="${accent}" fill-opacity=".13"/>
+  <path d="M9 22v-7m7 7V9m7 13V12" fill="none" stroke="${accent}" stroke-width="3" stroke-linecap="round"/>
+  <g transform="translate(43 4)">${label(title, inner - 43, 18, true)}</g>`
+    : compact
+      ? `<g transform="scale(.8)">${icon}</g>
+  <g transform="translate(27 0)">${label(title, inner - 27, 15, true)}</g>`
+      : `${icon}
+  <g transform="translate(34 0)">${label(title, inner - 34, 17, true)}</g>`;
+  const parts = [heading];
+  let y = dashboard ? 54 : compact ? 30 : 42;
+  function place(block: { svg: string; height: number }) {
+    parts.push(`<g transform="translate(0 ${y})">\n    ${block.svg}\n  </g>`);
+    y += block.height + gap;
+  }
 
-  let y = 42;
-  if (hero || rows.length) {
+  if (template === 'classic' && (hero || rows.length)) {
+    const split = hero && rows.length > 0;
+    const narrow = split && width < 500;
+
     const height = Math.max(hero ? 72 : 0, rows.length * 24);
     if (hero) {
       const digits = number(stats.code);
@@ -376,17 +295,30 @@ export function renderCard(stats: Statistics, options: RenderOptions = {}): stri
     }
     y += height + 22;
   }
-  if (metrics.includes('distribution')) {
-    const bar = distribution(stats, inner, theme);
-    parts.push(`<g transform="translate(0 ${y})">\n    ${bar.svg}\n  </g>`);
-    y += bar.height + 22;
+  // At wide sizes the dashboard can place a full timeline beside its language panel.
+  const sideBySide = dashboard && shares && growth && growth.points.length > 1 && width >= 800;
+  const panelWidth = sideBySide ? Math.floor((inner - 48) / 2) : inner;
+  const top = y;
+  if (dashboard && shares)
+    place(languageRing(shares, hero ? stats.code : undefined, panelWidth, theme));
+  if (template !== 'classic') {
+    const totals =
+      hero && !(dashboard && shares)
+        ? [{ id: 'code', label: 'Lines of code', value: stats.code }, ...rows]
+        : rows;
+    if (totals.length) place(metricStrip(totals, panelWidth, theme, compact));
   }
-  const growth = metrics.includes('growth') ? stats.growth : undefined;
+  if (!dashboard && shares) place(distribution(shares, stats.code, inner, theme));
   if (growth) {
-    const chart = growthChart(growth, inner, theme);
-    parts.push(`<g transform="translate(0 ${y})">\n    ${chart.svg}\n  </g>`);
-    y += chart.height + 22;
+    const chart = growthChart(growth, panelWidth, theme, compact);
+    if (sideBySide) {
+      parts.push(
+        `<g transform="translate(${inner - panelWidth} ${top})">\n    ${chart.svg}\n  </g>`,
+      );
+      y = Math.max(y, top + chart.height + gap);
+    } else place(chart);
   }
+
   if (options.attribution) {
     parts.push(
       `<path d="M0 ${y - 6}h${inner}" stroke="${border}"/>`,
@@ -398,9 +330,14 @@ export function renderCard(stats: Statistics, options: RenderOptions = {}): stri
   const description = [
     ...(hero || growth ? [`${lineCount(stats.code)} of source code`] : []),
     ...rows.map((row) => `${number(row.value)} ${row.label.toLowerCase()}`),
+    ...(shares && template !== 'classic'
+      ? shares.length
+        ? shares.map(({ name, share }) => `${xml(name.slice(0, 100))} ${share}`)
+        : ['No source lines detected']
+      : []),
     ...(growth ? [xml(summary(growth))] : []),
   ].join(', ');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"${template === 'classic' ? '' : ` data-template="${template}"`} viewBox="0 0 ${width} ${height}" role="img">
   <title>${xml(title.slice(0, 200))}</title>
   <desc>${description}</desc>
   <rect x=".5" y=".5" width="${width - 1}" height="${height - 1}" rx="16" fill="${background}" stroke="${border}"/>

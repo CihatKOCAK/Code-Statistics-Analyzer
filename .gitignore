@@ -5,3 +5,6 @@ pilot/
 .env
 .env.*
 code-statistics-analyzer-*.tgz
+
+.csa-cache/
+*.csa-cache.json

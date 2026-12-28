@@ -25,7 +25,7 @@ function imageLink(readme, output) {
 }
 // Apply the same path rules on all runners, including Windows device names and NTFS streams.
 const reserved = /^(?:\.git|git~\d+)$|^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)|[. ]$|[\p{Cc}<>:"|?*]/iu;
-async function destination(root, name) {
+export async function destination(root, name) {
     const parts = name.split(/[\\/]/);
     if (parts[0] === '.')
         parts.shift();
@@ -43,7 +43,7 @@ async function destination(root, name) {
             return undefined;
         });
         if (stat?.isSymbolicLink()) {
-            throw new Error('Symlinks are not allowed in output or README paths');
+            throw new Error('Symlinks are not allowed in workspace paths');
         }
     }
     if (stat && (!stat.isFile() || stat.nlink !== 1)) {

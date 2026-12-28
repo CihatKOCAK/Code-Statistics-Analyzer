@@ -39,7 +39,7 @@ function imageLink(readme: string, output: string): string {
 const reserved =
   /^(?:\.git|git~\d+)$|^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)|[. ]$|[\p{Cc}<>:"|?*]/iu;
 
-async function destination(root: string, name: string) {
+export async function destination(root: string, name: string) {
   const parts = name.split(/[\\/]/);
   if (parts[0] === '.') parts.shift();
   if (
@@ -57,7 +57,7 @@ async function destination(root: string, name: string) {
       return undefined;
     });
     if (stat?.isSymbolicLink()) {
-      throw new Error('Symlinks are not allowed in output or README paths');
+      throw new Error('Symlinks are not allowed in workspace paths');
     }
   }
   if (stat && (!stat.isFile() || stat.nlink !== 1)) {

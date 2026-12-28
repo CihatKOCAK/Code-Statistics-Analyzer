@@ -63,17 +63,44 @@ for your OS and CPU. The same check applies.
 | `--exclude NAME` | Omit a repository by exact name. Repeat for more. |
 | `--cache-dir DIR` | Reuse counts for unchanged commits. Off by default. |
 | `--include-private` | Add the exact private names in `CSA_PRIVATE_REPOSITORIES` using a separate `CSA_PRIVATE_TOKEN`. |
-| `--allow-private-stats` | Allow private aggregates in files, README updates, CI or redirected output. |
+| `--allow-private-stats` | Allow private aggregates in files, history, README updates, CI or redirected output. |
+| `--history FILE.json` | Save daily totals and compare them across weeks and months. Off by default. |
 | `--format` | `text`, `badge`, `svg` (card) or `json` |
 | `--theme` | `light` (default) or `dark` |
 | `--accent`, `--background` | Quoted six-digit hex colors, e.g. `'#2463eb'`. Check contrast against the theme. |
 | `--width`, `--title`, `--attribution` | Card width 360–1000 px (default 560), custom heading and optional credit |
-| `--metrics` | Comma-separated subset of `code,repositories,files,languages,distribution`. All by default. |
+| `--metrics` | Comma-separated subset of `code,repositories,files,languages,distribution,growth`. Cards show all available metrics by default. Growth requires history. |
 
 Only personal public repositories qualify by default. Tests count. Common dependencies,
 generated files, build artifacts, lockfiles and submodules are excluded.
 See [measurement and safety](docs/measurement.md) for file rules, limits,
 failure behavior, JSON fields and assumptions.
+
+### Growth over time
+
+Run the same command on different days, keeping the history file between
+runs. Both local and GitHub scans support history.
+
+```sh
+csa github --username octocat --history profile/code-history.json --format svg --theme dark --output profile/code-stats.svg
+csa scan . --history local-history.json --format text
+```
+
+The first run shows a starting total. The chart connects measurements from
+the second day onward. Weekly and monthly changes appear once a suitable
+earlier measurement exists. The card shows the actual comparison dates.
+Use `--metrics growth` for a chart alone or `--metrics code,growth` to include
+the current total. Text includes both comparisons and JSON adds a `growth`
+object. Badges keep their compact layout.
+
+![Synthetic weekly snapshots with weekly and monthly changes](examples/growth-dark.svg)
+
+[Light version](examples/growth-light.svg) · [How comparisons work](docs/measurement.md#growth-history)
+
+Choose a separate, workspace-relative JSON file for each series, outside the
+cache. Keep local history out of Git if it contains sensitive totals. The
+[sample workflow](docs/action.md#keep-history-between-runs) stores public
+totals in the profile repository so the next run can use them.
 
 ### Commit cache
 
@@ -119,11 +146,12 @@ surrounding HTML. Pass `--readme README.md` for text, a badge or a card.
 Text replaces only the content between the markers. Images require an output
 file and insert a relative link, such as
 `![Code Statistics](./profile/code-stats.svg)`. Missing, duplicate or reversed
-markers fail before writing. Both paths must be distinct and relative to the
+markers fail before writing. All paths must be distinct and relative to the
 current workspace. Symlinks, hardlinks, .git and parent traversal are rejected.
-Use a trusted workspace without concurrent file writers. Each changed file is
-replaced atomically. An OS failure between two renames can leave just the image
-updated. Repeating a successful run leaves identical files untouched.
+Use a trusted workspace without concurrent file writers. The analyzer stages
+all changes and replaces each file atomically, with history last. An OS
+failure between renames can leave a partial update. Repeating a successful
+run leaves identical files untouched.
 
 ## Tests and verification
 
@@ -153,6 +181,7 @@ after installation, set `CSA_SCC_ARCHIVE` to the verified platform archive.
 | [Git subprocesses](test/process.test.ts) | Credential scoping, allowed URLs and redacted diagnostics |
 | [Git and scc](test/scan.test.ts) | Exact counts across commits and repositories, Unicode paths, ignored files, symlinks and failure handling |
 | [Generated and vendor files](test/artifacts.test.ts) | Exact content matches, bounded source maps and preservation of original stylesheets |
+| [Growth history](test/history.test.ts) | UTC dates, month boundaries, missing measurements, zero baselines and retention |
 | [Rendering](test/render.test.ts) | Valid XML, escaping, stable output and layout limits |
 | [File updates](test/output.test.ts) and [profiles](test/profile.test.ts) | Marker validation, path safety and a clean Git status after repeat runs |
 | [Action](test/action.test.ts) | Runner inputs, outputs and protection against partial updates |

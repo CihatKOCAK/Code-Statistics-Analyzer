@@ -49,8 +49,54 @@ historical README values or commit churn enter the calculation.
   comparing projects. Unknown extensions and binary files do not add lines.
 - JSON uses scc Count, Code, Comment and Blank. Each row must reconcile with
   Lines. Language shares divide each language's source lines by the source
-  total. Comments and blank lines are separate. Reports are sorted and contain
-  no timestamp. Zero-code languages can have files or comments.
+  total. Comments and blank lines are separate. Reports are sorted and only
+  include dates when history is enabled. Zero-code languages can have files or comments.
+
+## Growth history
+
+`--history` in the CLI and `history` in the Action opt into recording source
+line totals. Each complete scan records the UTC date at the end of the scan
+and the aggregate `code`. A second scan on the same date replaces that point.
+The series covers the last 366 UTC days including today. The analyzer reads
+no old commits to fill gaps. The SVG spaces observations by elapsed days.
+
+| Comparison | Target date |
+| --- | --- |
+| Weekly | Seven UTC days before the latest measurement |
+| Monthly | Same day of the previous calendar month, clamped to the last day of a shorter month |
+
+Both comparisons use the latest observation on or before the target, at most
+six days earlier. This accommodates weekly schedules. For example, on March
+31, 2025 the monthly target is February 28. A Monday scan from February 24
+qualifies. A scan from March 3 is too recent. The displayed date is the one
+actually used. The signed difference is the current total minus that earlier
+total. Percentage change divides the difference by that earlier total,
+multiplies by 100 and rounds to two decimal places.
+
+With history enabled the JSON report adds `growth.points`, an ordered array
+of `{date, code}` values. Each of `growth.weekly` and `growth.monthly` contains
+`{date, lines, percent}` or is `null` when no baseline qualifies. A zero baseline
+still yields a line difference, with `percent` set to `null`.
+
+The history file stores a format version, a scope identifier and the points.
+The scope distinguishes public, selected private and local scans. It includes
+a hash of the engine and measurement versions plus the login and discovery
+filters or the resolved local roots. Changing these settings requires a new
+file. The identifier guards against accidental mix-ups. It cannot authenticate
+the file or protect guessable inputs. Use trusted storage.
+
+Totals reflect every eligible project at each scan. Adding, removing or
+archiving repositories can move the chart even without source edits. The
+scope excludes the list of selected private projects. Start a new series when
+changing that selection to avoid comparing unrelated totals. Private history
+requires `allow-private-stats` and can reveal activity even without names.
+Check permission to disclose the entire series before sharing it.
+
+The analyzer rejects malformed or mismatched history, invalid UTF-8, files
+over 64 KiB, future dates, duplicates and out-of-order observations. It also
+rejects history paths inside the cache. A validation failure or incomplete
+scan leaves existing profile files and history untouched. To restart,
+choose an unused file path.
 
 ## Commit cache
 

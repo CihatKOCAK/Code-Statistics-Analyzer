@@ -27,8 +27,9 @@ invalid README or incomplete scan fails the job without uploading results.
 
 Only the separate publication job has `contents: write`. It runs on a successful
 changed result, checks out the original workflow SHA, downloads the same run's
-artifact into a temporary directory, verifies the digest, copies only the two
-declared files and checks the staged diff. It never executes downloaded code.
+artifact into a temporary directory, verifies the digest, copies only the
+README, SVG and public history file and checks the staged diff. It never
+executes downloaded code.
 Keep the upload paths and the publish allowlist in sync when changing filenames
 or switching to text-only output. Use the scan job alone if write access is
 unavailable. Scheduled runs depend on GitHub Actions being enabled and subject
@@ -58,6 +59,35 @@ Read them as strings. On a public scan failure during collection or analysis,
 only repository counts and false completion/change flags are written.
 For a private scan failure, only the false flags are written. Earlier
 errors can leave no outputs. Never commit files from a failed job.
+
+## Keep history between runs
+
+The optional `history` input takes a workspace-relative JSON path. The
+public example uses `profile/code-history.json`. The first checkout can start
+without this file. The scan writes it alongside the card and includes it in
+the artifact. Once the publication job commits it, later checkouts have a
+baseline. For dry runs, save and restore the file yourself if you need to
+accumulate observations. To disable history, remove the input, the upload
+path and its entry in the publish job's `files` array.
+
+Each new UTC date adds a measurement, so `changed` becomes true even when
+the count stays flat. Identical reruns that day leave files unchanged.
+The card includes the chart automatically. If you supply `metrics`, include
+`growth` to show the chart. Other formats can record history too.
+
+| Step outputs | Meaning |
+| --- | --- |
+| `weekly-baseline`, `monthly-baseline` | Actual earlier UTC date in YYYY-MM-DD form |
+| `weekly-change`, `monthly-change` | Signed difference in source lines |
+| `weekly-percent`, `monthly-percent` | Numeric percentage change without a percent sign |
+
+The step omits outputs for a period with no eligible baseline. A zero baseline
+omits only the percentage. Check for an empty output before interpreting a
+number. See [comparison dates and file format](measurement.md#growth-history).
+
+The sample commits every recorded total publicly. Removing old points from
+the current JSON file leaves prior Git commits intact. Keep histories outside
+the reusable cache and use a separate file for each scope.
 
 ## Reuse public counts
 
@@ -106,6 +136,10 @@ do not restrict a personal token. Configure its repository selection and
 permissions on GitHub. Only share these results when authorized to do so.
 Artifacts, step outputs and logs may be visible even without the publish job.
 Private sources always bypass the cache and are checked on every run.
+Before enabling private scans, remove the public example's history input
+and its upload and commit paths. If you need a private series, use a separate
+file in trusted storage and review the visibility of past totals and changes
+as well as the current card.
 
 ## Building and reviewing a release candidate
 

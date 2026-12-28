@@ -1,5 +1,7 @@
 # GitHub profiliniz için Code Statistics Analyzer
 
+[![Create Your Card — Kartını oluştur](examples/create-your-card.svg)](https://cihatkocak.github.io/Code-Statistics-Analyzer/ "GitHub Profil Kartı Oluşturucu’yu aç")
+
 [English](README.md) · **Türkçe** · [Yol haritası](ROADMAP.md)
 
 GitHub profilinizde kaynak kod satırı sayısını, dil dağılımını ve zaman

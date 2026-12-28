@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="216" height="44" viewBox="0 0 216 44" role="img" aria-labelledby="title">
+  <title id="title">Create Your Card</title>
+  <rect width="216" height="44" rx="9" fill="#087d70"/>
+  <g stroke="#fff" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M18 30v-7m7 7V14m7 16V19" stroke-width="3.5"/>
+    <path d="M186 28l12-12m-10 0h10v10" stroke-width="2"/>
+  </g>
+  <text x="109" y="28" text-anchor="middle" fill="#fff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="16" font-weight="bold">Create Your Card</text>
+</svg>

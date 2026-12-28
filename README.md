@@ -1,5 +1,7 @@
 # Code Statistics Analyzer for GitHub Profiles
 
+[![Create Your Card](examples/create-your-card.svg)](https://cihatkocak.github.io/Code-Statistics-Analyzer/ "Open the GitHub Profile Card Generator")
+
 [Türkçe kurulum rehberi](README.tr.md) · [Roadmap](ROADMAP.md)
 
 [![Linux, Windows and macOS tests](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/workflows/ci.yml/badge.svg)](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/workflows/ci.yml)

@@ -7,18 +7,31 @@ import { workflowSettings } from '../generator/workflow.ts';
 
 const pages = process.argv.includes('--pages');
 const workflow = readFileSync('examples/profile-workflow.yml', 'utf8');
+const privateWorkflow = readFileSync('examples/accessible-profile-workflow.yml', 'utf8');
 // Fail the build if the example no longer has the expected settings block.
-workflowSettings(workflow, {
-  theme: 'dark',
-  template: 'classic',
-  title: 'Code statistics',
-  width: 560,
-  metrics: ['code'],
-});
+for (const privateMode of [false, true]) {
+  workflowSettings(
+    privateMode ? privateWorkflow : workflow,
+    {
+      theme: 'dark',
+      template: 'classic',
+      title: 'Code statistics',
+      width: 560,
+      metrics: ['code'],
+    },
+    'weekly',
+    privateMode,
+  );
+}
 const { output } = await build({
   input: 'generator/app.ts',
   platform: 'browser',
-  transform: { define: { __PROFILE_WORKFLOW__: JSON.stringify(workflow) } },
+  transform: {
+    define: {
+      __PROFILE_WORKFLOW__: JSON.stringify(workflow),
+      __PRIVATE_WORKFLOW__: JSON.stringify(privateWorkflow),
+    },
+  },
   write: false,
   output: { format: 'iife', minify: true },
 });
@@ -32,6 +45,8 @@ const digest = createHash('sha256').update(js).digest('base64');
 const css = readFileSync('generator/style.css', 'utf8');
 const html = readFileSync('generator/index.html', 'utf8')
   .replace('SCRIPT_HASH', digest)
+  .replace('GENERATOR_MODE', pages ? 'web' : 'offline')
+  .replace('CONNECT_POLICY', pages ? 'https://api.github.com' : "'none'")
   .replace('<!-- styles -->', () => `<style>${css}</style>`)
   .replace('<!-- app -->', () => `<script>${js}</script>`);
 if (!html.includes(`<script>${js}</script>`) || !html.includes(css) || !html.includes(digest))

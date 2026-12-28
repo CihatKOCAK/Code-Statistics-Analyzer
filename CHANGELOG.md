@@ -10,6 +10,9 @@
   daily snapshots with weekly and monthly baselines.
 - Choose six themes and three card layouts in the static or offline
   generator. Share a design with sample data or opt into project credit.
+- Switch between English and Turkish, preview public profile data by username
+  and measure public code with the local preview server. Generate a 12-hour,
+  daily or weekly workflow with optional private repository setup.
 - Use public repositories by default. Select personal private projects by
   name or by token access with a limit of 100 ranked by measured code.
 - Keep private scans aggregate-only and leave the previous profile in

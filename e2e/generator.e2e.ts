@@ -1,7 +1,8 @@
 import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { expect, type Page, test } from '@playwright/test';
-import { server } from '../scripts/preview-pages.ts';
+import { localPreviewHtml, server } from '../scripts/preview-pages.ts';
+import { renderCard } from '../src/render.ts';
 
 // Each worker tests a fresh build served on its own loopback port. Do not
 // depend on (or change) an existing developer preview at port 4173.
@@ -185,5 +186,195 @@ test('refuses workflow expressions and exports only public settings', async ({ p
   expect(workflow).toContain('attribution: true');
   expect(workflow).not.toMatch(/fixture-repo|sample-owner|TypeScript|CSA_PRIVATE_TOKEN/);
   await expect(page.locator('#markers')).toContainText('[Create your own stats card]');
+  await expectNoOverflow(page);
+});
+
+test('fetches only on request and separates published counts from profile facts', async ({
+  page,
+}) => {
+  const paths: string[] = [];
+  await page.route('https://api.github.com/**', async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    paths.push(path);
+    expect(request.method()).toBe('GET');
+    expect(request.headers()).not.toHaveProperty('authorization');
+    const headers = { 'access-control-allow-origin': '*' };
+    if (path === '/users/missing') return route.fulfill({ status: 404, headers });
+    if (path === '/users/busy') return route.fulfill({ status: 429, headers });
+    if (path.startsWith('/users/'))
+      return route.fulfill({
+        headers,
+        json: {
+          login: path.split('/').at(-1),
+          type: 'User',
+          public_repos: 37,
+          followers: 42,
+          following: 0,
+          public_gists: 1,
+        },
+      });
+    if (path === '/repos/author/author/contents/profile/code-stats.svg') {
+      expect(request.headers().accept).toBe('application/vnd.github.raw+json');
+      return route.fulfill({ headers, body: renderCard(report, { title: 'Untrusted title' }) });
+    }
+    return route.fulfill({ status: 404, headers });
+  });
+  const login = page.locator('#account');
+  const card = page.locator('#card');
+  const preview = page.locator('#preview-profile');
+  await login.fill('bad--name');
+  await expect(preview).toBeDisabled();
+  await login.fill('@starter');
+  await expect(page.locator('#username')).toHaveValue('@starter');
+  await expect(page.locator('#scan-public')).toBeHidden();
+  expect(paths).toEqual([]);
+  await preview.click();
+  await expect(card).toHaveAttribute(
+    'alt',
+    /@starter.*Public repos 37, Followers 42, Following 0, Public gists 1/,
+  );
+  const profile = await download(page, 'Download SVG', 'code-stats.svg');
+  expect(profile).not.toMatch(/lines of (source )?code|128,640/i);
+  expect(paths).toEqual([
+    '/users/starter',
+    '/repos/starter/starter/contents/profile/code-stats.svg',
+  ]);
+  await login.fill('author');
+  await expect(card).toHaveAttribute('alt', /Sample data/);
+  await page.locator('#guide').click();
+  await page.locator('#dialog-preview').click();
+  await expect(card).toHaveAttribute('alt', /@author.*Lines of code 127/);
+  await expect(page.locator('#lookup-status')).toContainText('may include private activity');
+  await page.getByRole('button', { name: 'Set up automatic updates' }).click();
+  await expect(page.locator('#setup-repo')).toHaveAttribute(
+    'href',
+    'https://github.com/author/author',
+  );
+  await expect(page.locator('#frequency')).toBeVisible();
+  expect(await download(page, 'Download SVG', 'code-stats.svg')).not.toContain('Untrusted title');
+  await page.locator('#tr').click();
+  await expect(card).toHaveAttribute('alt', /@author.*Kod satırı 127/);
+  await expect(page.locator('#account')).toHaveValue('author');
+  expect(paths).toHaveLength(4);
+  for (const [value, error] of [
+    ['missing', 'bulunamadı'],
+    ['busy', 'İstek sınırına'],
+  ] as const) {
+    await login.fill(value);
+    await preview.click();
+    await expect(page.locator('#lookup-status')).toContainText(error);
+    await expect(card).toHaveAttribute('alt', /Örnek veriler/);
+  }
+  await expectNoOverflow(page);
+});
+
+test('keeps schedule, design and secret-only access across language changes', async ({ page }) => {
+  await page.getByText('Forest', { exact: true }).click();
+  await page.getByLabel('Card title').fill('My work');
+  await page.locator('#account').fill('sample-owner');
+  await page.getByRole('button', { name: 'Türkçe' }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'tr');
+  await expect(page.getByRole('heading', { name: 'GitHub Profil Kartı Oluşturucu' })).toBeVisible();
+  await expect(page.getByLabel('Kart başlığı')).toHaveValue('My work');
+  await expect(page.getByRole('radio', { name: 'Orman' })).toBeChecked();
+  await page.locator('#yaml').click();
+  const frequency = page.getByLabel('Güncelleme sıklığı');
+  await expect(frequency).toHaveValue('weekly');
+  await frequency.selectOption('twice');
+  await expect(page.locator('#next-run')).toHaveAttribute('datetime', /T(03|15):23:00.000Z$/);
+  await expect(page.locator('#next-run')).toContainText('UTC');
+  await page.getByLabel('Özel depoları dahil et').check();
+  const guide = page.locator('#private-guide');
+  await expect(guide).toContainText('CSA_PRIVATE_TOKEN');
+  await expect(page.locator('#setup-secrets')).toHaveAttribute(
+    'href',
+    'https://github.com/sample-owner/sample-owner/settings/secrets/actions',
+  );
+  await expect(guide).toContainText('Anahtar yoksa');
+  await expect(guide.locator('input, textarea')).toHaveCount(0);
+  await expect(page.getByLabel('Kod artışı')).toBeDisabled();
+  await expect(page.locator('#markers')).toHaveText('![Code Statistics](./profile/code-stats.svg)');
+  const yaml = await download(page, 'YAML indir', 'code-statistics.yml');
+  expect(yaml).toContain("cron: '23 3,15 * * *'");
+  expect(yaml).toContain(`private-token: \${{ secrets.CSA_PRIVATE_TOKEN }}`);
+  expect(yaml).toContain('private-scope: accessible');
+  expect(yaml).toContain('title: "My work"');
+  expect(yaml).toContain('theme: forest');
+  expect(yaml).not.toMatch(/update-readme|history:|sample-owner|profile\/code-history/);
+  await expectNoOverflow(page);
+  await page.getByRole('button', { name: 'English' }).click();
+  await expect(page.locator('#account')).toHaveValue('sample-owner');
+  await expect(page.getByLabel('Update frequency')).toHaveValue('twice');
+  await expect(guide).toContainText('Without the secret');
+  await page.getByLabel('Include private repositories').uncheck();
+  await expect(guide).toBeHidden();
+  await expect(page.getByLabel('Code growth')).toBeEnabled();
+  await page.getByLabel('Update frequency').selectOption('daily');
+  const daily = await download(page, 'Download YAML', 'code-statistics.yml');
+  expect(daily).toContain("cron: '23 3 * * *'");
+  expect(daily).toContain('history: profile/code-history.json');
+  expect(daily).not.toContain('CSA_PRIVATE_TOKEN');
+  await page.locator('#tr').click();
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'tr');
+  await expect(page.locator('#account')).toHaveValue('');
+  await expect(page.locator('#private-mode')).not.toBeChecked();
+  await expect(page.getByLabel('Kart başlığı')).toHaveValue('Kod istatistikleri');
+});
+
+test('offers a cancellable public scan only at the local preview address', async ({ page }) => {
+  const local = 'http://127.0.0.1:4173/Code-Statistics-Analyzer/';
+  const logins: string[] = [];
+  let resume: () => void = () => {};
+  const hold = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
+  await page.route(local, (route) =>
+    route.fulfill({ body: localPreviewHtml(), contentType: 'text/html' }),
+  );
+  await page.route(`${local}scan`, async (route) => {
+    const req = route.request();
+    expect(req.method()).toBe('POST');
+    expect(req.postData()).toBeNull();
+    const login = req.headers()['x-csa-login'] ?? '';
+    logins.push(login);
+    if (login === 'slow') await hold;
+    await route.fulfill({ json: report });
+  });
+  await page.goto(local);
+  await page.locator('#account').fill('slow');
+  const scan = page.getByRole('button', { name: 'Scan public code' });
+  await scan.click();
+  await expect(page.locator('#lookup-status')).toContainText('Scanning public');
+  await expect.poll(() => logins.length).toBe(1);
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.locator('#card')).toHaveAttribute('alt', /Sample data/);
+  await page.locator('#account').fill('@sample-owner');
+  await scan.click();
+  await expect(page.locator('#lookup-status')).toContainText('@sample-owner');
+  resume();
+  await expect(page.locator('#card')).toHaveAttribute('alt', /Public scan.*127 lines/);
+  expect(logins).toEqual(['slow', 'sample-owner']);
+  await expect(page.locator('#growth')).toBeDisabled();
+  await expectNoOverflow(page);
+});
+
+test('offline HTML never offers network previews, even when served over HTTP', async ({ page }) => {
+  const url = `${site}offline.html`;
+  await page.route(url, (route) =>
+    route.fulfill({ path: 'build/profile-card-generator.html', contentType: 'text/html' }),
+  );
+  await page.goto(url);
+  await expect(page.locator('#lookup')).toBeHidden();
+  await expect(page.locator('#share-design')).toBeHidden();
+  await page.locator('#tr').click();
+  await page.locator('#guide').click();
+  await page.locator('#username').fill('sample-owner');
+  await expect(page.locator('#dialog-preview')).toBeHidden();
+  await expect(page.locator('#login-info')).toContainText('Çevrimdışı');
+  await expect(page.locator('#scan-command')).toContainText('report-sample-owner.json');
+  await page.locator('#show-actions').click();
+  await expect(page.locator('#save-yaml')).toBeEnabled();
   await expectNoOverflow(page);
 });

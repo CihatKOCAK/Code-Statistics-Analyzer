@@ -8,7 +8,10 @@ the results without relying on colors or charts.
 - Open the [profile card generator](README.md#github-profile-card-generator)
   in a browser with JavaScript, SVG and native dialog support. Controls
   have labels and visible keyboard focus. The preview's alternative text
-  updates when you change the settings or import a report.
+  updates when you change the settings, preview a username or import a report.
+  Switch between English and Turkish with **EN** and **TR**. Lookup status
+  and errors are announced in the selected language. Full scan cards keep
+  English metric labels.
 - SVG cards include a title and a text summary. When growth is enabled,
   the summary includes available weekly and monthly changes and their
   baseline dates.

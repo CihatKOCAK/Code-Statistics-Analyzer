@@ -12,7 +12,13 @@ for (const path of files) {
 }
 assert.equal(readFileSync('build/pages/.nojekyll').length, 0);
 const html = readFileSync('build/pages/index.html', 'utf8');
-assert.equal(html, readFileSync('build/profile-card-generator.html', 'utf8'));
+const offline = readFileSync('build/profile-card-generator.html', 'utf8');
+const webPolicy = 'connect-src https://api.github.com;';
+assert.ok(html.includes('data-mode="web"'));
+assert.equal(
+  html.replace(webPolicy, "connect-src 'none';").replace('data-mode="web"', 'data-mode="offline"'),
+  offline,
+);
 const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]+?)<\/script>/gi)];
 assert.equal(scripts.length, 1);
 const [script] = scripts;
@@ -20,7 +26,8 @@ assert.ok(script?.[2] && !script[1]);
 const hash = createHash('sha256').update(script[2]).digest('base64');
 const policy = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(html)?.[1];
 assert.ok(policy?.includes(`script-src 'sha256-${hash}';`));
-assert.ok(policy?.includes("default-src 'none';") && policy.includes("connect-src 'none';"));
+assert.ok(policy?.includes("default-src 'none';") && policy.includes(webPolicy));
+assert.ok(offline.includes("connect-src 'none';"));
 assert.doesNotMatch(html, /SCRIPT_HASH|<!-- (?:app|styles) -->|<base\b/i);
 
 // Test the same server as pages:preview. An ephemeral port keeps parallel checks independent.
@@ -51,7 +58,7 @@ try {
     assert.equal((await fetch(origin + route)).status, 404);
   }
   console.log(
-    'Offline and Pages builds match. Script hash, file list and preview routes verified.',
+    'Verified shared assets, network policies, script hash, file list and preview routes.',
   );
 } finally {
   server.close();

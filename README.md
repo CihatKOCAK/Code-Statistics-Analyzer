@@ -21,7 +21,9 @@ chart. Weekly and monthly changes appear as you build up
 
 Try all six themes and three templates in a live preview. The generator
 works as a static GitHub Pages site or a single file you can open offline.
-Both use the same SVG renderer as the CLI and Action.
+Choose **EN** or **TR** for the interface and setup guide. Only the language
+preference is saved in browser storage. Full scans use the CLI and Action
+renderer, whose metric labels stay in English.
 
 From a checkout with Node.js 24, install the dependencies once.
 
@@ -40,14 +42,31 @@ is at the root of `build/pages/`. Use only that directory as the site
 artifact. None of the commands deploys files or changes GitHub settings.
 The local server listens on the loopback address. Stop it with Ctrl+C.
 
-Choose **Use my stats** to see the setup options. An optional username
-personalizes the repository link and CLI command locally. The page does
-not request tokens or fetch your repositories. Adjust the title, width
-and visible metrics. The sun and moon change only the preview background.
+### Preview your numbers
 
-The initial preview and download use sample data. To see your own numbers,
-select **Import JSON** and choose a complete CLI report. Enter a username
-under **Use my stats** to get a command with separate files for each account.
+The card starts with **Sample data**. Enter a personal GitHub username to
+prepare links and a CLI command locally. Typing never triggers a lookup.
+
+- **Preview profile** sends the login to the GitHub API without credentials.
+  It looks for a compatible card at `profile/code-stats.svg` in the public
+  profile repository. **Published card** shows its last published totals,
+  which may include private activity. If no code count is available,
+  **GitHub profile** shows public repository, follower, following and gist
+  counts. The editor never estimates lines from repository size.
+- **Scan public code** is available only with `npm run pages:preview`.
+  It downloads eligible public snapshots and measures them on your machine
+  with Git and scc. Allow up to five minutes. Use **Cancel** to stop.
+  The static Pages site cannot run this scan. The quick preview shows
+  available totals while the workflow uses your chosen metrics.
+- **Import JSON** also works offline. It opens a complete CLI report
+  without a network request. Choose **Use my stats** to generate a
+  command with separate report and history files for each account.
+
+The download uses the visible card. For a fresh measurement on GitHub,
+choose **Set up automatic updates** after a lookup or open **GitHub Actions**.
+
+### Import a CLI report
+
 For example, replace all three occurrences of `octocat` with your lowercase login.
 
 ```sh
@@ -62,26 +81,38 @@ accepts public and local reports up to 2 MiB and rejects incomplete reports
 and reports marked as including private repositories. Check local totals
 for sensitive information before sharing.
 
+### Save a card or schedule updates
+
 - **Markdown** embeds a static snapshot. Select **Download SVG**, save the
   card at `profile/code-stats.svg` in your repository and copy the Markdown
   snippet into your README.
-- **GitHub Actions** gives you README markers and a weekly workflow with
-  your display settings. It uses the profile owner's public repositories
-  and starts its own history. Imported report data stays out of the YAML.
-  Review the workflow before adding it to your repository. It commits
-  public history even if you hide the growth chart.
+- **GitHub Actions** generates a workflow for the profile repository owner.
+  Choose **Every 12 hours** (03:23 and 15:23 UTC), **Daily** (03:23 UTC) or
+  **Weekly** (Monday at 03:23 UTC, the default). The next time shown is
+  the scheduled slot. The actual run may start later. The workflow omits
+  the preview login and report data.
+- The default public workflow uses README markers and commits public
+  history even if the chart is hidden. **Include private repositories**
+  opens a [secret setup guide](#private-repositories) and switches the
+  snippet to a static image link. This workflow writes only the SVG.
+  Store `CSA_PRIVATE_TOKEN` in GitHub Actions secrets. Never enter it in
+  the generator. An absent secret keeps the scan public. An invalid
+  token stops the update.
+
+Copy the matching snippet into your README and save the reviewed YAML at
+`.github/workflows/code-statistics.yml`. Run it once from **Actions**.
+Use one workflow per card.
 
 ### Share a design
 
 On the web version, **Share design** copies a link that opens the same theme,
 layout, width, metrics and credit setting with sample data. The link omits
-your title, username and imported statistics. A localhost link only works
+your title, username, data, schedule and private settings. A localhost link only works
 where the preview server is running. The offline file hides this control.
 
 **Include project credit** is off by default. Enable it to add a signature
-to the SVG. The Markdown then links the card to this project. For automatic
-updates, the generated snippet puts a project link below the README markers
-so the weekly update preserves it.
+to the SVG. The Markdown links the card to this project. With public
+history, the project link sits below the README markers so updates preserve it.
 
 ## GitHub Actions
 
@@ -384,7 +415,9 @@ to reproduce the coverage report, browser tests and cache benchmark.
 | [Growth history](test/history.test.ts) | UTC dates, month boundaries, missing measurements, zero baselines and retention |
 | [Rendering](test/render.test.ts) | Valid XML, escaping, palettes, template widths, language shares and growth layouts |
 | [Generator](test/generator.test.ts) and [report import](test/generator-report.test.ts) | Preview data, generated workflow settings, invalid reports and history checks |
-| [Pages build](scripts/check-pages.ts) | Offline parity, script integrity, public file list and project URL routing |
+| [Profile lookup](test/public-preview.test.ts) and [local scans](test/preview-scan.test.ts) | Anonymous requests, published counts, cancellation and redaction |
+| [Workflow schedules](test/schedule.test.ts) | Next UTC slot, public fallback and private workflow settings |
+| [Pages build](scripts/check-pages.ts) | Offline and web network policies, script integrity, public file list and project URL routing |
 | [Browser tests](e2e/generator.e2e.ts) | Chromium desktop and mobile layouts, account changes, imports, design sharing and downloads |
 | [Cache benchmark](scripts/benchmark-cache.ts) | Identical results with empty and populated caches, elapsed time and CLI peak memory |
 | [File updates](test/output.test.ts) and [profiles](test/profile.test.ts) | Marker validation, path safety and a clean Git status after repeat runs |

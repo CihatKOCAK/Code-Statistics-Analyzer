@@ -79,22 +79,64 @@ npm run generator
 ```
 
 `build/profile-card-generator.html` dosyasını tarayıcıda çevrimdışı açın.
-Örnek verilerle altı tema ve üç şablonu deneyin. **Download SVG** ile
-sabit bir kart indirin veya **GitHub Actions** ile haftalık iş akışını alın.
+Arayüz ve kurulum rehberi için **TR** veya **EN** seçin. Tarayıcı yalnızca
+dil tercihinizi kaydeder. Tam tarama kartındaki ölçüt adları CLI ve GitHub
+Action ile uyumlu olarak İngilizce kalır. Altı tema ve üç şablonu örnek
+verilerle deneyebilir, **SVG indir** ile ekrandaki kartı kaydedebilirsiniz.
 
 GitHub Pages sürümünü yerelde denemek için `npm run pages:preview` komutunu
 çalıştırıp [önizlemeyi](http://127.0.0.1:4173/Code-Statistics-Analyzer/) açın.
 `npm run pages` statik dosyaları `build/pages/` altında hazırlar. Bu komutlar
 siteyi yayımlamaz.
 
-Yerel web önizlemesindeki **Copy design link** ile tema, şablon, genişlik,
-metrikler ve proje bağlantısı tercihini kopyalayabilirsiniz. Bağlantı örnek
-verilerle açılır. Başlık, kullanıcı adı ve rapor içeriği paylaşılmaz.
+### Kullanıcı adıyla önizleme
+
+Kişisel GitHub kullanıcı adınızı yazdığınızda depo bağlantıları ve CLI komutu
+yerelde hazırlanır. Yazarken GitHub’a istek gönderilmez.
+
+- **Profili önizle** kullanıcı adını GitHub API’sine kimlik bilgisi olmadan
+  gönderir. Profil deponuzdaki `profile/code-stats.svg` uyumluysa **Yayımlanan
+  kart** son paylaşılan toplamları gösterir. Bunlara özel depo katkıları
+  dahil olabilir. Kod sayısı okunamıyorsa **GitHub profili** açık depo,
+  takipçi, takip edilen hesap ve açık gist sayılarını gösterir. Depo boyutundan
+  satır tahmini yapılmaz.
+- **Açık depoları tara** yalnızca `npm run pages:preview` ile açılan yerel
+  sürümde kullanılabilir. Uygun herkese açık depolar indirilir ve Git ile
+  scc kullanılarak bilgisayarınızda ölçülür. Tarama en fazla beş dakika
+  sürer. **İptal** ile durdurabilirsiniz. Statik Pages sürümünde yeni bir
+  sayım için GitHub Actions kurabilir veya bir rapor açabilirsiniz.
+- **JSON içe aktar** çevrimdışı da çalışır. Raporunuz tarayıcıda kalır.
+
+### Otomatik güncelleme
+
+Önizlemeden **Otomatik güncellemeyi kur** düğmesine basın veya **GitHub
+Actions** bölümünü açın. **12 saatte bir** (03:23 ve 15:23 UTC), **Her gün**
+(03:23 UTC) ve **Haftada bir** (varsayılan, pazartesi 03:23 UTC) arasından
+seçin. Ekranda bir sonraki planlanan saat görünür. Çalışma daha geç başlayabilir.
+
+Varsayılan iş akışı README işaretlerini kullanır ve grafiği gizleseniz de
+herkese açık ölçüm geçmişini kaydeder. **Özel depoları dahil et** seçeneği
+kurulum rehberini açar. Bu modda README’ye görsel bağlantısı ekleyin.
+İş akışı yalnızca SVG’yi günceller. `CSA_PRIVATE_TOKEN` değerini GitHub’da
+Actions secret olarak saklayın. Anahtarı bu sayfaya girmeyin. Anahtar yoksa
+yalnızca açık projeler sayılır. Geçersiz anahtar güncellemeyi durdurur.
+
+README kodunu kopyalayın, indirdiğiniz YAML dosyasını inceleyin ve profil
+deponuzda `.github/workflows/code-statistics.yml` yoluna kaydedin. **Actions**
+sekmesinden bir kez çalıştırın. İş akışı her zaman depo sahibinin projelerini
+sayar. Hızlı önizleme mevcut toplamları, iş akışı ise seçtiğiniz ölçütleri kullanır.
+
+### Tasarımı paylaşma ve rapor yükleme
+
+Yerel web önizlemesindeki **Tasarımı paylaş** ile tema, şablon, genişlik,
+ölçütler ve proje bağlantısı tercihini kopyalayabilirsiniz. Bağlantı örnek
+verilerle açılır. Başlık, kullanıcı adı, güncelleme sıklığı, özel depo ayarı
+ve rapor içeriği paylaşılmaz.
 Yerel önizleme bağlantısı yalnızca kendi bilgisayarınızda çalışır.
 Kartın altına projeye yönlendiren bir bağlantı eklemek isterseniz
-**Include project credit** seçeneğini işaretleyin.
+**Proje imzası ekle** seçeneğini işaretleyin.
 
-**Use my stats** alanına kullanıcı adınızı girince her hesap için ayrı rapor
+**Verilerimi kullan** alanına kullanıcı adınızı girince her hesap için ayrı rapor
 ve geçmiş dosyaları kullanan bir komut alırsınız. Aşağıdaki örnekte üç yerde
 geçen `octocat` yerine kullanıcı adınızı küçük harflerle yazın.
 
@@ -102,7 +144,7 @@ geçen `octocat` yerine kullanıcı adınızı küçük harflerle yazın.
 node dist/cli.js github --username octocat --format json --history history-octocat.json --output report-octocat.json
 ```
 
-**Import JSON** ile `report-octocat.json` dosyasını açın. Sonraki ölçümler
+**JSON içe aktar** ile `report-octocat.json` dosyasını açın. Sonraki ölçümler
 için `history-octocat.json` dosyasını saklayın. Önceki ölçümleri korumak
 için ilk taramadan önce o hesaba ait `history.json` dosyasının adını güncelleyin.
 Varsa mevcut geçmiş dosyasının üzerine yazmayın.

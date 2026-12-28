@@ -50,7 +50,10 @@ npm run benchmark:cache
   On a Linux machine missing system libraries, Playwright also supports
   `npm run browser:install -- --with-deps`. The tests use an isolated
   loopback port, synthetic reports and desktop and mobile screen sizes.
-  External requests from the page fail the test. No GitHub account is needed.
+  GitHub responses and the local scan endpoint are simulated in browser tests.
+  Unexpected external requests fail the test. No GitHub account is needed.
+  The scan integration test compares a local Git fixture with the CLI using
+  real scc at the same commit.
 - **Cache benchmark** creates eight temporary Git projects. It compares
   reports byte for byte, checks counts against known totals and requires
   all eight cache hits on the second run. It reports elapsed time and

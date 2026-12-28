@@ -1,9 +1,10 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { devNull, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { selectFiles } from '../src/collect.js';
+import { isolatedGitConfig } from '../src/process.js';
 import { renderJson, scan } from '../src/scan.js';
 import { installScc, parseScc } from '../src/scc.js';
 
@@ -23,7 +24,7 @@ const git = (cwd: string, ...args: string[]) =>
     {
       cwd,
       encoding: 'utf8',
-      env: { ...process.env, GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: '1' },
+      env: { ...process.env, ...isolatedGitConfig },
     },
   ).trim();
 

@@ -1,5 +1,10 @@
 import { execFile } from 'node:child_process';
-import { devNull } from 'node:os';
+
+// Git for Windows recognizes /dev/null but rejects Node's Windows device path.
+export const isolatedGitConfig = {
+  GIT_CONFIG_NOSYSTEM: '1',
+  GIT_CONFIG_GLOBAL: '/dev/null',
+};
 
 // No shell, credentials, user Git aliases, global filters, or repository-controlled PATH.
 export function run(
@@ -25,8 +30,7 @@ export function run(
           TMPDIR,
           LC_ALL: 'C',
           GIT_TERMINAL_PROMPT: '0',
-          GIT_CONFIG_NOSYSTEM: '1',
-          GIT_CONFIG_GLOBAL: devNull,
+          ...isolatedGitConfig,
           GIT_NO_REPLACE_OBJECTS: '1',
           GIT_ALLOW_PROTOCOL: args.includes('clone') || args.includes('ls-remote') ? 'https' : '',
           GIT_LFS_SKIP_SMUDGE: '1',

@@ -1,8 +1,9 @@
 import { execFileSync } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { devNull, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
+import { isolatedGitConfig } from '../src/process.js';
 import { emitReport, profileOptions } from '../src/profile.js';
 import type { Report } from '../src/scan.js';
 
@@ -52,7 +53,7 @@ it('generates a Git-clean profile on repeat runs', async () => {
       {
         cwd: dir,
         encoding: 'utf8',
-        env: { ...process.env, GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: '1' },
+        env: { ...process.env, ...isolatedGitConfig },
       },
     );
   git('init', '-q', '--template=');

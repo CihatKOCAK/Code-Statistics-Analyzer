@@ -46,15 +46,18 @@ not request tokens or fetch your repositories. Adjust the title, width
 and visible metrics. The sun and moon change only the preview background.
 
 The initial preview and download use sample data. To see your own numbers,
-select **Import JSON** and choose a complete CLI report. For example, run
-the following command with your GitHub login.
+select **Import JSON** and choose a complete CLI report. Enter a username
+under **Use my stats** to get a command with separate files for each account.
+For example, replace all three occurrences of `octocat` with your lowercase login.
 
 ```sh
-node dist/cli.js github --username YOUR_LOGIN --format json --history history.json --output report.json
+node dist/cli.js github --username octocat --format json --history history-octocat.json --output report-octocat.json
 ```
 
-Import `report.json`. Keep `history.json` for later scans. Reports stay in
-the browser and are discarded when you close the page. The generator
+Import `report-octocat.json`. Keep `history-octocat.json` for later scans.
+To continue an older series, rename that account's `history.json` to the
+new name before the first scan, without overwriting an existing series.
+Reports stay in the browser until you close the page. The generator
 accepts public and local reports up to 2 MiB and rejects incomplete reports
 and reports marked as including private repositories. Check local totals
 for sensitive information before sharing.

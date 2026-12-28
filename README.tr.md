@@ -94,13 +94,18 @@ Yerel önizleme bağlantısı yalnızca kendi bilgisayarınızda çalışır.
 Kartın altına projeye yönlendiren bir bağlantı eklemek isterseniz
 **Include project credit** seçeneğini işaretleyin.
 
-**Use my stats** kurulum seçeneklerini gösterir. Kendi verilerinizi görmek
-için aşağıdaki komutta kullanıcı adınızı yazıp oluşan `report.json` dosyasını
-**Import JSON** ile açın. Sonraki ölçümler için `history.json` dosyasını saklayın.
+**Use my stats** alanına kullanıcı adınızı girince her hesap için ayrı rapor
+ve geçmiş dosyaları kullanan bir komut alırsınız. Aşağıdaki örnekte üç yerde
+geçen `octocat` yerine kullanıcı adınızı küçük harflerle yazın.
 
 ```sh
-node dist/cli.js github --username KULLANICI_ADI --format json --history history.json --output report.json
+node dist/cli.js github --username octocat --format json --history history-octocat.json --output report-octocat.json
 ```
+
+**Import JSON** ile `report-octocat.json` dosyasını açın. Sonraki ölçümler
+için `history-octocat.json` dosyasını saklayın. Önceki ölçümleri korumak
+için ilk taramadan önce o hesaba ait `history.json` dosyasının adını güncelleyin.
+Varsa mevcut geçmiş dosyasının üzerine yazmayın.
 
 Önizleme, en fazla 2 MiB boyutunda, eksiksiz yerel veya herkese açık
 raporları kabul eder. Özel repo içeren raporlar reddedilir. Veriler

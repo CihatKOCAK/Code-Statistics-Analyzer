@@ -16,11 +16,16 @@ export function profileSetup(value: string) {
   const login = raw.replace(/^@/, '');
   const valid = /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i.test(login);
   const repository = valid ? `${login}/${login}` : '';
+  const account = valid ? login.toLowerCase() : 'YOUR_LOGIN';
+  const history = `history-${account}.json`;
+  const report = `report-${account}.json`;
   return {
     repository,
     url: valid ? `https://github.com/${repository}` : '',
     invalid: !!raw && !valid,
-    command: `node dist/cli.js github --username ${valid ? login : 'YOUR_LOGIN'} --format json --history history.json --output report.json`,
+    history,
+    report,
+    command: `node dist/cli.js github --username ${valid ? login : 'YOUR_LOGIN'} --format json --history ${history} --output ${report}`,
   };
 }
 

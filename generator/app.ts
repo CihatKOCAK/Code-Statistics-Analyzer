@@ -180,6 +180,8 @@ function setupInstructions() {
   element('repo-label').replaceChildren(valid ? profile : 'your profile repository');
   element('replace-login').hidden = valid;
   command.textContent = setup.command;
+  element('history-file').textContent = setup.history;
+  element('report-file').textContent = setup.report;
   element<HTMLButtonElement>('copy-command').disabled = !valid;
 }
 

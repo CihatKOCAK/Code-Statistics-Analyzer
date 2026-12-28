@@ -1,5 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { expect, it } from 'vitest';
+import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { parseArgs } from 'node:util';
+import { expect, it, vi } from 'vitest';
 import { designLink, readDesign } from '../generator/design.js';
 import {
   embed,
@@ -10,6 +14,7 @@ import {
   workflowSettings,
 } from '../generator/workflow.js';
 import { measured } from '../scripts/sample.js';
+import { emitReport, profileOptions } from '../src/profile.js';
 import { renderCard } from '../src/render.js';
 import { templateNames, themeNames } from '../src/styles.js';
 
@@ -82,12 +87,18 @@ it('personalizes the setup command and repository link only for a valid login', 
     repository: 'A-1/A-1',
     url: 'https://github.com/A-1/A-1',
     invalid: false,
+    history: 'history-a-1.json',
+    report: 'report-a-1.json',
     command:
-      'node dist/cli.js github --username A-1 --format json --history history.json --output report.json',
+      'node dist/cli.js github --username A-1 --format json --history history-a-1.json --output report-a-1.json',
   });
   const empty = profileSetup('  ');
   expect(empty.invalid).toBe(false);
-  expect(empty.command).toContain('--username YOUR_LOGIN ');
+  expect(empty.history).toBe('history-YOUR_LOGIN.json');
+  expect(empty.report).toBe('report-YOUR_LOGIN.json');
+  expect(empty.command).toBe(
+    'node dist/cli.js github --username YOUR_LOGIN --format json --history history-YOUR_LOGIN.json --output report-YOUR_LOGIN.json',
+  );
   expect(profileSetup('a'.repeat(39)).url).not.toBe('');
   for (const value of [
     '@',
@@ -104,6 +115,71 @@ it('personalizes the setup command and repository link only for a valid login', 
     'bad&b',
   ]) {
     expect(profileSetup(value)).toEqual({ ...empty, invalid: true });
+  }
+});
+
+it('keeps reports and history separate when switching accounts in the same directory', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'csa-generator-'));
+  async function preview(login: string, code: number) {
+    const { values } = parseArgs({
+      args: profileSetup(login).command.split(' ').slice(3),
+      options: {
+        username: { type: 'string' },
+        format: { type: 'string' },
+        history: { type: 'string' },
+        output: { type: 'string' },
+      },
+    });
+    const { username, format, history, output } = values;
+    if (!username || !format || !history || !output) throw new Error('Missing preview options');
+    const options = profileOptions({
+      format,
+      output,
+      history: { path: history, source: { username } },
+    });
+    const counts = { files: 1, code, comments: 0, blanks: 0 };
+    await emitReport(
+      root,
+      {
+        ...counts,
+        complete: true,
+        engine: 'scc',
+        analyzed: 1,
+        excluded: 0,
+        failed: 0,
+        failures: [],
+        repositories: [{ name: `${username}/fixture`, revision: '0'.repeat(40), code }],
+        languages: [{ name: 'Go', ...counts }],
+      },
+      options,
+    );
+  }
+  try {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-01-01T12:00:00Z'));
+    await preview('Fixture-A', 12);
+    await preview('Fixture-B', 34);
+    vi.setSystemTime(new Date('2026-01-08T12:00:00Z'));
+    await preview('FIXTURE-a', 56);
+    expect((await readdir(root)).sort()).toEqual([
+      'history-fixture-a.json',
+      'history-fixture-b.json',
+      'report-fixture-a.json',
+      'report-fixture-b.json',
+    ]);
+    for (const [login, counts] of [
+      ['fixture-a', [12, 56]],
+      ['fixture-b', [34]],
+    ] as const) {
+      const history = JSON.parse(await readFile(join(root, `history-${login}.json`), 'utf8'));
+      const report = JSON.parse(await readFile(join(root, `report-${login}.json`), 'utf8'));
+      expect(history.points.map((point: { code: number }) => point.code)).toEqual(counts);
+      expect(report.code).toBe(counts.at(-1));
+      expect(report.growth.points).toEqual(history.points);
+    }
+  } finally {
+    vi.useRealTimers();
+    await rm(root, { recursive: true, force: true, maxRetries: 3 });
   }
 });
 

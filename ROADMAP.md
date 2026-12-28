@@ -25,8 +25,8 @@ project details out of screenshots and logs.
   changes when enough history exists.
 - [x] Report personal contributions separately for selected local clones.
   Match explicitly supplied Git author addresses on surviving lines and
-  show code bounds when multiple authors share a file. See the open
-  [identity checks](#1-review-code-and-security) before relying on these counts.
+  show code bounds when multiple authors share a file. See the
+  [identity checks](#1-review-code-and-security) for alias handling.
 
 Compare the [measurement rules](docs/measurement.md) with the
 [Git and scc fixtures](test/scan.test.ts), [private ranking tests](test/remote-scan.test.ts)
@@ -58,21 +58,20 @@ Follow the [local checks](CONTRIBUTING.md#run-the-checks). Use
   The clean Linux run passed 209 tests. Additional synthetic cases exposed
   the three issues below. The local review found no confirmed security
   regression. Hosted settings and dependency advisories remain unverified.
-- [ ] **Medium** · [Committed mailmaps](src/blame.ts#L10). An isolated work
-  tree misses the project's `.mailmap`. Match an old address to a current one
-  at the selected commit and verify that the CLI and Git both count one line
-  for the current address. The CLI currently counts zero.
-- [ ] **Medium** · [Empty author emails](src/blame.ts#L101). A line with an
-  empty author address currently aborts the whole report. In a two-author
-  fixture, keep the known author's count and leave the other line unattributed.
-  Continue rejecting malformed blame output.
-- [ ] **Low** · [Account switching](generator/workflow.ts#L23). The generated
-  commands share `history.json`, so the second account fails a scope check.
-  Verify that two users can follow the setup in one directory and each can
-  repeat a scan without overwriting the other's files or mixing histories.
-- [ ] Resolve release blockers and add regression tests. Verify that malformed
-  input and failed scans preserve the previous card. Check logs, reports,
-  generated YAML, SVG and site files for unintended data.
+- [x] [Committed mailmaps](test/contributions.test.ts) · `eec69f0`. Git and the
+  CLI count the same line for the canonical address. Changing HEAD or the
+  working copy does not change the mapping for an earlier snapshot.
+- [x] [Empty author emails](test/contributions.test.ts) · `eec69f0`. Keep
+  the known author's line and leave the other unattributed. Missing, malformed
+  and duplicate author records still fail validation.
+- [x] [Account switching](test/generator.test.ts) · `004dc4d`. Two users can
+  scan in the same directory. A later scan with different login capitalization
+  updates only the original account's files.
+- [x] Run regression and general checks on Linux at `004dc4d`. All 213 tests
+  passed, including four new regression cases. Lint, type checking, package
+  verification and both generator builds passed.
+- [ ] Check the release candidate for unintended data in logs, reports, generated
+  YAML, SVG and site files. Verify failed scans preserve the previous card.
 - [ ] Verify dependency and secret scanning settings, review Dependabot
   coverage and decide whether to enable CodeQL. Record any remaining gaps.
 

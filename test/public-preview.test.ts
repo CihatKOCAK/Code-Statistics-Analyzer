@@ -167,6 +167,33 @@ it('hides transport diagnostics and keeps a valid profile when only the card fai
   expect(await publicPreview(user.login, signal)).toEqual(profile);
 });
 
+it('rejects a timeout during the required profile lookup without requesting a card', async () => {
+  const controller = new AbortController();
+  const timeout = new DOMException('Timed out', 'TimeoutError');
+  const request = vi.fn<typeof fetch>().mockImplementationOnce(async () => {
+    controller.abort(timeout);
+    throw timeout;
+  });
+  vi.stubGlobal('fetch', request);
+  await expect(publicPreview(user.login, controller.signal)).rejects.toBe(timeout);
+  expect(request).toHaveBeenCalledTimes(1);
+});
+
+it('keeps the validated profile when the optional card request times out', async () => {
+  const controller = new AbortController();
+  const timeout = new DOMException('Timed out', 'TimeoutError');
+  const request = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(Response.json(user))
+    .mockImplementationOnce(async () => {
+      controller.abort(timeout);
+      throw timeout;
+    });
+  vi.stubGlobal('fetch', request);
+  await expect(publicPreview(user.login, controller.signal)).resolves.toEqual(profile);
+  expect(request).toHaveBeenCalledTimes(2);
+});
+
 it('respects cancellation before lookup and during the optional card request', async () => {
   const controller = new AbortController();
   const request = vi

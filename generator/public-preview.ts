@@ -133,7 +133,9 @@ export async function publicPreview(login: string, signal: AbortSignal): Promise
     const card = await readPublic(path, signal, true);
     return published(card) ?? profile;
   } catch {
-    signal.throwIfAborted();
+    // The deadline can expire after we have a valid profile. Only the card
+    // is optional. Explicit cancellation must still stop the entire lookup.
+    if (signal.reason?.name !== 'TimeoutError') signal.throwIfAborted();
     return profile;
   }
 }

@@ -51,7 +51,35 @@ also work as Action inputs, without the leading dashes.
 | json | profile/code-stats.json | Unsupported |
 
 Use `output` for a different workspace-relative path. `update-readme` defaults
-to false and `readme` to README.md. `theme` defaults to light.
+to false and `readme` to README.md.
+
+### Choose a card layout
+
+Set `theme` and `template` in the analyzer step's `with` block. These settings
+use the wide dashboard from the [preview gallery](../README.md#themes-and-templates)
+with the same public file paths as the example workflow.
+
+```yaml
+with:
+  username: ${{ github.repository_owner }}
+  token: ${{ github.token }}
+  format: svg
+  template: dashboard
+  theme: ocean
+  width: 880
+  output: profile/code-stats.svg
+  history: profile/code-history.json
+  update-readme: true
+```
+
+Choose `classic` (default), `compact` or `dashboard` for SVG cards. Omit
+`template` for badges, text or JSON. Cards and badges accept `light` (default),
+`dark`, `ocean`, `dusk`, `sand` and `forest` as themes. Optional `accent` and
+`background` colors override their palette entries. Unknown names fail
+before discovery. A style change can update the image without resetting
+the measurement history.
+
+### Step outputs
 
 The step exposes `complete`, `changed`, `analyzed`, `excluded`, `failed`,
 `files`, `code`, `comments`, `blanks` and `languages` through GITHUB_OUTPUT.

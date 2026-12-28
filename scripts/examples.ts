@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { recordHistory } from '../src/history.ts';
-import { renderBadge, renderCard } from '../src/render.ts';
+import { type RenderOptions, renderBadge, renderCard } from '../src/render.ts';
 import type { Statistics } from '../src/types.js';
 
 // Invented data for the README previews, independent of any GitHub account.
@@ -24,10 +24,14 @@ const sample: Statistics = {
 };
 
 mkdirSync('examples', { recursive: true });
-for (const theme of ['light', 'dark'] as const) {
-  const card = renderCard(sample, { theme, title: 'Code statistics · Sample data' });
-  writeFileSync(`examples/card-${theme}.svg`, card);
+const title = 'Code statistics · Sample data';
+function preview(file: string, stats: Statistics, options: RenderOptions) {
+  writeFileSync(`examples/${file}.svg`, renderCard(stats, { title, ...options }));
 }
+preview('card-light', sample, { theme: 'light' });
+preview('card-dark', sample, { theme: 'dark' });
+preview('compact-sand', sample, { template: 'compact', theme: 'sand' });
+preview('dashboard-forest', sample, { template: 'dashboard', theme: 'forest' });
 writeFileSync('examples/badge.svg', renderBadge(sample));
 
 // Synthetic Monday measurements include a decline and a flat week.
@@ -51,12 +55,10 @@ for (const [week, code] of totals.entries()) {
   const { content, growth } = recordHistory(series, 'sample', { date, code });
   series = content;
   if (week === totals.length - 1) {
-    for (const theme of ['light', 'dark'] as const) {
-      const card = renderCard(
-        { ...sample, growth },
-        { theme, title: 'Code statistics · Sample data' },
-      );
-      writeFileSync(`examples/growth-${theme}.svg`, card);
-    }
+    const measured = { ...sample, growth };
+    preview('growth-light', measured, { theme: 'light' });
+    preview('growth-dark', measured, { theme: 'dark' });
+    preview('compact-dusk', measured, { template: 'compact', theme: 'dusk', width: 420 });
+    preview('dashboard-ocean', measured, { template: 'dashboard', theme: 'ocean', width: 880 });
   }
 }

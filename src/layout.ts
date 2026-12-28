@@ -139,8 +139,7 @@ export function metricStrip(
         ? `<path d="M0 3v37" stroke="${border}"/>`
         : ''
       : `<rect width="${cell}" height="${height}" rx="10" fill="${accent}" fill-opacity=".075"/>`;
-    return `<g transform="translate(${i * (cell + gap)} 0)" text-anchor="middle">
-      ${panel}
+    return `<g transform="translate(${i * (cell + gap)} 0)" text-anchor="middle">${panel}
       <text x="${cell / 2}" y="${compact ? 21 : 32}" font-size="${size}" font-weight="700" fill="${id === 'code' ? accent : text}">${digits}</text>
       <text x="${cell / 2}" y="${compact ? 41 : 53}" font-size="${cell < 108 ? 10.5 : 12}" fill="${muted}">${caption}</text>
     </g>`;
@@ -181,17 +180,20 @@ export function languageRing(
     offset += fraction;
     const top = (height - languages.length * rowHeight) / 2 + index * rowHeight;
     const digits = number(code);
+    const detail = [];
+    if (track)
+      detail.push(
+        `<rect x="142" y="-3" width="${track}" height="6" rx="3" fill="${border}"/>`,
+        `<rect x="142" y="-3" width="${coordinate(track * fraction)}" height="6" rx="3" fill="${color}"/>`,
+      );
+    if (counts)
+      detail.push(
+        `<text x="${legendWidth - 68}" y="5" font-size="${fitCount(digits, 72, 13)}" fill="${muted}" text-anchor="end">${digits}</text>`,
+      );
     legend.push(`<g transform="translate(${left} ${top + rowHeight / 2})">
       <circle r="4.5" cx="5" fill="${color}"/>
       <g transform="translate(18 -8)">${label(name, track ? 112 : legendWidth - (counts ? 160 : 77), 13)}</g>
-      ${
-        track
-          ? `<rect x="142" y="-3" width="${track}" height="6" rx="3" fill="${border}"/>
-      <rect x="142" y="-3" width="${coordinate(track * fraction)}" height="6" rx="3" fill="${color}"/>`
-          : ''
-      }
-      ${counts ? `<text x="${legendWidth - 68}" y="5" font-size="${fitCount(digits, 72, 13)}" fill="${muted}" text-anchor="end">${digits}</text>` : ''}
-      <text x="${legendWidth}" y="5" font-size="13" font-weight="600" text-anchor="end">${share}</text>
+      ${detail.map((element) => `${element}\n      `).join('')}<text x="${legendWidth}" y="5" font-size="13" font-weight="600" text-anchor="end">${share}</text>
     </g>`);
   }
   if (!languages.length) {

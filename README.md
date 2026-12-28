@@ -13,14 +13,16 @@ others. They do not measure individual authorship.
 
 ## Preview with synthetic data
 
-![Sample light card](examples/card-light.svg)
-![Sample dark card](examples/card-dark.svg)
+![Ocean dashboard with a language breakdown and twelve weekly measurements](examples/dashboard-ocean.svg)
+
+![Compact sand card with totals and language shares](examples/compact-sand.svg)
 
 ![Sample badge](examples/badge.svg)
 
 > My public repositories contain 128,640 lines of source code across 32 repositories.
 
 These examples use [invented data](scripts/examples.ts), independent of any account.
+See [all themes and templates](#themes-and-templates) for more previews.
 
 ## GitHub Actions
 
@@ -66,7 +68,8 @@ for your OS and CPU. The same check applies.
 | `--allow-private-stats` | Allow private aggregates in files, history, README updates, CI or redirected output. |
 | `--history FILE.json` | Save daily totals and compare them across weeks and months. Off by default. |
 | `--format` | `text`, `badge`, `svg` (card) or `json` |
-| `--theme` | `light` (default) or `dark` |
+| `--theme` | Card or badge colors. Choose `light` (default), `dark`, `ocean`, `dusk`, `sand` or `forest`. |
+| `--template` | SVG card layout. Choose `classic` (default), `compact` or `dashboard`. |
 | `--accent`, `--background` | Quoted six-digit hex colors, e.g. `'#2463eb'`. Check contrast against the theme. |
 | `--width`, `--title`, `--attribution` | Card width 360–1000 px (default 560), custom heading and optional credit |
 | `--metrics` | Comma-separated subset of `code,repositories,files,languages,distribution,growth`. Cards show all available metrics by default. Growth requires history. |
@@ -75,6 +78,30 @@ Only personal public repositories qualify by default. Tests count. Common depend
 generated files, build artifacts, lockfiles and submodules are excluded.
 See [measurement and safety](docs/measurement.md) for file rules, limits,
 failure behavior, JSON fields and assumptions.
+
+### Themes and templates
+
+Combine any theme with any card template. The light palettes are `light`,
+`sand` and `forest`. For a dark background, try `dark`, `ocean` or `dusk`.
+The same themes work with badges. Only `--format svg` accepts `--template`.
+
+| Template | Layout | Sample cards |
+| --- | --- | --- |
+| `classic` | Large total, repository details and a language bar | [Light](examples/card-light.svg) · [Dark](examples/card-dark.svg) |
+| `compact` | Counters in a row, language bar and a shorter history chart | [Sand](examples/compact-sand.svg) · [Dusk with history](examples/compact-dusk.svg) |
+| `dashboard` | Language ring, ranked shares and separate counters | [Forest](examples/dashboard-forest.svg) · [Ocean with history](examples/dashboard-ocean.svg) |
+
+```sh
+csa scan . --format svg --template compact --theme sand --output profile/summary.svg
+csa github --username octocat --format svg --template dashboard --theme ocean --width 880 --history profile/code-history.json --output profile/code-stats.svg
+csa github --username octocat --format badge --theme dusk --output profile/lines.svg
+```
+
+Choose a width when generating the SVG. At 800 px or wider, the dashboard
+places the language distribution and growth chart side by side once there
+are at least two measurements. Narrower cards stack them. Use `--metrics`
+to choose what to show. For example, `--metrics code,distribution` keeps
+just the total and language breakdown. Changing styles preserves the series.
 
 ### Growth over time
 
@@ -183,7 +210,7 @@ after installation, set `CSA_SCC_ARCHIVE` to the verified platform archive.
 | [Git and scc](test/scan.test.ts) | Exact counts across commits and repositories, Unicode paths, ignored files, symlinks and failure handling |
 | [Generated and vendor files](test/artifacts.test.ts) | Exact content matches, bounded source maps and preservation of original stylesheets |
 | [Growth history](test/history.test.ts) | UTC dates, month boundaries, missing measurements, zero baselines and retention |
-| [Rendering](test/render.test.ts) | Valid XML, escaping, stable output and layout limits |
+| [Rendering](test/render.test.ts) | Valid XML, escaping, palettes, template widths, language shares and growth layouts |
 | [File updates](test/output.test.ts) and [profiles](test/profile.test.ts) | Marker validation, path safety and a clean Git status after repeat runs |
 | [Action](test/action.test.ts) | Runner inputs, outputs and protection against partial updates |
 

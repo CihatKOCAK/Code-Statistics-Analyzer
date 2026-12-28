@@ -35,6 +35,7 @@ jobs:
           include-private: false
           theme: dark
           format: svg
+          template: classic # Also supports compact and dashboard
           output: profile/code-stats.svg
           # The sample publishes this history. Keep it public-only.
           history: profile/code-history.json

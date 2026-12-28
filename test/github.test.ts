@@ -19,6 +19,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 it('follows pagination on the fixed API origin and keeps the declared default branch', async () => {
@@ -150,6 +151,15 @@ it('fails closed when there are over 500 repositories even if all are excluded',
 const hidden = { ...repo, private: true, visibility: 'private', name: 'Hidden' };
 const token = 'github_pat_fixture';
 const access = privateAccess(['hidden'], token);
+
+it.each(['NODE_DEBUG', 'NODE_DEBUG_NATIVE'])(
+  'rejects %s before starting private discovery',
+  async (key) => {
+    vi.stubEnv(key, '*');
+    await expect(discover('Ada', { privateAccess: access })).rejects.toThrow('Disable Node debug');
+    expect(request).not.toHaveBeenCalled();
+  },
+);
 
 it('looks up only selected private repositories with a separate token after public pagination', async () => {
   request

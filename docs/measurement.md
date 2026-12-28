@@ -93,6 +93,8 @@ in [transient Git configuration](https://git-scm.com/docs/git-config#Documentati
 for the selected clone or empty-branch check. It stays out of command arguments,
 Git remotes, persisted configuration and scc. Run on an isolated, trusted
 machine since processes with sufficient access can inspect the environment.
+Private mode refuses to run with `NODE_DEBUG` or `NODE_DEBUG_NATIVE` enabled.
+Avoid shell tracing and diagnostic logs when injecting credentials.
 
 Private GitHub snapshots bypass disk caching. A report including one or more
 private projects sets `includesPrivate` to true and omits per-project details

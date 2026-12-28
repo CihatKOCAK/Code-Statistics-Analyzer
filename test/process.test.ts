@@ -46,6 +46,8 @@ it('limits remote commands to shallow clones and reference reads with scoped cre
   for (const [file, , { env }] of execFile.mock.calls) {
     expect(file).toBe('git');
     expect(env).toMatchObject({
+      HOME: '.',
+      USERPROFILE: '.',
       GIT_CONFIG_NOSYSTEM: '1',
       GIT_CONFIG_GLOBAL: '/dev/null',
       GIT_TERMINAL_PROMPT: '0',
@@ -56,6 +58,12 @@ it('limits remote commands to shallow clones and reference reads with scoped cre
     });
     expect(JSON.stringify(env)).not.toContain(token);
   }
+});
+
+it('never constructs an authenticated subprocess while Node can log its environment', async () => {
+  vi.stubEnv('NODE_DEBUG', 'child_process');
+  await expect(runRemote('clone', '.', signal, url, token)).rejects.toThrow('Disable Node debug');
+  expect(execFile).not.toHaveBeenCalled();
 });
 
 it('keeps credentials and Git tracing out of public, local and analyzer processes', async () => {

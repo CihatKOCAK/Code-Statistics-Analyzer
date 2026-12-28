@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
 import { dirname } from 'node:path';
+import { checkPrivateToken } from './credentials.js';
 
 // Git for Windows recognizes /dev/null but rejects Node's Windows device path.
 export const isolatedGitConfig = {
@@ -31,8 +32,7 @@ export async function runRemote(
   const name = githubRemote.exec(url)?.[1];
   if (!name || name === '.' || name === '..' || /\.git$/i.test(name))
     throw new Error('Invalid GitHub remote.');
-  if (token !== undefined && !/^github_pat_[A-Za-z0-9_]+$/.test(token))
-    throw new Error('Invalid private repository credential.');
+  if (token !== undefined) checkPrivateToken(token);
 
   const args = ['-c', 'http.followRedirects=false', '-c', 'credential.helper='];
   if (operation === 'clone') {
@@ -61,7 +61,12 @@ export async function runRemote(
       }
     : {};
   try {
-    return await execute('git', args, cwd, signal, undefined, auth);
+    // Use the isolated work directory for any implicit Git or libcurl credential lookup.
+    return await execute('git', args, cwd, signal, undefined, {
+      HOME: cwd,
+      USERPROFILE: cwd,
+      ...auth,
+    });
   } catch {
     throw new Error('GitHub repository read failed.');
   }

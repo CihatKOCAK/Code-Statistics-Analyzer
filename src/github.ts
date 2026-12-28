@@ -1,3 +1,4 @@
+import { checkPrivateToken } from './credentials.js';
 import type { Repository } from './types.js';
 
 export interface DiscoveryOptions {
@@ -28,12 +29,8 @@ export function privateAccess(names: string[], token: string | undefined, public
   ) {
     throw new Error('Select 1–50 distinct private repository names without owner or .git suffix.');
   }
-  // The token format identifies its family. The user must restrict its repository grants.
-  if (
-    typeof token !== 'string' ||
-    !/^github_pat_[a-zA-Z0-9_]+$/.test(token) ||
-    token === publicToken?.trim()
-  ) {
+  checkPrivateToken(token);
+  if (token === publicToken?.trim()) {
     throw new Error('Private access requires a separate read-only fine-grained GitHub token.');
   }
   return { names: [...names], token };

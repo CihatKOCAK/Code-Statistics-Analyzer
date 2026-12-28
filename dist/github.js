@@ -1,3 +1,4 @@
+import { checkPrivateToken } from './credentials.js';
 const login = /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?$/;
 const repositoryName = /^[a-zA-Z0-9._-]{1,100}$/;
 const pageSize = 100;
@@ -11,10 +12,8 @@ export function privateAccess(names, token, publicToken) {
         new Set(names.map((name) => name.toLowerCase())).size !== names.length) {
         throw new Error('Select 1–50 distinct private repository names without owner or .git suffix.');
     }
-    // The token format identifies its family. The user must restrict its repository grants.
-    if (typeof token !== 'string' ||
-        !/^github_pat_[a-zA-Z0-9_]+$/.test(token) ||
-        token === publicToken?.trim()) {
+    checkPrivateToken(token);
+    if (token === publicToken?.trim()) {
         throw new Error('Private access requires a separate read-only fine-grained GitHub token.');
     }
     return { names: [...names], token };

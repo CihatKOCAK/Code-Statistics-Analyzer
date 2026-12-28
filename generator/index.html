@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SCRIPT_HASH'; style-src 'unsafe-inline'; img-src blob: data:; base-uri 'none'; form-action 'none'">
+  <title>GitHub Profile Card Generator · Code Statistics Analyzer</title>
+  <meta name="description" content="Design a GitHub profile stats card with six themes and three layouts. Preview a local JSON report, download the SVG or copy a GitHub Actions workflow.">
+  <!-- styles -->
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></symbol>
+    <symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 1.2A11 11 0 0 0 8.52 22.64c.55.1.75-.24.75-.53v-2.05c-3.06.67-3.7-1.3-3.7-1.3-.5-1.26-1.22-1.6-1.22-1.6-1-.68.08-.67.08-.67 1.11.08 1.69 1.14 1.69 1.14.98 1.68 2.58 1.2 3.2.92.1-.7.38-1.2.7-1.47-2.44-.28-5-1.22-5-5.44 0-1.2.42-2.18 1.13-2.95-.12-.28-.5-1.4.1-2.91 0 0 .92-.3 3.03 1.13a10.5 10.5 0 0 1 5.5 0c2.1-1.43 3.02-1.13 3.02-1.13.6 1.51.22 2.63.11 2.91.7.77 1.13 1.75 1.13 2.95 0 4.23-2.57 5.15-5.02 5.43.4.35.75 1.02.75 2.05v3c0 .3.2.64.76.53A11 11 0 0 0 12 1.2Z"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+    <symbol id="upload" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+    <symbol id="sliders" viewBox="0 0 24 24"><path d="M3 6h3m5 0h10M3 12h11m5 0h2M3 18h4m5 0h9"/><circle cx="8.5" cy="6" r="2.3"/><circle cx="16.5" cy="12" r="2.3"/><circle cx="9.5" cy="18" r="2.3"/></symbol>
+    <symbol id="undo" viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 .7 6M4 4v6h6"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M21 13.8A9.2 9.2 0 1 1 10.2 3 8 8 0 0 0 21 13.8Z"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M3 8V3h5m8 0h5v5m0 8v5h-5M8 21H3v-5"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16q-1 0-1-2V5q0-2 2-2h9q2 0 2 1"/></symbol>
+    <symbol id="code" viewBox="0 0 24 24"><path d="M6 7l-5 5 5 5m12-10 5 5-5 5M14 4l-4 16"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  </svg>
+  <header>
+    <div class="container row">
+      <div class="brand">
+        <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+          <rect width="34" height="34" rx="9" fill="#087d70"/>
+          <path d="M9 24v-7m8 7V9m8 15V13" stroke="white" stroke-width="3.6" stroke-linecap="round"/>
+        </svg>
+        Code Statistics Analyzer
+      </div>
+      <nav>
+        <button type="button" id="guide" class="quiet" aria-label="How to use" title="How to use"><svg aria-hidden="true"><use href="#book"/></svg><span>How to use</span></button>
+        <a href="https://github.com/CihatKOCAK/Code-Statistics-Analyzer" target="_blank" rel="noopener noreferrer" aria-label="GitHub repository" title="GitHub repository"><svg aria-hidden="true"><use href="#github"/></svg><span>GitHub</span><svg aria-hidden="true" class="arrow"><use href="#arrow"/></svg></a>
+      </nav>
+    </div>
+  </header>
+  <main class="container">
+    <div class="intro row">
+      <div>
+        <h1>GitHub Profile Card Generator</h1>
+        <p>Customize a code statistics card for your GitHub profile README.</p>
+      </div>
+      <div class="actions">
+        <input type="file" id="file" accept=".json,application/json" hidden>
+        <button type="button" id="import" title="Load a Code Statistics Analyzer report from this device"><svg aria-hidden="true"><use href="#upload"/></svg>Import JSON</button>
+        <button type="button" class="primary" id="download-svg"><svg aria-hidden="true"><use href="#download"/></svg>Download SVG</button>
+      </div>
+    </div>
+    <p id="error" role="alert" hidden></p>
+    <div class="workspace">
+      <form class="panel" id="editor" autocomplete="off">
+        <div class="panel-head row">
+          <h2><svg aria-hidden="true"><use href="#sliders"/></svg>Customize</h2>
+          <button type="button" id="reset-card" class="quiet reset" title="Reset card settings"><svg aria-hidden="true"><use href="#undo"/></svg>Reset</button>
+        </div>
+        <div class="fields">
+          <fieldset>
+            <legend>Template</legend>
+            <div class="choices templates">
+              <label>
+                <input type="radio" name="template" value="classic">
+                <span><svg aria-hidden="true" viewBox="0 0 64 34"><rect x="3" y="4" width="25" height="13" rx="2"/><path d="M36 6h24M36 11h20M36 16h22M4 29h34" /><rect x="3" y="21" width="58" height="4" rx="2"/></svg>Classic</span>
+              </label>
+              <label>
+                <input type="radio" name="template" value="compact">
+                <span><svg aria-hidden="true" viewBox="0 0 64 34"><path d="M4 6h20M4 20h12m3 0h12m3 0h12m3 0h11"/><rect x="3" y="10" width="13" height="6" rx="1.5"/><rect x="18" y="10" width="13" height="6" rx="1.5"/><rect x="33" y="10" width="13" height="6" rx="1.5"/><rect x="48" y="10" width="13" height="6" rx="1.5"/><rect x="3" y="25" width="58" height="4" rx="2"/></svg>Compact</span>
+              </label>
+              <label>
+                <input type="radio" name="template" value="dashboard" checked>
+                <span><svg aria-hidden="true" viewBox="0 0 64 34"><circle cx="14" cy="15" r="9" fill="none" stroke="currentColor" stroke-width="4" stroke-dasharray="39 2 13 3"/><path d="M4 30h19M32 29h29" /><path d="m32 20 7-8 6 4 6-8 4 3 6-7v21H32Z" fill="currentColor" opacity=".16" stroke="none"/><path d="m32 20 7-8 6 4 6-8 4 3 6-7" style="stroke:currentColor"/></svg>Dashboard</span>
+              </label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Theme</legend>
+            <div id="themes" class="choices themes"></div>
+          </fieldset>
+          <div>
+            <label for="title">Card title</label>
+            <input id="title" name="title" type="text" value="Code statistics" placeholder="Code statistics" maxlength="80" spellcheck="false">
+          </div>
+          <div>
+            <div class="row">
+              <label for="width">Card width</label>
+              <output for="width" id="px">880 px</output>
+            </div>
+            <input type="range" id="width" name="width" min="360" max="1000" value="880" step="1">
+          </div>
+          <fieldset id="metrics">
+            <legend>Visible metrics</legend>
+            <div class="metrics">
+              <label><input id="lines" type="checkbox" name="metrics" value="code" checked>Lines of code</label>
+              <label><input type="checkbox" name="metrics" value="repositories" checked>Repositories</label>
+              <label><input type="checkbox" name="metrics" value="files" checked>Source files</label>
+              <label><input type="checkbox" name="metrics" value="languages" checked>Languages</label>
+              <label><input type="checkbox" name="metrics" value="distribution" checked>Language chart</label>
+              <label><input type="checkbox" name="metrics" value="growth" id="growth" checked>Code growth</label>
+            </div>
+            <small id="no-growth" hidden>Import a scan with history to show growth.</small>
+          </fieldset>
+        </div>
+      </form>
+      <div class="results">
+        <section class="panel preview">
+          <div class="panel-head row">
+            <h2><i class="dot"></i>Live preview</h2>
+            <div class="tools">
+              <fieldset class="switch" aria-label="Preview background">
+                <button type="button" class="icon" id="day" title="Light background" aria-label="Light background" aria-pressed="true"><svg aria-hidden="true"><use href="#sun"/></svg></button>
+                <button type="button" class="icon" id="night" title="Dark background" aria-label="Dark background" aria-pressed="false"><svg aria-hidden="true"><use href="#moon"/></svg></button>
+              </fieldset>
+              <button type="button" class="quiet icon" id="expand-card" title="Expand preview" aria-label="Expand preview"><svg aria-hidden="true"><use href="#expand"/></svg></button>
+            </div>
+          </div>
+          <div class="stage" id="stage"><img id="card" alt="Code statistics card preview"></div>
+          <div class="status row">
+            <div class="source">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg>
+              <span id="data-label" role="status">Sample data</span>
+              <button type="button" id="sample" class="quiet" hidden>Use sample</button>
+            </div>
+            <span id="dimensions"></span>
+          </div>
+        </section>
+        <section class="panel embed">
+          <div class="row">
+            <h2><svg aria-hidden="true"><use href="#code"/></svg>Embed code</h2>
+            <fieldset class="switch" aria-label="Embed format">
+              <button type="button" aria-pressed="true" id="md">Markdown</button>
+              <button type="button" aria-pressed="false" id="yaml">GitHub Actions</button>
+            </fieldset>
+          </div>
+          <div id="markdown">
+            <div class="snippet">
+              <code id="snippet"></code>
+              <button type="button" class="copy" id="copy-md"><svg aria-hidden="true"><use href="#copy"/></svg>Copy</button>
+            </div>
+            <p>Save the SVG as <code>profile/code-stats.svg</code> in your repository, then paste this line into your README.</p>
+          </div>
+          <div id="actions" hidden>
+            <p>Add these markers to your README. Save the workflow as <code>.github/workflows/code-statistics.yml</code> to update the card weekly from your public repositories. The workflow commits public history even when the chart is hidden.</p>
+            <div class="snippet">
+              <code id="markers"></code>
+              <button type="button" class="copy" id="copy-markers"><svg aria-hidden="true"><use href="#copy"/></svg>Copy</button>
+            </div>
+            <div class="actions">
+              <button type="button" id="copy-yaml"><svg aria-hidden="true"><use href="#copy"/></svg>Copy workflow</button>
+              <button type="button" id="save-yaml" class="primary"><svg aria-hidden="true"><use href="#download"/></svg>Download YAML</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+    <div id="toast" role="status"></div>
+  </main>
+  <dialog id="instructions" aria-labelledby="help-title">
+    <form method="dialog"><button type="submit" class="quiet icon" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button></form>
+    <h2 id="help-title">How to use the generator</h2>
+    <h3>1. Choose your data</h3>
+    <p>The preview starts with sample data. To use your own numbers, run the CLI from the analyzer checkout and import the resulting JSON file.</p>
+    <pre>node dist/cli.js github --username YOUR_LOGIN --format json --history history.json --output report.json</pre>
+    <p>Reports stay on this device. Choose a complete public or local report up to 2 MiB. Check local totals before sharing them.</p>
+    <h3>2. Style your card</h3>
+    <p>Choose a template, theme, title, width and metrics. The sun and moon change the preview background only.</p>
+    <h3>3. Add it to your profile</h3>
+    <p>Download an SVG and use the Markdown snippet for a snapshot. For weekly updates, use the GitHub Actions tab. Its workflow reads your public repositories and commits the card, history and README changes to your profile repository. Review it before enabling it.</p>
+    <p>History starts with your first scan. Weekly and monthly comparisons appear as you collect more snapshots.</p>
+  </dialog>
+  <dialog id="large" aria-label="Expanded card preview">
+    <form method="dialog"><button type="submit" class="icon" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button></form>
+    <div class="stage"><img id="large-card" alt="Expanded code statistics card"></div>
+  </dialog>
+  <dialog id="manual" aria-label="Copy manually">
+    <form method="dialog"><button type="submit" class="quiet icon" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button></form>
+    <h2>Copy manually</h2>
+    <p>Automatic copying is unavailable here. Copy the selected text.</p>
+    <textarea id="copy-text" readonly aria-label="Text to copy"></textarea>
+  </dialog>
+  <!-- app -->
+</body>
+</html>

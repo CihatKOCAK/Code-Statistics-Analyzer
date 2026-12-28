@@ -41,6 +41,8 @@ jobs:
         run: npm test
       - name: Build and smoke-test the CLI and Action package
         run: npm run package
+      - name: Build the standalone profile card generator
+        run: npm run generator
       - name: Check committed runtime and previews
         shell: bash
         run: |

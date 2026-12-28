@@ -1,0 +1,193 @@
+import { measured } from '../scripts/sample.ts';
+import { renderCard } from '../src/render.ts';
+import { palette, parseTemplate, parseTheme, themeNames } from '../src/styles.ts';
+import type { Statistics } from '../src/types.js';
+import { maxReportBytes, parseReport } from './report.ts';
+import { markdown, markers, type Settings, workflowSettings } from './workflow.ts';
+
+declare const __PROFILE_WORKFLOW__: string;
+
+function element<T extends HTMLElement = HTMLElement>(id: string) {
+  const node = document.getElementById(id);
+  if (!node) throw new Error(`Missing generator control: ${id}`);
+  return node as T;
+}
+
+const form = element<HTMLFormElement>('editor');
+const input = (id: string) => element<HTMLInputElement>(id);
+const card = element<HTMLImageElement>('card');
+const growth = input('growth');
+const file = input('file');
+const dataLabel = element('data-label');
+let stats = measured;
+let workflow = '';
+let toastTimer: number;
+
+function notify(text: string) {
+  element('toast').textContent = text;
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => {
+    element('toast').textContent = '';
+  }, 2800);
+}
+
+function showError(message = '') {
+  const error = element('error');
+  error.textContent = message;
+  error.hidden = !message;
+}
+
+for (const name of themeNames) {
+  const { background, accent, colors } = palette({ theme: name });
+  const choice = document.createElement('label');
+  const radio = document.createElement('input');
+  radio.type = 'radio';
+  radio.name = 'theme';
+  radio.value = name;
+  radio.defaultChecked = name === 'ocean';
+  const label = document.createElement('span');
+  const blocks = document.createElement('b');
+  blocks.className = 'swatches';
+  for (const color of [background, accent, ...colors.slice(0, 2)]) {
+    const swatch = document.createElement('i');
+    swatch.style.backgroundColor = color;
+    blocks.append(swatch);
+  }
+  label.append(blocks, name.charAt(0).toUpperCase() + name.slice(1));
+  choice.append(radio, label);
+  element('themes').append(choice);
+}
+
+function render() {
+  const data = new FormData(form);
+  const settings: Settings = {
+    theme: parseTheme(String(data.get('theme'))),
+    template: parseTemplate(String(data.get('template'))),
+    title: input('title').value.trim() || 'Code statistics',
+    width: input('width').valueAsNumber,
+    metrics: data.getAll('metrics').map(String),
+  };
+  const svg = renderCard(stats, settings);
+  const { width, title } = settings;
+  const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
+  const height = doc.documentElement.getAttribute('height');
+  element('px').textContent = `${width} px`;
+  input('width').style.setProperty('--progress', `${((width - 360) / 640) * 100}%`);
+  element('dimensions').textContent = `${width} × ${height} px`;
+  // An image keeps imported text out of the page's DOM. The download uses the very same bytes.
+  if (card.src) URL.revokeObjectURL(card.src);
+  card.src = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  card.alt = `${title} · ${dataLabel.textContent} · ${doc.querySelector('desc')?.textContent ?? ''}`;
+  try {
+    workflow = workflowSettings(__PROFILE_WORKFLOW__, settings);
+    showError();
+  } catch (error) {
+    workflow = '';
+    showError(error instanceof Error ? error.message : 'Invalid workflow settings.');
+  }
+  for (const id of ['copy-yaml', 'save-yaml']) element<HTMLButtonElement>(id).disabled = !workflow;
+}
+
+form.addEventListener('input', (event) => {
+  if (
+    event.target instanceof HTMLInputElement &&
+    event.target.name === 'metrics' &&
+    !form.querySelector('input[name=metrics]:checked:enabled')
+  ) {
+    event.target.checked = true;
+    notify('Keep at least one metric visible.');
+  }
+  render();
+});
+form.addEventListener('submit', (event) => event.preventDefault());
+element('reset-card').onclick = () => {
+  form.reset();
+  render();
+};
+
+function useData(report: Statistics) {
+  stats = report;
+  const sample = stats === measured;
+  dataLabel.textContent = sample ? 'Sample data' : 'Imported data';
+  element('sample').hidden = sample;
+  growth.disabled = !stats.growth;
+  element('no-growth').hidden = !growth.disabled;
+  if (!form.querySelector('input[name=metrics]:checked:enabled')) {
+    input('lines').checked = true;
+  }
+  render();
+}
+
+element('import').onclick = () => file.click();
+element('sample').onclick = () => useData(measured);
+file.onchange = async () => {
+  const selected = file.files?.[0];
+  file.value = '';
+  if (!selected) return;
+  try {
+    if (selected.size > maxReportBytes) throw new Error('Choose a JSON report up to 2 MiB.');
+    useData(parseReport(await selected.text()));
+  } catch (error) {
+    showError(error instanceof Error ? error.message : 'Cannot open this report.');
+  }
+};
+
+function toggle(first: string, second: string, change: (secondSelected: boolean) => void) {
+  for (const id of [first, second]) {
+    element(id).onclick = () => {
+      element(first).setAttribute('aria-pressed', String(id === first));
+      element(second).setAttribute('aria-pressed', String(id === second));
+      change(id === second);
+    };
+  }
+}
+
+toggle('day', 'night', (dark) => document.body.classList.toggle('dark', dark));
+toggle('md', 'yaml', (actions) => {
+  element('markdown').hidden = actions;
+  element('actions').hidden = !actions;
+});
+
+element('guide').onclick = () => element<HTMLDialogElement>('instructions').showModal();
+element('expand-card').onclick = () => {
+  const image = element<HTMLImageElement>('large-card');
+  image.src = card.src;
+  image.alt = card.alt;
+  element<HTMLDialogElement>('large').showModal();
+};
+
+async function copy(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    notify('Copied to clipboard');
+  } catch {
+    const dialog = element<HTMLDialogElement>('manual');
+    const field = element<HTMLTextAreaElement>('copy-text');
+    field.value = text;
+    dialog.showModal();
+    field.select();
+  }
+}
+
+element('snippet').textContent = markdown;
+element('markers').textContent = markers;
+element('copy-md').onclick = () => copy(markdown);
+element('copy-markers').onclick = () => copy(markers);
+element('copy-yaml').onclick = () => copy(workflow);
+function download(url: string, filename: string) {
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+}
+
+element('download-svg').onclick = () => {
+  download(card.src, 'code-stats.svg');
+  if (stats === measured) notify('This SVG uses sample data. Import a report for your own stats.');
+};
+element('save-yaml').onclick = () => {
+  const url = URL.createObjectURL(new Blob([workflow], { type: 'text/yaml' }));
+  download(url, 'code-statistics.yml');
+  window.setTimeout(() => URL.revokeObjectURL(url), 10000);
+};
+render();

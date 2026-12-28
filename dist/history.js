@@ -22,7 +22,7 @@ function point(value) {
     return { date, code: code || 0 };
 }
 function load(previous, scope, today) {
-    if (Buffer.byteLength(previous) > maxHistoryBytes)
+    if (new TextEncoder().encode(previous).byteLength > maxHistoryBytes)
         throw new Error('History file too large.');
     let history;
     try {

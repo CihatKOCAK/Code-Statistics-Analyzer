@@ -1,0 +1,78 @@
+name: Code Statistics Analyzer
+description: Measure source lines in personal public GitHub repositories and generate a profile card, badge, text or JSON.
+inputs:
+  username:
+    description: Personal GitHub login
+    required: true
+  token:
+    description: Optional GitHub token for public repository metadata requests
+    required: false
+  include-forks:
+    description: Include public forks owned by the user
+    default: 'false'
+  include-archived:
+    description: Include archived public repositories
+    default: 'false'
+  include-private:
+    description: Must be false. Private repositories are unsupported
+    default: 'false'
+  exclude:
+    description: Comma-separated repository names to omit
+    required: false
+  format:
+    description: svg, badge, text or json
+    default: svg
+  theme:
+    description: light or dark
+    default: light
+  width:
+    description: Card width in pixels from 360 to 1000
+    default: '560'
+  title:
+    description: Custom card heading
+    required: false
+  accent:
+    description: Accent color in six-digit hex with a leading hash
+    required: false
+  background:
+    description: Background color in six-digit hex with a leading hash
+    required: false
+  metrics:
+    description: Card metrics selected from code, repositories, files, languages and distribution
+    required: false
+  attribution:
+    description: Show project credit on the card
+    default: 'false'
+  output:
+    description: Workspace-relative file destination. Defaults to profile/code-stats with a format-specific extension
+    required: false
+  update-readme:
+    description: Replace the content between CODE-STATS markers in the README
+    default: 'false'
+  readme:
+    description: Workspace-relative path for README updates
+    default: README.md
+outputs:
+  complete:
+    description: Whether all selected repositories were analyzed
+  changed:
+    description: Whether any profile file was changed
+  analyzed:
+    description: Repositories successfully analyzed
+  failed:
+    description: Repositories that could not be analyzed
+  excluded:
+    description: Repositories omitted by filters
+  files:
+    description: Number of source files
+  code:
+    description: Source lines of code
+  comments:
+    description: Comment lines
+  blanks:
+    description: Blank lines
+  languages:
+    description: Number of language classifications
+runs:
+  using: node24
+  main: dist/main.js

@@ -1,0 +1,170 @@
+import { isUtf8 } from 'node:buffer';
+import { lstat, mkdir, writeFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
+import { run } from './process.js';
+const MiB = 1024 * 1024;
+const ignoredDirs = new Set([
+    'node_modules',
+    'bower_components',
+    'vendor',
+    'vendors',
+    'third_party',
+    'third-party',
+    'external',
+    'deps',
+    'packages-cache',
+    'pods',
+    'carthage',
+    '.venv',
+    'venv',
+    'site-packages',
+    '.yarn',
+    '.pnpm-store',
+    '.gradle',
+    '.terraform',
+    '.dart_tool',
+    '__pycache__',
+    '.tox',
+    '.cache',
+    '.nuxt',
+    '.next',
+    '.svelte-kit',
+    '.output',
+    'dist',
+    'out',
+    'build',
+    'coverage',
+    'target',
+    'obj',
+    'bin',
+    'generated',
+    '__generated__',
+    'gen',
+    '.turbo',
+    '.parcel-cache',
+    '.angular',
+    '.idea',
+    '.vs',
+    '.vscode',
+    '.git',
+    '.svn',
+    '.hg',
+]);
+const artifacts = /(?:^|\.)(?:min|bundle|generated|designer|g|gen|pb)\.|\.lockb?$|^(?:go\.sum|pnpm-lock\.ya?ml|gradle\.lockfile|(?:gradlew|mvnw)(?:\.cmd|\.bat)?|licen[cs]e|copying|notice|\.sccconfig|\.gitmodules)$/i;
+const nonSource = /\.(?:map|snap|md|mdx|markdown|txt|text|rst|rtf|csv|tsv|json[5cl]?|svg|png|jpe?g|bmp|webp|gif|ico|mp[34]|webm|mov|avi|mkv|wav|ogg|pdf|woff2?|[ot]tf|zip|tgz|tar|gz|rar|7z|jar|exe|dll|class|pyc|wasm)$/i;
+const unsafe = /[\\:\p{Cc}]|^\.{0,2}$|^\.git$|^git~\d+$|^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)|[. ]$/iu;
+export function selectFiles(tree) {
+    if (!isUtf8(tree))
+        throw new Error('Unsupported Git path encoding.');
+    const records = tree.toString().split('\0');
+    if (records.pop() !== '' || records.length > 50_000)
+        throw new Error('Invalid or oversized tree.');
+    const selected = [];
+    let bytes = 0;
+    for (const record of records) {
+        // Never materialize symlinks or gitlinks, even if they resemble source files.
+        if (/^(120000 blob|160000 commit) /.test(record))
+            continue;
+        const match = /^100(?:644|755) blob ([0-9a-f]{40,64}) +(\d+)\t(.+)$/su.exec(record);
+        if (!match)
+            throw new Error('Unexpected Git entry.');
+        const path = match[3];
+        const parts = path.split('/');
+        if (parts.some((p) => unsafe.test(p.normalize('NFKC').replace(/\p{Cf}/gu, '')))) {
+            throw new Error('Unsafe Git path.');
+        }
+        const name = parts.pop();
+        if (parts.some((p) => ignoredDirs.has(p.toLowerCase())) ||
+            artifacts.test(name) ||
+            nonSource.test(name))
+            continue;
+        const size = Number(match[2]);
+        bytes += size;
+        if (size > 16 * MiB || bytes > 256 * MiB)
+            throw new Error('Source byte limit exceeded.');
+        selected.push({ path, id: match[1], size });
+    }
+    return selected;
+}
+function remote(repo) {
+    // The API's clone_url, browser redirects, and user-supplied remotes are never used.
+    return `https://github.com/${repo.owner}/${repo.name}.git`;
+}
+const networkOptions = ['-c', 'http.followRedirects=false', '-c', 'credential.helper='];
+async function clone(repo, work, signal) {
+    await run('git', [
+        ...networkOptions,
+        'clone',
+        '--bare',
+        '--template=',
+        '--depth=1',
+        '--single-branch',
+        '--no-tags',
+        '--no-recurse-submodules',
+        '--',
+        remote(repo),
+        'objects.git',
+    ], work, signal);
+    return join(work, 'objects.git');
+}
+// Only copy regular HEAD blobs into a fresh directory. No checkout, smudge filters,
+// export-subst, executable bits, LFS downloads or submodule recursion.
+export async function collect(source, work, signal) {
+    const gitDir = typeof source === 'string' ? resolve(source, '.git') : await clone(source, work, signal);
+    if (!(await lstat(gitDir)).isDirectory())
+        throw new Error('Expected a Git root.');
+    const git = (args, input) => run('git', [`--git-dir=${gitDir}`, '-c', 'core.fsmonitor=false', ...args], work, signal, input);
+    const dir = join(work, 'tree');
+    await mkdir(dir);
+    const head = await git(['rev-parse', '--verify', 'HEAD']).catch(async () => {
+        // A genuinely unborn branch has a symbolic HEAD and no refs.
+        await git(['symbolic-ref', 'HEAD']);
+        if ((await git(['for-each-ref', '--count=1'])).length)
+            throw new Error('Missing HEAD.');
+        // A server can also advertise a dangling HEAD. Verify that there are really no refs.
+        if (typeof source !== 'string') {
+            const refs = await run('git', [...networkOptions, 'ls-remote', '--refs', remote(source)], work, signal);
+            if (refs.length)
+                throw new Error('Remote has no usable default branch.');
+        }
+        return null;
+    });
+    if (!head)
+        return { dir, revision: null };
+    if (typeof source !== 'string' &&
+        (await git(['symbolic-ref', 'HEAD'])).toString().trimEnd() !== `refs/heads/${source.branch}`) {
+        throw new Error('Default branch changed during discovery.');
+    }
+    const revision = head.toString().trim();
+    const files = selectFiles(await git(['ls-tree', '-rzl', '--full-tree', revision]));
+    let index = 0;
+    while (index < files.length) {
+        const start = index;
+        let size = 0;
+        while (index < files.length && size < 8 * MiB && index - start < 1000) {
+            size += files[index++].size;
+        }
+        const batch = files.slice(start, index);
+        const data = await git(['cat-file', '--batch'], batch.map((file) => `${file.id}\n`).join(''));
+        let offset = 0;
+        for (const file of batch) {
+            signal.throwIfAborted();
+            const header = `${file.id} blob ${file.size}\n`;
+            if (data.toString('ascii', offset, offset + header.length) !== header)
+                throw new Error('Unexpected Git blob.');
+            offset += header.length;
+            const bytes = data.subarray(offset, offset + file.size);
+            offset += file.size;
+            if (data[offset++] !== 10)
+                throw new Error('Truncated Git blob.');
+            if (bytes.subarray(0, 80).toString().startsWith('version https://git-lfs.github.com/spec/'))
+                continue;
+            const path = join(dir, file.path);
+            await mkdir(dirname(path), { recursive: true });
+            await writeFile(path, bytes, { flag: 'wx', mode: 0o600 });
+        }
+        if (offset !== data.length)
+            throw new Error('Unexpected Git batch data.');
+    }
+    return { dir, revision };
+}

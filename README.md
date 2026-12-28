@@ -18,12 +18,20 @@ others. They do not measure individual authorship.
 
 These examples use [invented data](scripts/examples.ts), independent of any account.
 
+## GitHub Actions
+
+Copy the [weekly and manual workflow](examples/profile-workflow.yml) into
+your profile repository after adding the [README markers](#update-a-readme).
+The example's `@v2` is **unreleased**. Replace it with a reviewed full commit
+SHA available on GitHub. The Action generates files with read access. An
+optional job commits only changed files with write access.
+See the [setup, inputs, outputs and packaging guide](docs/action.md).
+
 ## CLI
 
 Use Node.js 24 LTS, Git and system tar on Linux, macOS or Windows (x64 or arm64).
-From this repository, run `npm ci --ignore-scripts` and `npm run build`.
-Use `node dist/cli.js` in place of `csa`, or run `npm link --ignore-scripts`
-after building for a local command.
+The compiled runtime is included. From this repository, use `node dist/cli.js` in place of `csa`, or run `npm link --ignore-scripts`
+for a local command.
 
 ```sh
 csa scan .
@@ -80,8 +88,8 @@ updated. Repeating a successful run leaves identical files untouched.
 
 ## Development
 
-Run `npm run lint`, `npm run typecheck`, `npm run build`, `npm test` and
-`npm run examples`. Vitest uses temporary Git fixtures and real scc. Tests
+Run `npm ci --ignore-scripts`, `npm run lint`, `npm run typecheck`,
+`npm test` and `npm run package`. Vitest uses temporary Git fixtures and real scc. Tests
 need access to the release archive unless `CSA_SCC_ARCHIVE` is set.
 
 ## Legacy and licensing

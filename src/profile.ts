@@ -54,7 +54,7 @@ export async function emitReport(
   let content: string;
   switch (format) {
     case 'json':
-      content = renderJson(report);
+      content = renderJson(report, output === undefined);
       break;
     case 'text':
       content = `${renderText(report, local)}\n`;

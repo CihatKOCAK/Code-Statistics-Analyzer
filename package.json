@@ -14,7 +14,8 @@
     "lint": "biome lint src test scripts",
     "test": "vitest run",
     "build": "tsc -p tsconfig.build.json",
-    "examples": "node scripts/examples.ts"
+    "examples": "node scripts/examples.ts",
+    "package": "npm run build && npm run examples && npm pack --ignore-scripts && node scripts/check-package.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
@@ -22,5 +23,12 @@
     "@xmldom/xmldom": "0.9.12",
     "typescript": "7.1.2",
     "vitest": "5.1.2"
-  }
+  },
+  "files": [
+    "dist",
+    "action.yml",
+    "docs/measurement.md",
+    "examples",
+    "docs/action.md"
+  ]
 }

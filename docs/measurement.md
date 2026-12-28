@@ -12,8 +12,9 @@ historical README values or commit churn enter the calculation.
 - Each public repository is fetched over anonymous HTTPS from github.com as a
   single-branch, depth-one bare clone without tags. The default branch is
   checked against discovery. A default branch change fails the repository.
-  No branch history is counted. Each result records the revision measured,
-  since different repositories can change during one run.
+  No branch history is counted. CLI JSON on stdout includes each revision
+  because repositories can change during one run. JSON files written by the
+  Action or --output omit revisions so a profile commit cannot trigger a loop.
 - Local scans use a trusted local Git root with a real .git directory. Linked
   worktrees, bare roots, untracked files and uncommitted changes are outside
   this mode. A repository without commits counts as analyzed with revision

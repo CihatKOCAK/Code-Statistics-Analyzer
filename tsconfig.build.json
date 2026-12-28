@@ -5,6 +5,7 @@
     "noEmit": false,
     "noEmitOnError": true,
     "rootDir": "src",
+    "newLine": "lf",
     "outDir": "dist"
   },
   "include": ["src"]

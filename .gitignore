@@ -1,7 +1,7 @@
 node_modules/
-dist/
 coverage/
 pilot/
 *.log
 .env
 .env.*
+code-statistics-analyzer-*.tgz

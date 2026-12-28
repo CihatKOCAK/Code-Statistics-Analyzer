@@ -24,8 +24,15 @@ function compare(a: string, b: string) {
   return a === b ? 0 : a < b ? -1 : 1;
 }
 
-export function renderJson(report: Report) {
-  return `${JSON.stringify(report, null, 2)}\n`;
+export function renderJson(report: Report, includeRevisions = true) {
+  // A profile update changes its own HEAD. Publishing that SHA would force another commit.
+  const data = includeRevisions
+    ? report
+    : {
+        ...report,
+        repositories: report.repositories.map(({ name, code }) => ({ name, code })),
+      };
+  return `${JSON.stringify(data, null, 2)}\n`;
 }
 
 export async function scan(

@@ -17,6 +17,23 @@ export interface Language extends Counts {
   name: string;
 }
 
+export interface HistoryPoint {
+  date: string;
+  code: number;
+}
+
+export interface Change {
+  date: string;
+  lines: number;
+  percent: number | null;
+}
+
+export interface Growth {
+  points: HistoryPoint[];
+  weekly: Change | null;
+  monthly: Change | null;
+}
+
 export interface Statistics extends Counts {
   includesPrivate?: true;
   analyzed: number;

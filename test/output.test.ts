@@ -160,3 +160,77 @@ it('leaves no temporary files on an invalid destination', async () => {
   expect(await readdir(root)).toEqual([readme]);
   expect(await readFile(join(root, readme), 'utf8')).toBe(start + end);
 });
+
+const history = { path: 'profile/history.json', content: '{"points":[]}\n' };
+
+it('tracks history-only changes and leaves identical files untouched', async () => {
+  const file = join(root, history.path);
+  const next = { ...history, content: '{"points":[{"date":"2026-01-01","code":7}]}\n' };
+  const identity = async (path: string) => {
+    const { ino, mtimeMs } = await stat(join(root, path));
+    return { ino, mtimeMs };
+  };
+  await writeFile(join(root, readme), start + end);
+  expect(await writeOutputs(root, { ...image, history })).toBe(true);
+  expect(await readFile(file, 'utf8')).toBe(history.content);
+  if (process.platform !== 'win32') expect((await stat(file)).mode & 0o777).toBe(0o600);
+  const before = await Promise.all([readme, image.output, history.path].map(identity));
+  expect(await writeOutputs(root, { ...image, history })).toBe(false);
+  expect(await Promise.all([readme, image.output, history.path].map(identity))).toEqual(before);
+  expect(await writeOutputs(root, { ...image, history: next })).toBe(true);
+  expect(await readFile(file, 'utf8')).toBe(next.content);
+  expect(await Promise.all([readme, image.output].map(identity))).toEqual(before.slice(0, 2));
+  expect(await writeOutputs(root, { content: '', history })).toBe(true);
+  expect(await readFile(file, 'utf8')).toBe(history.content);
+});
+
+it('preserves existing files when the README or the history destination is invalid', async () => {
+  await writeFile(join(root, readme), 'no markers');
+  await writeOutputs(root, { ...image, readme: undefined, history });
+  const update = { ...image, content: 'next', history: { ...history, content: '{}\n' } };
+  await expect(writeOutputs(root, update)).rejects.toThrow(/ordered pair/);
+  expect(await readFile(join(root, history.path), 'utf8')).toBe(history.content);
+  await writeFile(join(root, readme), start + end);
+  const tooLong = { ...history, path: `${'x'.repeat(300)}.json` };
+  await expect(writeOutputs(root, { ...update, history: tooLong })).rejects.toThrow();
+  expect(await readFile(join(root, readme), 'utf8')).toBe(start + end);
+  expect(await readFile(join(root, image.output), 'utf8')).toBe(image.content);
+  expect(await readdir(root)).toHaveLength(2);
+  expect(await readdir(join(root, 'profile'))).toHaveLength(2);
+});
+
+it('rejects non-JSON history, aliases and overlapping paths before creating files', async () => {
+  for (const path of ['README.md', 'debug.log', '../out.json', '.git/secret.json']) {
+    await expect(
+      writeOutputs(root, { content: '', history: { ...history, path } }),
+    ).rejects.toThrow();
+  }
+  for (const output of [
+    './PROFILE\\history.JSON',
+    'profile',
+    'profile/history.json/report.svg',
+    'profile/hi\u200bstory.json',
+  ]) {
+    await expect(writeOutputs(root, { content: '', history, output })).rejects.toThrow(/distinct/);
+  }
+  await expect(
+    writeOutputs(root, { content: '', history, readme: 'Profile/History.json' }),
+  ).rejects.toThrow(/distinct/);
+  expect(await readdir(root)).toEqual([]);
+});
+
+it('blocks linked history paths without replacing a profile or external file', async () => {
+  const outside = join(workspace, 'history.json');
+  const output = join(root, 'stats.svg');
+  await writeFile(outside, 'safe');
+  await writeFile(output, 'previous');
+  await symlink(workspace, join(root, 'profile'), 'junction');
+  await link(outside, join(root, 'linked.json'));
+  for (const path of [history.path, 'linked.json']) {
+    await expect(
+      writeOutputs(root, { content: 'next', output: 'stats.svg', history: { ...history, path } }),
+    ).rejects.toThrow(/Symlinks|hardlinks/);
+  }
+  expect(await readFile(output, 'utf8')).toBe('previous');
+  expect(await readFile(outside, 'utf8')).toBe('safe');
+});

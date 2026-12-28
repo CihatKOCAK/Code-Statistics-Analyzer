@@ -51,20 +51,47 @@ export async function destination(root, name) {
     }
     return { path, stat };
 }
+function ensureDistinct(targets) {
+    const seen = new Map();
+    for (const target of targets) {
+        if (!target)
+            continue;
+        const path = target.path
+            .normalize('NFKC')
+            .replace(/\p{Cf}/gu, '')
+            .toLowerCase();
+        for (const [other, stat] of seen) {
+            if (path === other ||
+                path.startsWith(other + sep) ||
+                other.startsWith(path + sep) ||
+                (stat && target.stat?.dev === stat.dev && target.stat.ino === stat.ino)) {
+                throw new Error('Output, README and history paths must be distinct and non-overlapping');
+            }
+        }
+        seen.set(path, target.stat);
+    }
+}
 export async function writeOutputs(root, options) {
     const output = options.output === undefined ? undefined : await destination(root, options.output);
     const readme = options.readme === undefined ? undefined : await destination(root, options.readme);
+    const history = options.history && (await destination(root, options.history.path));
+    if (history && !/\.json$/i.test(history.path))
+        throw new Error('History requires a .json file');
+    ensureDistinct([output, readme, history]);
     const changes = new Map();
+    async function addIfChanged(target, content) {
+        if (target.stat?.size !== Buffer.byteLength(content) ||
+            !(await readFile(target.path)).equals(Buffer.from(content))) {
+            changes.set(target, content);
+        }
+    }
+    if (output)
+        await addIfChanged(output, options.content);
     if (readme) {
         if (!readme.stat)
             throw new Error('README does not exist');
         if (readme.stat.size > 16 * 1024 * 1024)
             throw new Error('README exceeds 16 MiB');
-        if (output &&
-            (output.path.normalize().toLowerCase() === readme.path.normalize().toLowerCase() ||
-                (output.stat?.dev === readme.stat.dev && output.stat.ino === readme.stat.ino))) {
-            throw new Error('Output and README paths must be distinct');
-        }
         let body = options.content;
         if (options.image) {
             if (!output)
@@ -79,19 +106,17 @@ export async function writeOutputs(root, options) {
         if (next !== original)
             changes.set(readme, next);
     }
-    if (output &&
-        (output.stat?.size !== Buffer.byteLength(options.content) ||
-            !(await readFile(output.path)).equals(Buffer.from(options.content)))) {
-        changes.set(output, options.content);
-    }
-    // Stage all changes before replacing either file. Publish the image before referencing it.
+    if (history && options.history)
+        await addIfChanged(history, options.history.content);
+    // Stage everything first. Replace the image before referencing it and advance history last.
     const staged = new Map();
     try {
         for (const [target, content] of changes) {
             const dir = dirname(target.path);
             await mkdir(dir, { recursive: true });
             const temp = join(dir, `.csa-${randomUUID()}.tmp`);
-            const file = await open(temp, 'wx', (target.stat?.mode ?? 0o666) & 0o777);
+            const mode = target.stat?.mode ?? (target === history ? 0o600 : 0o666);
+            const file = await open(temp, 'wx', mode & 0o777);
             staged.set(temp, target.path);
             try {
                 await file.writeFile(content);
@@ -100,7 +125,7 @@ export async function writeOutputs(root, options) {
                 await file.close();
             }
         }
-        for (const [temp, path] of [...staged].reverse()) {
+        for (const [temp, path] of staged) {
             await rename(temp, path);
             staged.delete(temp);
         }

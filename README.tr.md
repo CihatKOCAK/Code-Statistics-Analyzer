@@ -1,0 +1,141 @@
+# GitHub profiliniz için Code Statistics Analyzer
+
+[English](README.md) · **Türkçe**
+
+GitHub profilinizde kaynak kod satırı sayısını, dil dağılımını ve zaman
+içindeki değişimi bir SVG kartıyla gösterin. GitHub Actions kartı otomatik
+güncelleyebilir. Kartı kendi bilgisayarınızda da oluşturabilirsiniz.
+
+![32 repoda 128.640 satır kodu, dil dağılımını ve 12 haftalık değişimi gösteren örnek kart](examples/dashboard-ocean.svg)
+
+## Kartı profilinize ekleyin
+
+GitHub'da `KULLANICI_ADI/KULLANICI_ADI` biçimindeki herkese açık profil
+reponuz için aşağıdaki iş akışlarından **birini** seçin.
+
+| İş akışı | Kapsam | Güncelleme zamanı |
+| --- | --- | --- |
+| [Haftalık kart ve büyüme grafiği](examples/profile-workflow.yml) | Herkese açık repolar, README ve herkese açık ölçüm geçmişi | Pazartesi 06.23 TSİ |
+| [Günlük kart](examples/accessible-profile-workflow.yml) | Herkese açık repolar ve isteğe bağlı özel repolar. Yalnızca SVG güncellenir. | Her gün 06.23 TSİ |
+
+1. Profilinizin `README.md` dosyasında kartın görüneceği yere seçiminize
+   uygun satırları ekleyin. Kod bloğu işaretlerini kopyalamayın.
+
+   **Haftalık kart** için aşağıdaki iki işareti yalnızca bir kez kullanın.
+
+   ```md
+   <!-- CODE-STATS:START -->
+   <!-- CODE-STATS:END -->
+   ```
+
+   **Günlük kart** için doğrudan görsel bağlantısını kullanın.
+
+   ```md
+   ![Kod istatistikleri](./profile/code-stats.svg)
+   ```
+
+2. Seçtiğiniz iş akışını profil reponuzun varsayılan dalında
+   `.github/workflows/code-statistics.yml` olarak kaydedin. Örnekteki
+   sabitlenmiş Action sürümünü koruyun.
+3. **Actions → Update Code Statistics → Run workflow** ile ilk taramayı başlatın.
+   Herkese açık repolar için kişisel erişim anahtarı gerekmez.
+
+İlk ölçüm başlangıç değerini belirler. Haftalık kartta grafik farklı bir
+günde yapılan ikinci ölçümle başlar. Yeterli geçmiş oluştuğunda haftalık
+ve aylık farklar görünür.
+
+## Özel repoları dahil edin
+
+Günlük kart için kişisel hesabınızda süreli bir **fine-grained personal
+access token** oluşturun. **Only select repositories** ile repoları seçin.
+**Contents** ve **Metadata** için yalnızca okuma izni verin. Profil
+reponuzda **Settings → Secrets and variables → Actions → New repository
+secret** yolunu izleyerek anahtarı `CSA_PRIVATE_TOKEN` adıyla kaydedin.
+
+Günlük örnek `private-scope: accessible` kullanır. Anahtar yoksa yalnızca
+herkese açık repolar sayılır. Anahtar varsa erişim verdiğiniz uygun özel
+repolar kaynak satırı sayısına göre sıralanır. **İlk 100 repo** toplama
+eklenir. Fork'lar, arşivlenmiş veya devre dışı özel repolar ve
+organizasyon repoları bu seçime girmez. Geçersiz anahtarda son kart korunur.
+
+Kartta özel repo adları ve kaynak kodu yer almaz. Toplamlar ve dil oranları
+özel projelerdeki değişimleri açığa çıkarabilir. Anahtarı ve özel repo
+adlarını Git'e, komut satırına veya günlüklere yazmayın.
+
+Komut satırında `--include-private` ile varsayılan kapsam `selected` olur.
+Bu kapsam, anahtara ek olarak `CSA_PRIVATE_REPOSITORIES` içinde virgülle
+ayrılmış 1–100 repo adı gerektirir. `--private-scope accessible` seçerseniz
+ad listesini boş bırakın. Özel toplamları dosyaya yazmayı veya yönlendirmeyi
+onaylıyorsanız `--allow-private-stats` ekleyin. [Ayrıntılı ayarlar](docs/action.md#selected-private-repositories)
+
+## Kartı yerelde tasarlayın
+
+Node.js 24, npm, Git ve `tar` kurulu bir bilgisayarda bu projenin kök
+dizininden çalıştırın.
+
+```sh
+npm ci --ignore-scripts
+npm run generator
+```
+
+`build/profile-card-generator.html` dosyasını tarayıcıda çevrimdışı açın.
+Örnek verilerle altı tema ve üç şablonu deneyin. **Download SVG** ile
+sabit bir kart indirin veya **GitHub Actions** ile haftalık iş akışını alın.
+
+GitHub Pages sürümünü yerelde denemek için `npm run pages:preview` komutunu
+çalıştırıp [önizlemeyi](http://127.0.0.1:4173/Code-Statistics-Analyzer/) açın.
+`npm run pages` statik dosyaları `build/pages/` altında hazırlar. Bu komutlar
+siteyi yayımlamaz.
+
+Yerel web önizlemesindeki **Copy design link** ile tema, şablon, genişlik,
+metrikler ve proje bağlantısı tercihini kopyalayabilirsiniz. Bağlantı örnek
+verilerle açılır. Başlık, kullanıcı adı ve rapor içeriği paylaşılmaz.
+Yerel önizleme bağlantısı yalnızca kendi bilgisayarınızda çalışır.
+Kartın altına projeye yönlendiren bir bağlantı eklemek isterseniz
+**Include project credit** seçeneğini işaretleyin.
+
+**Use my stats** kurulum seçeneklerini gösterir. Kendi verilerinizi görmek
+için aşağıdaki komutta kullanıcı adınızı yazıp oluşan `report.json` dosyasını
+**Import JSON** ile açın. Sonraki ölçümler için `history.json` dosyasını saklayın.
+
+```sh
+node dist/cli.js github --username KULLANICI_ADI --format json --history history.json --output report.json
+```
+
+Önizleme, en fazla 2 MiB boyutunda, eksiksiz yerel veya herkese açık
+raporları kabul eder. Özel repo içeren raporlar reddedilir. Veriler
+tarayıcıda kalır.
+
+## Sayımı ve kişisel katkınızı inceleyin
+
+Profil toplamı, repolarınızın varsayılan dalındaki **tüm katkı sahiplerinin**
+kodunu kapsar. Testler dahildir. Yorumlar ve boş satırlar ayrı sayılır.
+Bağımlılıklar, derleme çıktıları ve üretilen dosyalar için
+[filtreler uygulanır](docs/measurement.md). Yerel bir reponun son commit'ini
+ölçmek için yolunu belirtin.
+
+```sh
+node dist/cli.js scan ../projem --format text
+```
+
+İlk sayımda araç, `scc` arşivini indirip doğrular. Çevrimdışı tarama için
+`CSA_SCC_ARCHIVE` değişkenine işletim sisteminize ve işlemcinize uygun
+[sürüm arşivinin](https://github.com/boyter/scc/releases/tag/v4.1.0) yolunu verin.
+
+Topluluk projelerinde kişisel katkınızı ölçmek için yalnızca seçtiğiniz
+**tam geçmişe sahip yerel klonların** yollarını verin. Bash örneğindeki
+adresi Git commit'lerinizde kullandığınız e-posta adresiyle değiştirin.
+Birden çok adresi virgülle ayırabilirsiniz.
+
+```sh
+CSA_AUTHOR_EMAILS=dev@example.com node dist/cli.js contributions ../topluluk --format json
+```
+
+`git blame`, mevcut `HEAD` sürümündeki her satırı son değiştiren yazarı
+belirler. Silinen satırlar sayılmaz. `scc` kod satırlarını dosya bazında
+saydığı için ortak dosyalarda size ait satırların kaçının kod, kaçının
+yorum olduğu her zaman belirlenemez. JSON'daki `code.minimum` ve `code.maximum`
+olası kod satırı sayısının alt ve üst sınırlarını gösterir. Bu ölçüm
+profil toplamına eklenmez.
+
+[Katkı rehberi](CONTRIBUTING.md) · [Erişilebilirlik](ACCESSIBILITY.md) · [Güvenlik bildirimi](SECURITY.md)

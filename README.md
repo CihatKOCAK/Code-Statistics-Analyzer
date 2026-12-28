@@ -1,5 +1,7 @@
 # Code Statistics Analyzer for GitHub Profiles
 
+[Türkçe kurulum rehberi](README.tr.md)
+
 [![Linux, Windows and macOS tests](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/workflows/ci.yml/badge.svg)](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/workflows/ci.yml)
 
 Show **lines of code**, top programming languages and code growth in your
@@ -393,7 +395,8 @@ For vulnerabilities or private data exposure, follow the
 To contribute a change, read the [contributing guide](CONTRIBUTING.md)
 and the [code of conduct](CODE_OF_CONDUCT.md). See the [changelog](CHANGELOG.md)
 for migration notes and the [release guide](docs/release.md) for the
-Marketplace checklist.
+Marketplace checklist. The [demo and launch drafts](docs/launch.md) include
+an example walkthrough in English and posts in English and Turkish.
 
 ## Legacy and licensing
 

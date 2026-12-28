@@ -47,6 +47,10 @@
   "files": [
     "dist",
     "action.yml",
+    "README.tr.md",
+    "CHANGELOG.md",
+    "docs/launch.md",
+    "docs/release.md",
     "docs/measurement.md",
     "examples",
     "docs/action.md"

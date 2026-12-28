@@ -15,7 +15,7 @@ import {
   parseTemplate,
   type Template,
 } from './styles.ts';
-import type { Change, Growth, Statistics } from './types.js';
+import type { Change, CommunityTotals, Growth, Statistics } from './types.js';
 
 export interface RenderOptions extends PaletteOptions {
   template?: Template;
@@ -35,6 +35,45 @@ function validate(stats: Statistics) {
   }
   if (stats.growth && stats.growth.points.at(-1)?.code !== stats.code)
     throw new Error('History does not match the current total.');
+  if (stats.community) validateCommunity(stats.community);
+}
+
+export function validateCommunity(totals: CommunityTotals) {
+  const {
+    repositories,
+    files,
+    attributedLines,
+    nonblankLines,
+    code: { minimum, maximum },
+  } = totals;
+  if (
+    [repositories, files, attributedLines, nonblankLines, minimum, maximum].some(
+      (n) => !Number.isSafeInteger(n) || n < 0,
+    ) ||
+    !repositories ||
+    repositories > 10 ||
+    files > repositories * 50_000 ||
+    attributedLines > repositories * 256 * 1024 * 1024 ||
+    files > attributedLines ||
+    (!files && attributedLines > 0) ||
+    nonblankLines > attributedLines ||
+    minimum > maximum ||
+    maximum > attributedLines
+  )
+    throw new Error('Invalid community totals.');
+}
+
+function communitySummary({ repositories, code }: CommunityTotals) {
+  const range =
+    code.minimum === code.maximum
+      ? number(code.minimum)
+      : `${number(code.minimum)}–${number(code.maximum)}`;
+  const projects = `${repositories} ${repositories === 1 ? 'repo' : 'repos'}`;
+  return {
+    range,
+    projects,
+    text: `Community contributions across ${projects}: ${range} attributed code lines.`,
+  };
 }
 
 const lineCount = (count: number) => `${number(count)} ${count === 1 ? 'line' : 'lines'}`;
@@ -62,7 +101,13 @@ export function renderText(stats: Statistics, local = false): string {
   const scope = stats.includesPrivate ? 'selected' : 'public';
   const subject = local ? 'Local scan found' : `My ${scope} repositories contain`;
   const sentence = `${subject} ${lineCount(stats.code)} of source code across ${number(stats.analyzed)} ${repos}.`;
-  return stats.growth ? `${sentence} ${summary(stats.growth)}` : sentence;
+  return [
+    sentence,
+    stats.growth && summary(stats.growth),
+    stats.community && communitySummary(stats.community).text,
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 
 export function renderBadge(stats: Statistics, options: RenderOptions = {}): string {
@@ -319,6 +364,19 @@ export function renderCard(stats: Statistics, options: RenderOptions = {}): stri
     } else place(chart);
   }
 
+  const community = stats.community && communitySummary(stats.community);
+  if (community) {
+    const { range, projects } = community;
+    const size = Math.min(23, Math.floor((inner - 24) / (0.7 * range.length)));
+    place({
+      height: 94,
+      svg: `<rect width="${inner}" height="94" rx="10" fill="${accent}" fill-opacity=".075"/>
+    <text x="12" y="23" font-size="14" font-weight="600">Community contributions</text>
+    <text x="${inner - 12}" y="23" font-size="13" fill="${muted}" text-anchor="end">${projects}</text>
+    <text x="12" y="55" font-size="${size}" font-weight="700" fill="${accent}">${range}</text>
+    <text x="12" y="78" font-size="13" fill="${muted}">Attributed code lines</text>`,
+    });
+  }
   if (options.attribution) {
     parts.push(
       `<path d="M0 ${y - 6}h${inner}" stroke="${border}"/>`,
@@ -336,6 +394,7 @@ export function renderCard(stats: Statistics, options: RenderOptions = {}): stri
         : ['No source lines detected']
       : []),
     ...(growth ? [xml(summary(growth))] : []),
+    ...(community ? [community.text] : []),
   ].join(', ');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"${template === 'classic' ? '' : ` data-template="${template}"`} viewBox="0 0 ${width} ${height}" role="img">
   <title>${xml(title.slice(0, 200))}</title>

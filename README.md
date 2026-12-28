@@ -234,6 +234,12 @@ because the line counter separates comments and code only at file level.
 The report stays separate from profile totals. No organization discovery,
 GitHub token or profile write is involved. See [how attribution works](docs/measurement.md#community-contributions).
 
+The [optional Action inputs](docs/action.md#community-contributions) automate
+this check for up to ten explicitly selected public projects. Cards show
+community code separately from personal repository totals and growth.
+The generator's current workflow pin predates these inputs. Use a reviewed
+revision that declares them in `action.yml`.
+
 ## Themes and templates
 
 Choose from **six themes and three card templates**. The light palettes are `light`,

@@ -41,6 +41,12 @@ inputs:
   exclude:
     description: Comma-separated repository names to omit
     required: false
+  community-repositories:
+    description: Optional list of 1–10 other owners' public owner/repo projects, comma-separated. Reported separately from personal totals.
+    required: false
+  community-author-emails:
+    description: Secret containing comma-separated Git author emails to match in the selected community projects
+    required: false
   format:
     description: svg, badge, text or json
     default: svg
@@ -78,6 +84,14 @@ inputs:
     description: Workspace-relative path for README updates
     default: README.md
 outputs:
+  community-repositories:
+    description: Public community repositories reviewed when attribution is enabled
+  community-attributed-lines:
+    description: Surviving lines last touched by selected authors, including comments and blanks
+  community-code-min:
+    description: Lower bound on attributed community code lines
+  community-code-max:
+    description: Upper bound on attributed community code lines
   cache-hits:
     description: Public snapshots reused when caching is enabled
   complete:

@@ -1,7 +1,7 @@
 # Code Statistics Analyzer roadmap
 
 The [GitHub Profile Card Generator](https://cihatkocak.github.io/Code-Statistics-Analyzer/)
-is live. The reviewed changes are on `main`, and the
+is live. The
 [English](README.md) and [Turkish](README.tr.md) guides link to the generator.
 
 **Next milestone** — Watch a first-time user set up a public card in a
@@ -14,9 +14,9 @@ a personal token. Record runner wait time separately.
 | --- | --- |
 | First installation | [Time setup](#3-simplify-setup) and [test the pinned Action](#5-verify-the-merge) in a disposable profile. |
 | Security | [Verify repository protections and inspect release outputs for private data](#1-review-code-and-security). |
-| Generator | [Automate approved Pages deployments](#6-launch-github-pages), [verify live social previews and record the demo](#7-make-the-project-easy-to-discover). |
-| Community contributions | [Bring the local attribution report to Actions and cards](#9-automate-community-contributions) and measure performance on large histories. |
-| Distribution | [Review licensing, packaging and versioning](#8-prepare-the-stable-release-and-marketplace-listing). GitHub Release and Marketplace publication require separate approval. npm is optional. |
+| Generator | [Activate the reviewed Pages workflow](#6-launch-github-pages), [verify live social previews and record the demo](#7-make-the-project-easy-to-discover). |
+| Community contributions | [Verify an approved Action pin](#9-automate-community-contributions) on a disposable profile. |
+| Distribution | [Resolve release source, licensing and listing eligibility](#8-prepare-the-stable-release-and-marketplace-listing). GitHub Release and Marketplace publication require separate approval. npm is optional. |
 | Outreach | [Verify the bilingual drafts](#10-reach-developers) before sharing them with developer communities. |
 
 Checked items name the evidence available for that revision. Recheck affected
@@ -91,10 +91,20 @@ Follow the [local checks](CONTRIBUTING.md#run-the-checks). Use
   passed in [merge CI](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/runs/52356079516).
 - [x] Run `npm audit` on the lockfile at `fae7639`. It reported zero known
   vulnerabilities at the time of the check.
+- [x] Review local changes for sharing, attribution and packaging. On
+  2026-12-28, `npm audit` reported zero known vulnerabilities. The synthetic
+  profile checks verified that author and token markers stayed out of logs,
+  output files and Action outputs.
+- [x] Prepare weekly [Dependabot checks](.github/dependabot.yml) for npm
+  and GitHub Actions. Review the pinned example workflows and scc separately.
 - [ ] Inspect the final release candidate's logs, reports, generated YAML,
   SVG and site files for unintended data before distribution.
-- [ ] Verify dependency and secret scanning settings, review Dependabot
-  coverage and decide whether to enable CodeQL. Record any remaining gaps.
+- [ ] Review protections for `main` and `gh-pages`. The branch API reported
+  both unprotected and the repository ruleset list was empty on 2026-12-28.
+  Confirm dependency alerts, secret scanning and push protection in Settings.
+  The available API response omitted those settings. Review
+  [CodeQL default setup](https://docs.github.com/en/code-security/code-scanning/enabling-code-scanning/configuring-default-setup-for-code-scanning)
+  before enabling it.
 
 ### 2. Automate browser tests and measure coverage
 
@@ -136,6 +146,9 @@ download errors and private discovery timeouts.
 - [x] [Profile fallback](test/public-preview.test.ts) · `778ae9c`. Keep
   validated profile data if the optional card times out. Respect explicit
   cancellation and fail when the required profile request times out.
+- [x] Rehearse setup [locally](docs/setup-test.md) and distinguish static
+  Markdown from scheduled updates in English and Turkish. A valid username
+  opens the setup shortcut without a preview request.
 - [ ] Time a first-time user from opening the generator to saving the workflow
   and README in a test profile. Target under three minutes and measure
   runner wait time separately.
@@ -149,6 +162,14 @@ passed for `778ae9c`, including package verification and both generator builds.
 - [x] Windows passed 257 tests. One [test for symlinks at the output path](test/output.test.ts)
   is explicitly skipped on Windows.
 - [x] macOS Intel passed 258 tests.
+- [x] [CI #25](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/runs/52362224689)
+  checked social previews at `a6f7869`. Linux and macOS Intel passed 258
+  tests each. Windows passed 257 with the existing symlink test skipped.
+  All 18 Linux browser checks passed.
+- [x] Verify the subsequent local changes in an isolated Linux checkout
+  with Node 24.24.0. All 267 Vitest and 20 browser tests passed. Runtime
+  files, examples, social artwork and the isolated Action build matched.
+- [ ] Check the subsequent changes in three-platform CI after an approved push.
 
 ### 5. Verify the merge
 
@@ -158,6 +179,9 @@ passed for `778ae9c`, including package verification and both generator builds.
   examples matched Git.
 - [x] Remove six merged topic branches after checking for unique commits,
   open pull requests and active worktrees. Keep `main` and `gh-pages`.
+- [x] [Test the pinned Action](scripts/check-setup.ts) at `d867b52` against
+  a disposable local profile. The generated README, SVG and history stayed
+  unchanged on repeat and after an incomplete scan.
 - [ ] Install the [public workflow](examples/profile-workflow.yml) in a
   disposable GitHub profile and verify the rendered README. Both examples
   currently pin `d867b52`. Test that exact Action revision. Confirm that a
@@ -177,9 +201,12 @@ passed for `778ae9c`, including package verification and both generator builds.
 - [x] Open a [shared design](https://cihatkocak.github.io/Code-Statistics-Analyzer/#theme=forest&template=compact&width=640&metrics=code%2Crepositories%2Clanguages&credit=0)
   in a fresh browser session. Verify public profile lookup, SVG and YAML
   downloads, and the README image path in a local preview.
-- [ ] Automate building and deploying an approved revision. Today GitHub
-  deploys from `gh-pages` after a manual build and push. Changes to `main`
-  alone do not update the live site.
+- [x] Prepare the [manual Pages workflow](.github/workflows/pages.yml)
+  locally. Verify the current `main` SHA and successful push CI before
+  building and again before deployment. Local workflow lint and 15 guard
+  scenarios passed.
+- [ ] After approval, [restrict the environment, switch the source and
+  verify a deployment](docs/pages.md). The live site still uses `gh-pages`.
 
 ### 7. Make the project easy to discover
 
@@ -199,10 +226,14 @@ passed for `778ae9c`, including package verification and both generator builds.
 
 ### 8. Prepare the stable release and Marketplace listing
 
-- [ ] Resolve redistribution rights for `legacy/` and review third-party
-  notices, scc checksums, Marketplace eligibility and name availability.
-- [ ] Select a stable version, verify the candidate from a clean checkout
-  and test the exact Action commit referenced by the examples.
+- [x] Prepare a [local Action candidate](docs/release.md#local-action-candidate)
+  without `legacy/`, CLI or generator files. Verify all six scc archive
+  digests against upstream metadata. Test the 25-file candidate and
+  reviewed example pin separately from a clean local checkout.
+- [ ] Decide on the release repository, resolve outstanding redistribution
+  rights and confirm Marketplace terms, category and name availability.
+- [ ] Confirm the proposed `v2.0.0` version, pass three-platform CI for
+  the exact candidate and verify its full SHA in a test profile.
 - [ ] With approval, publish the GitHub release and verify its tag and notes.
 - [ ] With approval, publish the Action on Marketplace and test the documented install.
 - [ ] Optional npm distribution. Decide whether to distribute the CLI separately
@@ -212,11 +243,16 @@ Use the [release checklist](docs/release.md) and [changelog](CHANGELOG.md).
 
 ### 9. Automate community contributions
 
-- [ ] Support an explicit list of shared repositories in Actions. Check that
-  unlisted projects are never scanned and incomplete history fails safely.
-- [ ] Display community contributions separately on the card. Compare totals
-  and bounds with the local CLI on the same mixed-author fixture.
-- [ ] Measure attribution on large histories and verify any speedup preserves results.
+- [x] Add [opt-in attribution](docs/action.md#community-contributions) for
+  1–10 named public projects. Verify that [unlisted projects stay out of
+  scope and incomplete history fails safely](test/community.test.ts).
+- [x] Display code bounds separately on cards and keep personal history
+  independent. Mixed-author fixtures matched the local CLI's 1–2 code lines.
+- [x] [Benchmark](scripts/benchmark-community.ts) 1,024 commits in 32 files.
+  Two local Linux runs took 859.1 and 871.4 ms and both attributed exactly
+  8,192 of 16,384 code lines. The JSON reports matched byte for byte.
+- [ ] Verify a reviewed SHA with community support in an approved test
+  profile before updating the example pins. No shared projects are selected by default.
 
 ### 10. Reach developers
 

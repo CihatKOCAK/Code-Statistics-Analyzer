@@ -19,6 +19,10 @@
   place when a repository scan fails.
 - Inspect your surviving contributions to shared projects in a separate
   local report, including lower and upper bounds for attributed code lines.
+- Automate community attribution for selected public repositories in the
+  Action and show code bounds separately from personal repository totals.
+- Prepare social previews and static Open Graph metadata. Start scheduled
+  setup by entering a username without requesting a public profile preview.
 
 ### Migration
 

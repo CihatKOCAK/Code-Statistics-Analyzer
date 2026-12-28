@@ -17,6 +17,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # The offline setup test reads the reviewed Action pin from Git history.
+          fetch-depth: ${{ runner.os == 'Linux' && '0' || '1' }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -46,6 +48,11 @@ jobs:
         run: npm run test:coverage
       - name: Build and smoke-test the CLI and Action package
         run: npm run package
+      - name: Test the pinned profile setup and isolated Action candidate
+        if: runner.os == 'Linux'
+        run: |
+          npm run check:setup
+          npm run package:action
       - name: Check offline and GitHub Pages builds without deploying
         run: npm run check:pages
       - name: Test desktop and mobile layouts in local Chromium
@@ -56,6 +63,9 @@ jobs:
       - name: Compare cold and warm scans of synthetic projects
         if: runner.os == 'Linux'
         run: npm run benchmark:cache
+      - name: Check attribution against a synthetic 1024-commit history
+        if: runner.os == 'Linux'
+        run: npm run benchmark:community
       - name: Check committed runtime and previews
         shell: bash
         run: |

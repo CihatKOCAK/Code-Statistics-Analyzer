@@ -66,6 +66,33 @@ it('never constructs an authenticated subprocess while Node can log its environm
   expect(execFile).not.toHaveBeenCalled();
 });
 
+it('clones community history without a checkout, shallow refs or credentials', async () => {
+  vi.stubEnv('INPUT_PRIVATE-TOKEN', token);
+  vi.stubEnv('INPUT_COMMUNITY-EMAILS', 'identity@example.invalid');
+  await expect(runRemote('community', '.', signal, url, token)).rejects.toThrow('public');
+  await runRemote('community', '.', signal, url);
+  expect(execFile).toHaveBeenCalledTimes(1);
+  const call = execFile.mock.calls[0];
+  expect(call?.[1]).toEqual([
+    '-c',
+    'http.followRedirects=false',
+    '-c',
+    'credential.helper=',
+    'clone',
+    '--no-checkout',
+    '--template=',
+    '--reject-shallow',
+    '--single-branch',
+    '--no-tags',
+    '--no-recurse-submodules',
+    '--',
+    url,
+    'history',
+  ]);
+  expect(call?.[2].env).toMatchObject({ HOME: '.', GIT_ALLOW_PROTOCOL: 'https' });
+  expect(JSON.stringify(call?.[2].env)).not.toMatch(/GIT_CONFIG_COUNT|github_pat|identity@/);
+});
+
 it('keeps credentials and Git tracing out of public, local and analyzer processes', async () => {
   vi.stubEnv('CSA_PRIVATE_TOKEN', token);
   vi.stubEnv('INPUT_PRIVATE-TOKEN', token);

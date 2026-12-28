@@ -29,6 +29,20 @@ You need no GitHub token. Integration tests download a verified scc archive.
 For offline tests after installation, set `CSA_SCC_ARCHIVE` to the matching
 release archive for your platform.
 
+### Profile setup and Action packaging
+
+With `CSA_SCC_ARCHIVE` set, `npm run check:setup` exercises the pinned
+public Action from local Git history. Use a full checkout. To test a saved
+public workflow and README pair, run
+`npm run check:setup -- path/to/code-statistics.yml path/to/README.md`.
+The test reads the inputs, runs the reviewed analyzer on a temporary Git
+fixture and simulates GitHub responses. It never runs the publish job.
+See the [first-time walkthrough](docs/setup-test.md) for the human test.
+
+`npm run package:action` builds the local [Marketplace candidate](docs/release.md)
+and exercises its entry point with community attribution enabled. Neither
+command changes your GitHub profile.
+
 ### Browser tests, coverage and cache benchmark
 
 Linux CI runs the Vitest suite with coverage, tests the built Pages site
@@ -40,6 +54,7 @@ npm run test:coverage
 npm run browser:install
 npm run test:browser
 npm run benchmark:cache
+npm run benchmark:community
 ```
 
 - **Coverage** includes runtime code under `src/` and `generator/`. Open
@@ -59,6 +74,8 @@ npm run benchmark:cache
   all eight cache hits on the second run. It reports elapsed time and
   peak memory for each CLI process. Git, tar and scc memory is excluded.
   Timings vary across machines and do not decide whether the test passes.
+- **Community benchmark** checks two CLI runs on 1,024 synthetic commits by
+  two authors. Both reports must attribute exactly half the source lines.
 
 ## Update the social previews
 

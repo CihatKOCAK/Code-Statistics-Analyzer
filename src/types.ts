@@ -34,7 +34,16 @@ export interface Growth {
   monthly: Change | null;
 }
 
+export interface CommunityTotals {
+  repositories: number;
+  files: number;
+  attributedLines: number;
+  nonblankLines: number;
+  code: { minimum: number; maximum: number };
+}
+
 export interface Statistics extends Counts {
+  community?: CommunityTotals;
   growth?: Growth;
   includesPrivate?: true;
   analyzed: number;

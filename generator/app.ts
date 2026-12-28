@@ -297,7 +297,7 @@ function updateLookup() {
   element('scan-public').hidden = !localScan;
   element('dialog-preview').hidden = !online;
   element('cancel-lookup').hidden = !busy;
-  element('start-setup').hidden = busy || !!lookupError || !('login' in view);
+  element('start-setup').hidden = busy || !!lookupError || !url;
   for (const id of ['preview-profile', 'scan-public', 'dialog-preview']) {
     element<HTMLButtonElement>(id).disabled = !url || busy;
   }
@@ -351,6 +351,11 @@ function updateLookup() {
         'Measured locally from eligible public repositories with scc.',
         'Uygun açık depolar scc ile yerelde ölçüldü.',
       );
+  else if (url)
+    message = t(
+      'You can set up a card without fetching a preview.',
+      'Önizlemeyi beklemeden kartınızı kurabilirsiniz.',
+    );
   status.textContent = message;
 }
 

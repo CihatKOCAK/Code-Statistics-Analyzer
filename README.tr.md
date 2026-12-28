@@ -188,6 +188,13 @@ yorum olduğu her zaman belirlenemez. JSON'daki `code.minimum` ve `code.maximum`
 olası kod satırı sayısının alt ve üst sınırlarını gösterir. Bu ölçüm
 profil toplamına eklenmez.
 
+[Yeni Action seçenekleri](docs/action.md#community-contributions) ile en fazla
+10 açık topluluk deposunu tek tek seçebilirsiniz. Git yazar adreslerinizi
+`CSA_AUTHOR_EMAILS` adlı Actions sırrında saklayın. Zamanlanmış iş akışı
+katkıları kartta ayrı gösterir. Kişisel depo toplamı ve büyüme grafiği aynı
+kalır. Generator’ın şu an kullandığı sürüm bu seçenekleri içermiyor.
+Kullanmadan önce `action.yml` içinde iki yeni girdinin bulunduğunu doğrulayın.
+
 ## Testleri çalıştırın
 
 `npm test` birim ve entegrasyon testlerini, `npm run test:coverage` aynı

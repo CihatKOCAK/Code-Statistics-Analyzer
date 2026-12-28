@@ -28,6 +28,39 @@ it('imports both CLI JSON formats and keeps only statistics for the card', () =>
   }
 });
 
+it('imports only bounded aggregate community metrics for all card layouts', () => {
+  const community = {
+    repositories: 2,
+    files: 1,
+    attributedLines: 3,
+    nonblankLines: 2,
+    code: { minimum: 1, maximum: 2 },
+  };
+  function load(extra: object) {
+    return parseReport(JSON.stringify({ ...report, community: { ...community, ...extra } }));
+  }
+  const data = load({ author: 'never-share@example.invalid', name: 'team/repo' });
+  expect(data.community).toStrictEqual(community);
+  for (const template of ['dashboard', 'compact', 'classic'] as const) {
+    const svg = renderCard(data, { width: 360, template });
+    expect(svg).toContain('Community contributions across 2 repos');
+    expect(svg).toContain('>1–2</text>');
+    expect(svg).not.toMatch(/never-share|team\/repo/);
+  }
+  expect(renderCard(load({ code: { minimum: 2, maximum: 2 } }))).toContain('>2</text>');
+  for (const invalid of [
+    { repositories: 0 },
+    { repositories: 11 },
+    { files: 5 },
+    { attributedLines: -1 },
+    { nonblankLines: 4 },
+    { code: { minimum: 3, maximum: 2 } },
+    { code: { minimum: 0, maximum: 4 } },
+    { code: { minimum: '<svg/>', maximum: 2 } },
+  ])
+    expect(() => load(invalid)).toThrow();
+});
+
 it('accepts a complete scan with no source lines', () => {
   const empty = {
     ...report,

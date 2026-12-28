@@ -18,6 +18,36 @@ before granting access. Review [security reports](../SECURITY.md) privately.
 
 Developer tools is the suggested category.
 
+## Local Action candidate
+
+The proposed first stable version is `v2.0.0`. The development version and
+existing workflow pins remain unchanged. The [listing copy](marketplace.md)
+is the README of the isolated candidate.
+
+With Node 24, a full Git checkout and `CSA_SCC_ARCHIVE` set to the matching
+[scc 4.1.0 archive](https://github.com/boyter/scc/releases/tag/v4.1.0), run
+`npm run check:setup`, then `npm run package:action`. The first command
+exercises the public example's pinned Action. The second builds
+`build/action/` with one root manifest, a private ES module descriptor,
+the v2 license, listing copy and the runtime modules imported by
+`dist/main.js`. It rejects leftover files and linked destinations. It
+exercises the staged entry point against a temporary profile, including
+a second run and an incomplete community scan.
+
+On 2026-12-28, all six archive digests in [the installer](../src/scc.ts)
+matched the [upstream asset metadata](https://api.github.com/repos/boyter/scc/releases/tags/v4.1.0).
+The Linux x64 archive was also verified and executed locally. The candidate
+ships no scc binaries, installer dependencies, generator, profile data or
+legacy scripts. See [the upstream license](https://github.com/boyter/scc/blob/v4.1.0/LICENSE).
+
+The [Marketplace requirements](https://docs.github.com/en/actions/how-tos/create-and-publish-actions/publish-in-github-marketplace)
+apply to the repository behind the release tag. An isolated directory
+does not change the contents of this repository. Review using a dedicated
+Action repository for this candidate before tagging anything. The current
+repository includes historical files with unresolved redistribution rights.
+Confirm the listing name in GitHub, review terms and select the source
+repository before pinning its commit in the examples.
+
 ## Candidate review
 
 1. Review [GitHub's Marketplace requirements](https://docs.github.com/en/actions/how-tos/create-and-publish-actions/publish-in-github-marketplace).

@@ -1,7 +1,8 @@
-# Running the GitHub Action
+# GitHub Actions setup for your profile README
 
-The Action **only writes local files**. It never commits or pushes. Use the
-[profile workflow](../examples/profile-workflow.yml) as a starting point.
+Use the [profile workflow](../examples/profile-workflow.yml) to update a
+GitHub profile stats card with lines of code, language shares and growth.
+The Action **only writes local files**. A separate job commits the results.
 The example pins the analyzer to a full commit SHA that includes the built
 runtime. Keep the `uses` path and SHA when copying it. To upgrade later,
 review the new runtime and update the pin.
@@ -9,7 +10,7 @@ review the new runtime and update the pin.
 ## Setup
 
 1. In your public profile repository (`YOUR_USERNAME/YOUR_USERNAME`), place
-   one [marker pair](../README.md#update-a-readme) in `README.md` where the
+   one [marker pair](../README.md#github-actions) in `README.md` where the
    result should appear. Keep the markers outside fenced code.
 2. Copy the template to `.github/workflows/code-statistics.yml` on the default
    branch. The expression `${{ github.repository_owner }}` selects your own

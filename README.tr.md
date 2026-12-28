@@ -1,6 +1,6 @@
 # GitHub profiliniz için Code Statistics Analyzer
 
-[English](README.md) · **Türkçe**
+[English](README.md) · **Türkçe** · [Yol haritası](ROADMAP.md)
 
 GitHub profilinizde kaynak kod satırı sayısını, dil dağılımını ve zaman
 içindeki değişimi bir SVG kartıyla gösterin. GitHub Actions kartı otomatik

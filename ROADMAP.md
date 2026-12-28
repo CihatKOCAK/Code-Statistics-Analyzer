@@ -37,7 +37,7 @@ and [mixed-author examples](test/contributions.test.ts).
 - [x] Preview six themes and three templates, adjust visible metrics and width,
   and use the editor on mobile and desktop.
 - [x] Import complete local or public reports. Reject oversized, incomplete
-  and private reports. Export SVG, Markdown and a weekly public workflow.
+  and private reports. Export SVG, Markdown and a scheduled workflow.
 - [x] Share a design with sample data. Omit the custom title, login and report.
   Keep the project link and signature optional.
 - [x] Build the offline generator and the static Pages directory. Verify the
@@ -99,16 +99,30 @@ The CI workflow includes them on Linux. Hosted runs remain open in step 4.
 
 ### 3. Simplify setup
 
-- [ ] Offer a real public preview by username. Label sample data clearly
-  when a scan is unavailable. Verify counts against the CLI at the same revision.
-- [ ] Offer 12-hour, daily and weekly schedules. Check the exported workflow
-  and show its next expected run in UTC.
-- [ ] Guide optional private setup with secret references only. Verify the
-  public fallback without asking for a token in the browser.
-- [ ] Provide English and Turkish controls and setup instructions.
+- [x] [Public profile preview](test/public-preview.test.ts) · `ba73e51`.
+  A read-only check from the local server retrieved a public profile and
+  its published card. Missing cards fall back to profile fields. Sample
+  data remains labeled. The [local scan](test/scan.test.ts) matched CLI
+  counts at the same synthetic Git commit with real scc.
+- [x] [Schedules](test/schedule.test.ts) · `ba73e51`. Check 12-hour, daily
+  and weekly exports and the next UTC slot in both workflow modes.
+- [x] [Private setup](test/schedule.test.ts) · `ba73e51`. Export only the
+  secret reference. Check public fallback without a secret and exclude
+  history and README writes from the private workflow.
+- [x] [English and Turkish setup](e2e/generator.e2e.ts) · `ba73e51`.
+  Eight Chromium scenarios passed at both desktop and mobile sizes,
+  including language changes, cancellation, account switching, downloads
+  and offline mode.
 - [ ] Time a first-time user from opening the generator to saving the workflow
   and README in a test profile. Target under three minutes and measure
   runner wait time separately.
+
+The clean Linux run for `ba73e51` passed 256 Vitest tests and 16 browser
+tests. Vitest measured 75.83% line coverage and 81.80% branch coverage.
+These figures exclude the browser runs. Lint, type checking, packaging,
+Pages checks and the cache benchmark also passed. Built runtime files
+and examples matched Git. The generated workflow has not been installed
+in a live test profile.
 
 ### 4. Verify the feature branch in CI
 

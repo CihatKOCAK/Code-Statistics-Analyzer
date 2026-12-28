@@ -1,13 +1,27 @@
 # Code Statistics Analyzer roadmap
 
-The first goal is a public profile card that a new user can set up in under
-three minutes without installing local tools or creating a personal token.
+The [GitHub Profile Card Generator](https://cihatkocak.github.io/Code-Statistics-Analyzer/)
+is live. The reviewed changes are on `main`, and the
+[English](README.md) and [Turkish](README.tr.md) guides link to the generator.
 
-Checked items have local evidence unless they explicitly name a hosted run
-or a live URL. For each new check, record the tested commit and a test result,
-workflow run or public link in the pull request. Recheck affected items when
-the candidate changes. Use synthetic data and keep credentials and private
-project details out of screenshots and logs.
+**Next milestone** — Watch a first-time user set up a public card in a
+test profile in under three minutes without installing tools or creating
+a personal token. Record runner wait time separately.
+
+## Remaining work at a glance
+
+| Area | Open work |
+| --- | --- |
+| First installation | [Time setup](#3-simplify-setup) and [test the pinned Action](#5-verify-the-merge) in a disposable profile. |
+| Security | [Verify repository protections and inspect release outputs for private data](#1-review-code-and-security). |
+| Generator | [Automate approved Pages deployments](#6-launch-github-pages) and [finish social previews and the demo](#7-make-the-project-easy-to-discover). |
+| Community contributions | [Bring the local attribution report to Actions and cards](#9-automate-community-contributions) and measure performance on large histories. |
+| Distribution | [Review licensing, packaging and versioning](#8-prepare-the-stable-release-and-marketplace-listing). GitHub Release and Marketplace publication require separate approval. npm is optional. |
+| Outreach | [Verify the bilingual drafts](#10-reach-developers) before sharing them with developer communities. |
+
+Checked items name the evidence available for that revision. Recheck affected
+items when the candidate changes. Use synthetic data in demonstrations and
+keep credentials and private project details out of screenshots and logs.
 
 ## What works locally
 
@@ -50,14 +64,12 @@ and [mixed-author examples](test/contributions.test.ts).
 Follow the [local checks](CONTRIBUTING.md#run-the-checks). Use
 `npm run pages:preview` for the [interactive walkthrough](README.md#github-profile-card-generator).
 
-## Next steps in order
+## Milestones and remaining work
 
 ### 1. Review code and security
 
-- [x] Review code and security changes from `2acac18` through `12d2294`.
-  The clean Linux run passed 209 tests. Additional synthetic cases exposed
-  the three issues below. The local review found no confirmed security
-  regression. Hosted settings and dependency advisories remain unverified.
+- [x] Review changes from `2acac18` through `12d2294`. The initial Linux
+  run passed 209 tests. Additional synthetic cases exposed three issues.
 - [x] [Committed mailmaps](test/contributions.test.ts) · `eec69f0`. Git and the
   CLI count the same line for the canonical address. Changing HEAD or the
   working copy does not change the mapping for an earlier snapshot.
@@ -70,32 +82,39 @@ Follow the [local checks](CONTRIBUTING.md#run-the-checks). Use
 - [x] Run regression and general checks on Linux at `004dc4d`. All 213 tests
   passed, including four new regression cases. Lint, type checking, package
   verification and both generator builds passed.
-- [ ] Check the release candidate for unintended data in logs, reports, generated
-  YAML, SVG and site files. Verify failed scans preserve the previous card.
+- [x] Complete the code and security review through `778ae9c`. Both generator
+  regressions identified in the final review now have tests. No confirmed
+  security issue remained in the reviewed changes.
+- [x] Check [private report redaction](test/remote-scan.test.ts), [workflow
+  secret handling](test/schedule.test.ts) and [preservation of the last
+  successful card](test/action.test.ts) on incomplete scans. These checks
+  passed in [merge CI](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/runs/52356079516).
+- [x] Run `npm audit` on the lockfile at `fae7639`. It reported zero known
+  vulnerabilities at the time of the check.
+- [ ] Inspect the final release candidate's logs, reports, generated YAML,
+  SVG and site files for unintended data before distribution.
 - [ ] Verify dependency and secret scanning settings, review Dependabot
   coverage and decide whether to enable CodeQL. Record any remaining gaps.
 
 ### 2. Automate browser tests and measure coverage
 
-- [x] [Browser automation](e2e/generator.e2e.ts) · `f1c8a96`. Four scenarios
-  passed in Chromium at both 1366 × 900 and 360 × 780. They cover login
-  validation, account changes, public import, private rejection, themes,
-  design links, clipboard fallback, SVG download and workflow export.
-- [x] [Coverage](vitest.config.ts) · `f1c8a96`. The clean Linux run passed
-  216 Vitest tests with 82.52% line coverage and 87.15% branch coverage.
-  Added checks for credential mismatches, private error redaction and
-  inconsistent per-file counts. Remaining gaps include dangling remote
-  HEAD handling, archive download errors and private discovery timeouts.
-  These percentages exclude execution in the browser and CLI subprocesses.
-- [x] [Cache comparison](scripts/benchmark-cache.ts) · `f1c8a96`. On Linux x64
-  with Node 24.24.0 and scc 4.1.0, eight synthetic repositories contained
-  96 files and 9,600 code lines. The cold scan took 321.6 ms with zero hits
-  and 110,672 KiB peak CLI memory. The warm scan took 64.5 ms with eight
-  hits and 64,476 KiB peak CLI memory. The JSON reports were byte-identical.
-  These are observations from one run. Only correctness determines success.
+The [Linux job at `e5bb0a0`](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/runs/52356079516/job/161935760417)
+recorded these results.
+
+- [x] [Browser automation](e2e/generator.e2e.ts). Nine scenarios passed at
+  both 1366 × 900 and 360 × 780 in Chromium, for 18 passing tests.
+- [x] [Coverage](vitest.config.ts). All 258 Vitest tests passed with 75.74%
+  line coverage and 81.82% branch coverage. These figures exclude work in
+  the browser and CLI subprocesses.
+- [x] [Cache comparison](scripts/benchmark-cache.ts). With Node 24.24.0 and
+  scc 4.1.0, a cold scan of eight synthetic repositories took 466.8 ms.
+  A warm scan took 106.1 ms with eight cache hits. The JSON reports were
+  byte-identical. Timings are observations from one run.
+
+Remaining coverage gaps include dangling remote HEAD handling, archive
+download errors and private discovery timeouts.
 
 [Reproduce these checks](CONTRIBUTING.md#browser-tests-coverage-and-cache-benchmark).
-The CI workflow includes them on Linux. Hosted runs remain open in step 4.
 
 ### 3. Simplify setup
 
@@ -109,52 +128,70 @@ The CI workflow includes them on Linux. Hosted runs remain open in step 4.
 - [x] [Private setup](test/schedule.test.ts) · `ba73e51`. Export only the
   secret reference. Check public fallback without a secret and exclude
   history and README writes from the private workflow.
-- [x] [English and Turkish setup](e2e/generator.e2e.ts) · `ba73e51`.
-  Eight Chromium scenarios passed at both desktop and mobile sizes,
-  including language changes, cancellation, account switching, downloads
-  and offline mode.
+- [x] [English and Turkish setup](e2e/generator.e2e.ts) · `ba73e51`. Verify
+  language changes, cancellation, account switching, downloads and offline mode.
+- [x] [Shared designs](e2e/generator.e2e.ts) · `8c28e48`. Opening a design
+  in an existing tab produces the same public, weekly workflow as a fresh
+  load, even after private mode was enabled.
+- [x] [Profile fallback](test/public-preview.test.ts) · `778ae9c`. Keep
+  validated profile data if the optional card times out. Respect explicit
+  cancellation and fail when the required profile request times out.
 - [ ] Time a first-time user from opening the generator to saving the workflow
   and README in a test profile. Target under three minutes and measure
   runner wait time separately.
 
-The clean Linux run for `ba73e51` passed 256 Vitest tests and 16 browser
-tests. Vitest measured 75.83% line coverage and 81.80% branch coverage.
-These figures exclude the browser runs. Lint, type checking, packaging,
-Pages checks and the cache benchmark also passed. Built runtime files
-and examples matched Git. The generated workflow has not been installed
-in a live test profile.
-
 ### 4. Verify the feature branch in CI
 
-After an approved push, link the [CI](.github/workflows/ci.yml) run for the
-exact candidate SHA. Each job must finish successfully, including package
-and Pages checks. A queued or skipped job stays open.
+[CI #21](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/runs/52355671138)
+passed for `778ae9c`, including package verification and both generator builds.
 
-- [ ] Linux
-- [ ] Windows
-- [ ] macOS Intel
+- [x] Linux passed 258 Vitest tests and 18 browser tests.
+- [x] Windows passed 257 tests. One [test for symlinks at the output path](test/output.test.ts)
+  is explicitly skipped on Windows.
+- [x] macOS Intel passed 258 tests.
 
 ### 5. Verify the merge
 
-- [ ] After approval, merge the reviewed candidate and check the full matrix
-  on the resulting `main` commit. Confirm the rebuilt runtime and examples
-  match the files in Git.
-- [ ] Run the pinned public workflow in a disposable profile. Check that a
-  repeat run with unchanged inputs causes no extra write and a failed scan
-  preserves the last successful output.
+- [x] Merge `778ae9c` into `main` as `e5bb0a0`. The two commits have identical
+  file trees. [CI #22](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/runs/52356079516)
+  passed on Linux, Windows and macOS Intel. Rebuilt runtime files and
+  examples matched Git.
+- [x] Remove six merged topic branches after checking for unique commits,
+  open pull requests and active worktrees. Keep `main` and `gh-pages`.
+- [ ] Install the [public workflow](examples/profile-workflow.yml) in a
+  disposable GitHub profile and verify the rendered README. Both examples
+  currently pin `d867b52`. Test that exact Action revision. Confirm that a
+  repeat run with unchanged inputs makes no extra commit and a failed scan
+  preserves the last successful card.
 
 ### 6. Launch GitHub Pages
 
-- [ ] Prepare a deployment workflow that publishes only `build/pages/` from
-  an approved revision. Keep ordinary build checks read-only.
-- [ ] After publication is approved, verify the live HTTPS URL and a shared
-  design link in a fresh browser. Download a card and confirm it renders in a README.
+- [x] Publish the verified `build/pages/` output from `e5bb0a0` to
+  [`gh-pages` at `0681714`](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/tree/068171467768d3f76f92a332081235b5847de4e9).
+  The [Pages deployment](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/runs/52356793897)
+  served only `index.html` and `.nojekyll`. [CI](.github/workflows/ci.yml)
+  still has read-only permissions.
+- [x] Verify the [live HTTPS site](https://cihatkocak.github.io/Code-Statistics-Analyzer/)
+  matches the built HTML. Test English and Turkish at 11 viewport widths
+  from 320 to 1920 px in Chromium, including mobile emulation.
+- [x] Open a [shared design](https://cihatkocak.github.io/Code-Statistics-Analyzer/#theme=forest&template=compact&width=640&metrics=code%2Crepositories%2Clanguages&credit=0)
+  in a fresh browser session. Verify public profile lookup, SVG and YAML
+  downloads, and the README image path in a local preview.
+- [ ] Automate building and deploying an approved revision. Today GitHub
+  deploys from `gh-pages` after a manual build and push. Changes to `main`
+  alone do not update the live site.
 
 ### 7. Make the project easy to discover
 
-- [ ] Link the live demo from both READMEs with a prominent **Create your card** link.
-- [ ] Review repository About and topics. Check GitHub social preview and
-  Open Graph images with the public URL.
+- [x] Add **Create Your Card** to the [English](README.md) and [Turkish](README.tr.md)
+  README headers in `fae7639`. Verify both buttons open the live generator.
+  [CI #23](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/runs/52357774576)
+  passed on all three platforms after a macOS retry.
+- [x] Set the [repository](https://github.com/CihatKOCAK/Code-Statistics-Analyzer)
+  Website to the live generator and verify the About description and topics.
+- [ ] Check the GitHub social preview and the shared Pages URL. The repository
+  has a default preview image. The [generator](generator/index.html) has an
+  Open Graph title and description but no `og:image` or `og:url` yet.
 - [ ] Record a short setup video or GIF with sample data and a text alternative.
 
 ### 8. Prepare the stable release and Marketplace listing
@@ -181,6 +218,7 @@ Use the [release checklist](docs/release.md) and [changelog](CHANGELOG.md).
 ### 10. Reach developers
 
 - [ ] Verify the [English and Turkish drafts](docs/launch.md) against the
-  released workflow, demo and setup guides.
+  released workflow, demo and setup guides. Replace the checkout-only
+  invitation with the live generator link.
 - [ ] After approval, adapt the demo for LinkedIn, Reddit, DEV Community and
   Hacker News where relevant. Track setup feedback and recurring support questions.

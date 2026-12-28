@@ -182,7 +182,7 @@ export function renderCard(stats, options = {}) {
     const heading = dashboard
         ? `<rect width="32" height="32" rx="9" fill="${accent}" fill-opacity=".13"/>
   <path d="M9 22v-7m7 7V9m7 13V12" fill="none" stroke="${accent}" stroke-width="3" stroke-linecap="round"/>
-  <g transform="translate(43 4)">${label(title, inner - 43, 18, true)}</g>`
+  <g transform="translate(43 4)">${label(title, inner - 43, width < 400 ? 16 : 18, true)}</g>`
         : compact
             ? `<g transform="scale(.8)">${icon}</g>
   <g transform="translate(27 0)">${label(title, inner - 27, 15, true)}</g>`

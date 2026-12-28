@@ -121,6 +121,8 @@ It starts with public repositories you own and includes all contributors'
 code. You can opt in to forks, archived projects and
 [private repositories](#private-repositories) separately.
 Organization repositories are excluded.
+For a separate breakdown of your contributions to a shared project,
+see [Community contributions](#community-contributions).
 
 Tests count. Comments and blank lines are reported separately in JSON.
 The analyzer filters out common dependencies, generated files, build output,
@@ -176,6 +178,23 @@ for your OS and CPU. The same check applies.
 | `--accent`, `--background` | Quoted six-digit hex colors, e.g. `'#2463eb'`. Check contrast against the theme. |
 | `--width`, `--title`, `--attribution` | Card width 360–1000 px (default 560), custom heading and optional credit |
 | `--metrics` | Comma-separated subset of `code,repositories,files,languages,distribution,growth`. Cards show all available metrics by default. Growth requires history. |
+
+## Community contributions
+
+To check which lines in a shared project you last changed, select one or
+more trusted **full local Git clones** and supply your Git author emails.
+Include your GitHub noreply address if you used it for commits.
+
+```sh
+CSA_AUTHOR_EMAILS=dev@example.com,other@example.com \
+  node dist/cli.js contributions ../community-project --format json
+```
+
+Omit `--format json` for a text summary. This measures lines still present
+at each committed HEAD. A shared file may give a range for code lines
+because the line counter separates comments and code only at file level.
+The report stays separate from profile totals. No organization discovery,
+GitHub token or profile write is involved. See [how attribution works](docs/measurement.md#community-contributions).
 
 ## Themes and templates
 

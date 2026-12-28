@@ -93,12 +93,21 @@ function validate({ Code, Comment, Blank, Lines }: SccCounts) {
 
 type SccFile = SccCounts & { Location: string };
 type SccRow = SccCounts & { Name: string; Count: number; Files: SccFile[] };
+export interface SourceFile {
+  path: string;
+  lines: number;
+  code: number;
+}
 
 function filePath(file: SccFile) {
   return file.Location.replaceAll('\\', '/').replace(/^\.\//, '');
 }
 
-export function parseScc(output: string, cssSources?: ReadonlyMap<string, string>): Language[] {
+export function parseScc(
+  output: string,
+  cssSources?: ReadonlyMap<string, string>,
+  files?: SourceFile[],
+): Language[] {
   const rows: SccRow[] = JSON.parse(output);
   if (!Array.isArray(rows)) throw new Error('Invalid scc report.');
   const counted = new Set<string>();
@@ -111,7 +120,7 @@ export function parseScc(output: string, cssSources?: ReadonlyMap<string, string
       row.Count < 0
     )
       throw new Error('Invalid scc language.');
-    if (!cssSources?.size) continue;
+    if (!cssSources?.size && !files) continue;
     if (!Array.isArray(row.Files) || row.Files.length !== row.Count)
       throw new Error('Incomplete scc file list.');
     let code = 0,
@@ -132,10 +141,14 @@ export function parseScc(output: string, cssSources?: ReadonlyMap<string, string
   for (const row of rows) {
     if (['License', 'Properties File', 'INI'].includes(row.Name)) continue;
     // An ignored, empty or generated preprocessor input cannot replace the output.
-    if (row.Name === 'CSS' && cssSources?.size) {
+    if (files || (row.Name === 'CSS' && cssSources?.size)) {
       for (const file of row.Files) {
-        const source = cssSources.get(filePath(file));
-        if (!source || !counted.has(source)) continue;
+        const path = filePath(file);
+        const source = row.Name === 'CSS' ? cssSources?.get(path) : undefined;
+        if (!source || !counted.has(source)) {
+          files?.push({ path, lines: file.Lines, code: file.Code });
+          continue;
+        }
         row.Count--;
         row.Code -= file.Code;
         row.Comment -= file.Comment;
@@ -161,6 +174,7 @@ export async function analyze(
   dir: string,
   signal: AbortSignal,
   cssSources?: ReadonlyMap<string, string>,
+  files?: SourceFile[],
 ) {
   const output = await run(
     executable,
@@ -170,7 +184,7 @@ export async function analyze(
       '--no-min-gen',
       '--no-complexity',
       '--no-cocomo',
-      ...(cssSources?.size ? ['--by-file'] : []),
+      ...(cssSources?.size || files ? ['--by-file'] : []),
       '--format',
       'json',
       '.',
@@ -178,5 +192,5 @@ export async function analyze(
     dir,
     signal,
   );
-  return parseScc(output.toString(), cssSources);
+  return parseScc(output.toString(), cssSources, files);
 }

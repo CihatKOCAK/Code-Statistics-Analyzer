@@ -1,12 +1,15 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
 import { openCache } from './cache.js';
+import { authorEmails, contributions, contributionText } from './contributions.js';
 import { resolvePrivateAccess } from './private-scope.js';
 import { emitReport, profileOptions } from './profile.js';
 import { renderJson, scan, scanGitHub } from './scan.js';
 import { templateNames, themeNames } from './styles.js';
 
 const usage = [
+  'csa contributions <git-root> [...] [--format text|json] uses CSA_AUTHOR_EMAILS',
+  '  Local full clones only. Reports last-touch attribution separately from repository totals.',
   'csa scan <git-root> [...]                         (default json)',
   'csa github --username <login>                    (default text)',
   '  [--include-forks] [--include-archived] [--exclude <name>] (repeatable)',
@@ -14,7 +17,7 @@ const usage = [
   '  [--private-scope selected|accessible] selected requires CSA_PRIVATE_REPOSITORIES',
   '    accessible adds the top 100 private projects by code, or public only without a token',
   '  [--allow-private-stats] required for files, CI or redirected private results',
-  'Both commands accept:',
+  'The scan and github commands accept:',
   '  --cache-dir <workspace-relative directory>  (never caches private GitHub scans)',
   '  --history <workspace-relative .json file>    (record daily totals and show changes)',
   '  --format json|text|badge|svg  --output <file>  --readme <file>',
@@ -58,6 +61,23 @@ async function main() {
   });
   if (values.help) {
     console.log(usage);
+    return;
+  }
+  if (command === 'contributions') {
+    const format = values.format ?? 'text';
+    if (
+      !paths.length ||
+      !['text', 'json'].includes(format) ||
+      Object.keys(values).some((key) => key !== 'format')
+    )
+      throw new Error(usage);
+    const emails = authorEmails(process.env.CSA_AUTHOR_EMAILS);
+    const totals = await contributions(paths, emails).catch(() => {
+      throw new Error(
+        'Incomplete attribution. Check full Git history, distinct local roots, scc and scan limits.',
+      );
+    });
+    console.log(format === 'json' ? JSON.stringify(totals, null, 2) : contributionText(totals));
     return;
   }
   const {

@@ -14,6 +14,8 @@
   name or by token access with a limit of 100 ranked by measured code.
 - Keep private scans aggregate-only and leave the previous profile in
   place when a repository scan fails.
+- Inspect your surviving contributions to shared projects in a separate
+  local report, including lower and upper bounds for attributed code lines.
 
 ### Migration
 

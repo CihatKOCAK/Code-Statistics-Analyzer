@@ -76,13 +76,19 @@ async function scanSources(sources, excluded, signal, cache, privateToken) {
                     const snapshot = await collect(source, work, deadline, isPrivate ? privateToken : undefined);
                     // HEAD may have advanced between the remote probe and the clone.
                     revision = snapshot.revision;
-                    stage = 'engine setup';
-                    scc ??= await installScc(root, signal);
-                    stage = 'analysis';
-                    result = await analyze(scc, snapshot.dir, deadline, snapshot.cssSources);
-                    deadline.throwIfAborted();
-                    if (store && revision)
-                        await store.write(id, revision, result).catch(() => { });
+                    if (revision === null) {
+                        // Collection verified an unborn HEAD with no refs. There are no blobs to measure.
+                        result = [];
+                    }
+                    else {
+                        stage = 'engine setup';
+                        scc ??= await installScc(root, signal);
+                        stage = 'analysis';
+                        result = await analyze(scc, snapshot.dir, deadline, snapshot.cssSources);
+                        deadline.throwIfAborted();
+                        if (store)
+                            await store.write(id, revision, result).catch(() => { });
+                    }
                 }
                 deadline.throwIfAborted();
                 let code = 0;

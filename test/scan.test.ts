@@ -271,19 +271,25 @@ it('reuses only committed snapshots and skips scc entirely on a warm scan', asyn
   try {
     process.env.CSA_SCC_ARCHIVE = join(root, 'missing-engine');
     expect(renderJson(await run())).toBe(renderJson(cold));
-    expect(cache.hits).toBe(1);
+    expect(await scan([dir, empty], 0, undefined, cache)).toMatchObject({
+      complete: true,
+      analyzed: 2,
+      code: 1,
+      repositories: [{ code: 1 }, { revision: null, code: 0 }],
+    });
+    expect(cache.hits).toBe(2);
     git(dir, 'commit', '-qam', 'second line');
     await expect(run()).rejects.toThrow('scc release archive');
-    expect(cache.hits).toBe(1);
+    expect(cache.hits).toBe(2);
   } finally {
     process.env.CSA_SCC_ARCHIVE = archive;
   }
   const updated = await run();
   expect(updated).toMatchObject({ complete: true, code: 2 });
   expect(updated.repositories[0]?.revision).toBe(git(dir, 'rev-parse', 'HEAD'));
-  expect(cache.hits).toBe(1);
-  expect(await run()).toEqual(updated);
   expect(cache.hits).toBe(2);
+  expect(await run()).toEqual(updated);
+  expect(cache.hits).toBe(3);
   expect(readdirSync(join(root, 'counts'))).toHaveLength(1);
 }, 30_000);
 

@@ -1,0 +1,27 @@
+name: Feature request
+description: Suggest an improvement to scans, profile cards or GitHub Actions.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This issue will be public.** Use sample data. Omit tokens, private repository names, source code and reports.
+        For a possible vulnerability or data leak, follow [SECURITY.md](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/blob/main/SECURITY.md) instead.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the task and what gets in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would a good result look like?
+      description: Give a small example of the command, workflow, card or interaction you have in mind.
+    validations:
+      required: true
+  - type: textarea
+    id: considerations
+    attributes:
+      label: Anything else to consider?
+      description: Mention workarounds or any effects on accessibility, counting rules or public profile data.

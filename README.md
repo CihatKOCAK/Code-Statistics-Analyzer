@@ -291,6 +291,17 @@ after installation, set `CSA_SCC_ARCHIVE` to the verified platform archive.
 The package check loads both compiled entrypoints outside the checkout.
 CI also verifies that the committed runtime and example SVGs match a rebuild.
 
+## Community
+
+[Report a bug or suggest a feature](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/issues/new/choose)
+using sample data. See the [accessibility guide](ACCESSIBILITY.md) for
+text alternatives, known limitations and ways to report a barrier.
+For vulnerabilities or private data exposure, follow the
+[security policy](SECURITY.md) before sharing any details.
+
+To contribute a change, read the [contributing guide](CONTRIBUTING.md)
+and the [code of conduct](CODE_OF_CONDUCT.md).
+
 ## Legacy and licensing
 
 The [original scripts and instructions](legacy/README.md) are preserved for

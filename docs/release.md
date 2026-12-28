@@ -16,7 +16,38 @@ It uses the profile owner and needs no personal credential. The
 can include private aggregates. Read the [privacy settings](action.md#automatic-private-discovery)
 before granting access. Review [security reports](../SECURITY.md) privately.
 
-Developer tools is the suggested category.
+Reporting is the suggested category.
+
+## Local Action candidate
+
+The first stable version is `v2.0.0`. The public and optional-token workflows
+pin the reviewed runtime at `626bf84`. The [listing copy](marketplace.md)
+is the README of the isolated candidate.
+
+With Node 24, a full Git checkout and `CSA_SCC_ARCHIVE` set to the matching
+[scc 4.1.0 archive](https://github.com/boyter/scc/releases/tag/v4.1.0), run
+`npm run check:setup`, then `npm run package:action`. The first command
+exercises the public example's pinned Action. The second builds
+`build/action/` with one root manifest, a private ES module descriptor,
+the v2 license, listing copy and the runtime modules imported by
+`dist/main.js`. It rejects leftover files and linked destinations. It
+exercises the staged entry point against a temporary profile, including
+a second run and an incomplete community scan.
+
+On 2026-12-28, all six archive digests in [the installer](../src/scc.ts)
+matched the [upstream asset metadata](https://api.github.com/repos/boyter/scc/releases/tags/v4.1.0).
+The Linux x64 archive was also verified and executed locally. The candidate
+ships no scc binaries, installer dependencies, generator, profile data or
+legacy scripts. See [the upstream license](https://github.com/boyter/scc/blob/v4.1.0/LICENSE).
+
+The [Marketplace requirements](https://docs.github.com/en/actions/how-tos/create-and-publish-actions/publish-in-github-marketplace)
+apply to the repository behind the release tag. An isolated directory
+does not change the contents of this repository. Review using a dedicated
+Action repository for this candidate before listing it. The project keeps
+historical files in Git and excludes them from source archives via
+[`export-ignore`](../.gitattributes). Verify both archive formats for each release.
+Confirm the listing name in GitHub, review terms and select the source
+repository before pinning its commit in the examples.
 
 ## Candidate review
 

@@ -3,6 +3,7 @@ coverage/
 /test-results/
 build/profile-card-generator.html
 build/pages/
+build/action/
 /history-*.json
 /report-*.json
 pilot/

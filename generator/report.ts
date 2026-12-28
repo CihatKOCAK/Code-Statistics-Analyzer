@@ -1,4 +1,5 @@
 import { recordHistory } from '../src/history.ts';
+import { validateCommunity } from '../src/render.ts';
 import type { Change, Counts, Growth, Statistics } from '../src/types.js';
 
 export const maxReportBytes = 2 * 1024 * 1024;
@@ -22,6 +23,20 @@ function counts(row: Record<string, unknown>): Counts {
     comments: count(row.comments),
     blanks: count(row.blanks),
   };
+}
+
+function readCommunity(value: unknown) {
+  const data = object(value);
+  const code = object(data.code);
+  const totals = {
+    repositories: count(data.repositories),
+    files: count(data.files),
+    attributedLines: count(data.attributedLines),
+    nonblankLines: count(data.nonblankLines),
+    code: { minimum: count(code.minimum), maximum: count(code.maximum) },
+  };
+  validateCommunity(totals);
+  return totals;
 }
 
 function matches(value: unknown, expected: Change | null) {
@@ -116,6 +131,7 @@ export function parseReport(text: string): Statistics {
     excluded: count(report.excluded),
     failed: 0,
     languages: rows,
+    ...(report.community !== undefined && { community: readCommunity(report.community) }),
     ...(report.growth !== undefined && { growth: readGrowth(report.growth, totals.code) }),
   };
 }

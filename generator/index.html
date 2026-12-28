@@ -9,9 +9,22 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Crect width='34' height='34' rx='9' fill='%23087d70'/%3E%3Cpath d='M9 24v-7m8 7V9m8 15V13' stroke='white' stroke-width='3.6' stroke-linecap='round'/%3E%3C/svg%3E">
   <title>GitHub Profile Card Generator · Code Statistics Analyzer</title>
   <meta name="description" content="Design a GitHub profile stats card with six themes and three layouts. Preview a local JSON report, download the SVG or copy a GitHub Actions workflow.">
-  <meta property="og:title" content="GitHub Profile Card Generator">
-  <meta property="og:description" content="Design a code statistics card for your GitHub README. Download the SVG or generate a workflow that keeps it up to date.">
+  <link rel="canonical" href="https://cihatkocak.github.io/Code-Statistics-Analyzer/">
+  <meta property="og:url" content="https://cihatkocak.github.io/Code-Statistics-Analyzer/">
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Code Statistics Analyzer">
+  <meta property="og:title" content="GitHub Profile Card Generator">
+  <meta property="og:description" content="Design a code statistics card for your GitHub profile README. Download the SVG or use GitHub Actions to keep it up to date.">
+  <meta property="og:image" content="https://cihatkocak.github.io/Code-Statistics-Analyzer/social-preview.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="GitHub Profile Card Generator with sample code statistics cards and theme color swatches.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="GitHub Profile Card Generator">
+  <meta name="twitter:description" content="Design a code statistics card for your GitHub profile README. Download the SVG or use GitHub Actions to keep it up to date.">
+  <meta name="twitter:image" content="https://cihatkocak.github.io/Code-Statistics-Analyzer/social-preview.png">
+  <meta name="twitter:image:alt" content="GitHub Profile Card Generator with sample code statistics cards and theme color swatches.">
   <!-- styles -->
 </head>
 <body data-mode="GENERATOR_MODE">
@@ -177,6 +190,7 @@
             </fieldset>
           </div>
           <div id="markdown">
+            <p>For automatic updates, choose GitHub Actions. Use this Markdown only for a manually saved SVG.</p>
             <div class="snippet">
               <code id="snippet"></code>
               <button type="button" class="copy" id="copy-md"><svg aria-hidden="true"><use href="#copy"/></svg>Copy</button>
@@ -212,7 +226,7 @@
               <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Create a token on GitHub</a>
               <a id="setup-secrets" href="https://github.com/" target="_blank" rel="noopener noreferrer" hidden>Open Actions secrets</a>
             </div>
-            <p id="steps-public">Paste these markers once in your README. The workflow commits public history even if the chart is hidden.</p>
+            <p id="steps-public">Replace any existing card link with these two markers in README.md. The workflow saves public history even if the chart is hidden.</p>
             <p id="steps-private" hidden>Paste this image link into your README. Remove any older workflow that writes the same card.</p>
             <div class="snippet">
               <code id="markers"></code>

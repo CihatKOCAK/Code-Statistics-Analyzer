@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { runAction } from '../src/action.js';
+import * as shared from '../src/community.js';
 import { type Report, scanGitHub } from '../src/scan.js';
 
 vi.mock('../src/scan.js', async (importOriginal) => ({
@@ -41,8 +42,85 @@ beforeEach(async () => {
   vi.mocked(scanGitHub).mockReset().mockResolvedValue(report);
 });
 afterEach(async () => {
+  vi.restoreAllMocks();
   vi.useRealTimers();
   await rm(root, { recursive: true, force: true });
+});
+
+const communityInputs = {
+  'INPUT_COMMUNITY-REPOSITORIES': 'team/widget',
+  'INPUT_COMMUNITY-AUTHOR-EMAILS': 'selected@example.invalid',
+};
+const attributed = {
+  repositories: 1,
+  files: 1,
+  attributedLines: 2,
+  nonblankLines: 2,
+  code: { minimum: 1, maximum: 2 },
+};
+
+it('keeps community bounds separate from owner counts and growth on repeat runs', async () => {
+  const scan = vi.spyOn(shared, 'scanCommunity').mockResolvedValue(attributed);
+  const args = { ...env, ...communityInputs, INPUT_HISTORY: 'history.json' };
+  await runAction(args);
+  expect(scan).toHaveBeenCalledWith({
+    repositories: ['team/widget'],
+    emails: new Set(['selected@example.invalid']),
+  });
+  const svg = await readFile(join(root, 'profile/code-stats.svg'), 'utf8');
+  expect(svg).toContain('Community contributions');
+  expect(svg).toContain('1–2');
+  const history = await readFile(join(root, 'history.json'), 'utf8');
+  expect(JSON.parse(history).points[0].code).toBe(35);
+  expect(history).not.toContain('community');
+  const result = await readFile(outputs, 'utf8');
+  expect(result).toMatch(/^code=35$/m);
+  expect(result).toContain('community-code-min=1');
+  expect(result).toContain('community-code-max=2');
+  expect(result).toContain('community-attributed-lines=2');
+  expect(result).toContain('community-repositories=1');
+  expect(svg + history + result).not.toMatch(/team\/widget|selected@|example-only/);
+  await runAction(args);
+  expect(await readFile(outputs, 'utf8')).toContain('changed=false');
+  await runAction({ ...args, INPUT_FORMAT: 'json' });
+  const json = await readFile(join(root, 'profile/code-stats.json'), 'utf8');
+  expect(JSON.parse(json)).toMatchObject({ code: 35, community: attributed });
+  expect(json).not.toMatch(/team\/widget|selected@/);
+  await runAction({ ...args, INPUT_FORMAT: 'text' });
+  expect(await readFile(join(root, 'profile/code-stats.txt'), 'utf8')).toContain(
+    '1–2 attributed code lines',
+  );
+});
+
+it('keeps all files and suppresses sensitive details after a community failure', async () => {
+  vi.spyOn(shared, 'scanCommunity').mockRejectedValue(
+    new Error('team/widget selected@example.invalid'),
+  );
+  await writeFile(join(root, 'previous.svg'), 'last good');
+  await expect(
+    runAction({
+      ...env,
+      ...communityInputs,
+      INPUT_OUTPUT: 'previous.svg',
+      INPUT_HISTORY: 'history.json',
+      'INPUT_UPDATE-README': 'true',
+    }),
+  ).rejects.toThrow(/^Incomplete community scan\. No profile files written\.$/);
+  expect(await readFile(join(root, 'previous.svg'), 'utf8')).toBe('last good');
+  expect(await readFile(join(root, 'README.md'), 'utf8')).toBe(readme);
+  await expect(readFile(join(root, 'history.json'))).rejects.toMatchObject({ code: 'ENOENT' });
+  expect(await readFile(outputs, 'utf8')).toBe('complete=false\nchanged=false\n');
+});
+
+it('rejects incomplete or incompatible community inputs before discovery', async () => {
+  for (const override of [
+    { 'INPUT_COMMUNITY-AUTHOR-EMAILS': '' },
+    { 'INPUT_COMMUNITY-REPOSITORIES': '' },
+    { INPUT_FORMAT: 'badge' },
+    { RUNNER_DEBUG: '1' },
+  ])
+    await expect(runAction({ ...env, ...communityInputs, ...override })).rejects.toThrow();
+  expect(scanGitHub).not.toHaveBeenCalled();
 });
 
 it('maps runner input keys, emits scalar outputs and detects repeat runs', async () => {

@@ -88,8 +88,9 @@ verilerle deneyebilir, **SVG indir** ile ekrandaki kartı kaydedebilirsiniz.
 
 GitHub Pages sürümünü yerelde denemek için `npm run pages:preview` komutunu
 çalıştırıp [önizlemeyi](http://127.0.0.1:4173/Code-Statistics-Analyzer/) açın.
-`npm run pages` statik dosyaları `build/pages/` altında hazırlar. Bu komutlar
-siteyi yayımlamaz.
+`npm run pages`, `build/pages/` altında `index.html`, bağlantı paylaşımlarında
+kullanılan `social-preview.png` ve boş bir `.nojekyll` dosyası oluşturur.
+Bu komutlar siteyi yayımlamaz.
 
 ### Kullanıcı adıyla önizleme
 
@@ -186,6 +187,13 @@ saydığı için ortak dosyalarda size ait satırların kaçının kod, kaçın�
 yorum olduğu her zaman belirlenemez. JSON'daki `code.minimum` ve `code.maximum`
 olası kod satırı sayısının alt ve üst sınırlarını gösterir. Bu ölçüm
 profil toplamına eklenmez.
+
+[Yeni Action seçenekleri](docs/action.md#community-contributions) ile en fazla
+10 açık topluluk deposunu tek tek seçebilirsiniz. Git yazar adreslerinizi
+`CSA_AUTHOR_EMAILS` adlı Actions sırrında saklayın. Zamanlanmış iş akışı
+katkıları kartta ayrı gösterir. Kişisel depo toplamı ve büyüme grafiği aynı
+kalır. Topluluk özetini paylaşmak istiyorsanız oluşturulan iş akışının tarama
+adımına bu iki girdiyi ekleyin.
 
 ## Testleri çalıştırın
 

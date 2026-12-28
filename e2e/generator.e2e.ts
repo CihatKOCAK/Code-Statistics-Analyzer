@@ -79,6 +79,29 @@ async function download(page: Page, button: string, filename: string) {
   return readFile(await file.path(), 'utf8');
 }
 
+test('sets up scheduled public updates without a preview request or a second image link', async ({
+  page,
+}) => {
+  const account = page.locator('#account');
+  await expect(page.locator('#markdown')).toContainText('For automatic updates');
+  await account.fill('invalid--login');
+  await expect(page.locator('#start-setup')).toBeHidden();
+  await account.fill('sample-owner');
+  await page.getByRole('button', { name: 'Set up automatic updates' }).click();
+  await expect(page.locator('#markdown')).toBeHidden();
+  await expect(page.locator('#setup-repo')).toHaveText('sample-owner/sample-owner');
+  await expect(page.locator('#markers')).toHaveText(
+    '<!-- CODE-STATS:START -->\n<!-- CODE-STATS:END -->',
+  );
+  await expect(page.locator('#steps-public')).toContainText('README.md');
+  const workflow = await download(page, 'Download YAML', 'code-statistics.yml');
+  expect(workflow).toContain('update-readme: true');
+  expect(workflow).not.toContain('secrets.');
+  await page.getByRole('button', { name: 'Türkçe' }).click();
+  await expect(page.locator('#steps-public')).toContainText('iki işareti');
+  await expectNoOverflow(page);
+});
+
 test('validates logins and isolates the two accounts in the setup guide', async ({ page }) => {
   await page.getByRole('button', { name: 'Use my stats' }).click();
   const dialog = page.getByRole('dialog', { name: 'Use your own statistics' });

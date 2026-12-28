@@ -1,5 +1,6 @@
 import { appendFile } from 'node:fs/promises';
 import { openCache } from './cache.js';
+import { communitySelection, scanCommunity } from './community.js';
 import { resolvePrivateAccess } from './private-scope.js';
 import { emitReport, profileOptions } from './profile.js';
 import { scanGitHub } from './scan.js';
@@ -60,6 +61,15 @@ export async function runAction(env: NodeJS.ProcessEnv) {
 
   const update = flag('update-readme');
   const format = input('format') ?? 'svg';
+  const selection = communitySelection(
+    username,
+    input('community-repositories'),
+    input('community-author-emails'),
+  );
+  if (selection && format === 'badge')
+    throw new Error('Community contributions require the svg, json or text format.');
+  if (selection && env.RUNNER_DEBUG === '1')
+    throw new Error('Disable runner debug logging before matching community authors.');
   const extension = format === 'json' ? 'json' : format === 'text' ? 'txt' : 'svg';
   const output =
     input('output') ??
@@ -115,9 +125,27 @@ export async function runAction(env: NodeJS.ProcessEnv) {
     const failures = report.failures.map((f) => `${f.name} (${f.stage})`).join(', ');
     throw new Error(`Incomplete scan. No files written. Failed repositories: ${failures}`);
   }
-  const { changed, growth } = await emitReport(workspace, report, options);
+  // Keep attribution independent of owned totals, rankings, cache and history.
+  // Finish both scans before writing any profile file.
+  const community = selection
+    ? await scanCommunity(selection).catch(async () => {
+        await send({ complete: false, changed: false });
+        throw new Error('Incomplete community scan. No profile files written.');
+      })
+    : undefined;
+  const { changed, growth } = await emitReport(
+    workspace,
+    community ? { ...report, community } : report,
+    options,
+  );
   await send({
     ...counts,
+    ...(community && {
+      'community-repositories': community.repositories,
+      'community-attributed-lines': community.attributedLines,
+      'community-code-min': community.code.minimum,
+      'community-code-max': community.code.maximum,
+    }),
     ...changes('weekly', growth?.weekly),
     ...changes('monthly', growth?.monthly),
     ...(cache && { 'cache-hits': cache.hits }),

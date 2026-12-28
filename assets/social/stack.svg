@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width="640" height="640">
+  <defs>
+    <linearGradient id="edge">
+      <stop stop-color="#176a86"/><stop offset=".05" stop-color="#104663"/>
+      <stop offset=".46" stop-color="#092137"/><stop offset=".5" stop-color="#205d79"/>
+      <stop offset=".55" stop-color="#0e425f"/><stop offset="1" stop-color="#0c2b46"/>
+    </linearGradient>
+    <linearGradient id="slab" x2=".5" y2="1">
+      <stop stop-color="#2485a4"/><stop offset=".62" stop-color="#10506b"/><stop offset="1" stop-color="#092339"/>
+    </linearGradient>
+    <linearGradient id="light" x2=".2" y2="1">
+      <stop stop-color="#60ebff"/><stop offset="1" stop-color="#125877"/>
+    </linearGradient>
+    <linearGradient id="shine" x2=".8" y2=".75">
+      <stop stop-color="white" stop-opacity=".82"/><stop offset=".54" stop-color="white" stop-opacity=".2"/><stop offset="1" stop-color="white" stop-opacity=".55"/>
+    </linearGradient>
+    <linearGradient id="glass" x2="0" y2="1">
+      <stop stop-color="white" stop-opacity=".23"/><stop offset=".4" stop-color="#002d51" stop-opacity="0"/>
+      <stop offset=".84" stop-color="#002d51" stop-opacity=".32"/><stop offset="1" stop-color="#002d51" stop-opacity=".05"/>
+    </linearGradient>
+    <pattern id="grid" width="84" height="42" patternUnits="userSpaceOnUse">
+      <path d="M0 0 84 42m0-42L0 42" fill="none" stroke="#58dce5" stroke-opacity=".28"/>
+    </pattern>
+    <filter id="glow" x="-70%" y="-70%" width="240%" height="240%">
+      <feGaussianBlur stdDeviation="10"/>
+    </filter>
+    <path id="plane" d="M-226-11 -22-113Q0-124 22-113L226-11Q248 0 226 11L22 113Q0 124-22 113L-226 11Q-248 0-226-11Z"/>
+    <g id="tray" stroke-width="1.5">
+      <path d="M-237 0v19q0 6 11 11l204 102q22 11 44 0l204-102q11-5 11-11V0" fill="url(#edge)" stroke="#216283"/>
+      <use href="#plane" fill="url(#slab)" stroke="url(#light)"/>
+      <use href="#plane" fill="none" stroke="#48e3ef" stroke-width="4" filter="url(#glow)"/>
+      <path d="M-235 4Q-232 8-226 11L-22 113Q0 124 22 113L226 11Q232 8 235 4" fill="none" stroke="#74e9f3"/>
+    </g>
+    <g id="point">
+      <circle r="13" fill="#36e6ff" filter="url(#glow)"/>
+      <circle r="5" fill="#8cfff5" stroke="#2287a9" stroke-width="2"/>
+    </g>
+  </defs>
+  <g fill="none" stroke="#369fbd" stroke-opacity=".5" stroke-width="1.5">
+    <path d="m-52 208 106 53 70-35 89 44M144 320 13 255H-60M672 184l-156 78-67-33-56 28M486 306l91-46h80M-40 574l135-68 51 25 82-41M174 659l123-61 85 42m-71-140 172 86 77-38 142 70M451 452l119 60 99-50"/>
+    <path d="m-12 192 71 35L310 102l282 141 108-54M-50 520l107-54L340 608l136-68 182 91" stroke-dasharray="3 6"/>
+  </g>
+  <use href="#point" x="54" y="261"/><use href="#point" x="516" y="262"/>
+  <use href="#point" x="95" y="506"/><use href="#point" x="560" y="548"/>
+  <g transform="translate(302 332)">
+    <use href="#plane" y="162" fill="#020f1e" filter="url(#glow)"/>
+    <use href="#tray" y="94"/>
+    <use href="#tray" y="47"/>
+    <use href="#tray"/>
+    <use href="#plane" fill="url(#grid)"/>
+    <use href="#plane" transform="scale(.88)" stroke="#65f1ed" stroke-opacity=".45" fill="none"/>
+    <!-- The three columns echo the project mark. The origin is the base of each column. -->
+    <g transform="translate(102 -46)">
+      <use href="#plane" transform="scale(.29)" filter="url(#glow)" fill="#51a3ff"/>
+      <path d="M-47 -158v158q0 3 5 5l36 18q6 3 12 0L42 5q5-2 5-5v-158Z" fill="#51a3ff"/>
+      <path d="M0 -158V24Q3 24 6 23L42 5q5-2 5-5v-158Z" fill="#236ce8"/>
+      <path d="M-47 -158v158q0 3 5 5l36 18q6 3 12 0L42 5q5-2 5-5v-158Z" fill="url(#glass)" stroke="#51a3ff"/>
+      <path d="M0 23V-134M-46 0v-158M46 0v-158" stroke="url(#shine)" stroke-width="1.4"/>
+      <path transform="translate(0 -158)" d="M-42-5-6-23Q0-26 6-23L42-5Q52 0 42 5L6 23Q0 26-6 23L-42 5Q-52 0-42-5Z" fill="#9ddaff" stroke="url(#shine)" stroke-width="2"/>
+    </g>
+    <g transform="translate(0 5)">
+      <use href="#plane" transform="scale(.29)" filter="url(#glow)" fill="#41e1d2"/>
+      <path d="M-47 -244v244q0 3 5 5l36 18q6 3 12 0L42 5q5-2 5-5v-244Z" fill="#41e1d2"/>
+      <path d="M0 -244V24Q3 24 6 23L42 5q5-2 5-5v-244Z" fill="#0ab2ad"/>
+      <path d="M-47 -244v244q0 3 5 5l36 18q6 3 12 0L42 5q5-2 5-5v-244Z" fill="url(#glass)" stroke="#41e1d2"/>
+      <path d="M0 23V-220M-46 0v-244M46 0v-244" stroke="url(#shine)" stroke-width="1.4"/>
+      <path transform="translate(0 -244)" d="M-42-5-6-23Q0-26 6-23L42-5Q52 0 42 5L6 23Q0 26-6 23L-42 5Q-52 0-42-5Z" fill="#adfff1" stroke="url(#shine)" stroke-width="2"/>
+    </g>
+    <g transform="translate(-102 56)">
+      <use href="#plane" transform="scale(.29)" filter="url(#glow)" fill="#57c5ff"/>
+      <path d="M-47 -116v116q0 3 5 5l36 18q6 3 12 0L42 5q5-2 5-5v-116Z" fill="#57c5ff"/>
+      <path d="M0 -116V24Q3 24 6 23L42 5q5-2 5-5v-116Z" fill="#1898e2"/>
+      <path d="M-47 -116v116q0 3 5 5l36 18q6 3 12 0L42 5q5-2 5-5v-116Z" fill="url(#glass)" stroke="#57c5ff"/>
+      <path d="M0 23V-92M-46 0v-116M46 0v-116" stroke="url(#shine)" stroke-width="1.4"/>
+      <path transform="translate(0 -116)" d="M-42-5-6-23Q0-26 6-23L42-5Q52 0 42 5L6 23Q0 26-6 23L-42 5Q-52 0-42-5Z" fill="#b7efff" stroke="url(#shine)" stroke-width="2"/>
+    </g>
+  </g>
+</svg>

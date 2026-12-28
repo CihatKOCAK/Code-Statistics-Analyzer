@@ -15,11 +15,14 @@ export async function runRemote(operation, cwd, signal, url, token) {
     const name = githubRemote.exec(url)?.[1];
     if (!name || name === '.' || name === '..' || /\.git$/i.test(name))
         throw new Error('Invalid GitHub remote.');
+    if (operation === 'community' && token !== undefined)
+        throw new Error('Community history must be public.');
     if (token !== undefined)
         checkPrivateToken(token);
     const args = ['-c', 'http.followRedirects=false', '-c', 'credential.helper='];
-    if (operation === 'clone') {
-        args.push('clone', '--bare', '--template=', '--depth=1', '--single-branch', '--no-tags', '--no-recurse-submodules', '--', url, 'objects.git');
+    if (operation === 'clone' || operation === 'community') {
+        const history = operation === 'community';
+        args.push('clone', history ? '--no-checkout' : '--bare', '--template=', history ? '--reject-shallow' : '--depth=1', '--single-branch', '--no-tags', '--no-recurse-submodules', '--', url, history ? 'history' : 'objects.git');
     }
     else if (operation === 'refs')
         args.push('ls-remote', '--refs', url);

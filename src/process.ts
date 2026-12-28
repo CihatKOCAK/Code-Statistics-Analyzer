@@ -23,7 +23,7 @@ const githubRemote =
   /^https:\/\/github\.com\/[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?\/([a-zA-Z0-9._-]{1,100})\.git$/;
 
 export async function runRemote(
-  operation: 'clone' | 'refs' | 'head',
+  operation: 'clone' | 'refs' | 'head' | 'community',
   cwd: string,
   signal: AbortSignal,
   url: string,
@@ -32,21 +32,24 @@ export async function runRemote(
   const name = githubRemote.exec(url)?.[1];
   if (!name || name === '.' || name === '..' || /\.git$/i.test(name))
     throw new Error('Invalid GitHub remote.');
+  if (operation === 'community' && token !== undefined)
+    throw new Error('Community history must be public.');
   if (token !== undefined) checkPrivateToken(token);
 
   const args = ['-c', 'http.followRedirects=false', '-c', 'credential.helper='];
-  if (operation === 'clone') {
+  if (operation === 'clone' || operation === 'community') {
+    const history = operation === 'community';
     args.push(
       'clone',
-      '--bare',
+      history ? '--no-checkout' : '--bare',
       '--template=',
-      '--depth=1',
+      history ? '--reject-shallow' : '--depth=1',
       '--single-branch',
       '--no-tags',
       '--no-recurse-submodules',
       '--',
       url,
-      'objects.git',
+      history ? 'history' : 'objects.git',
     );
   } else if (operation === 'refs') args.push('ls-remote', '--refs', url);
   else args.push('ls-remote', '--symref', url, 'HEAD');

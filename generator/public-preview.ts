@@ -104,6 +104,22 @@ function published(text: string): PublicPreview | undefined {
     result[key] = value;
     fields.shift();
   }
+  // Community attribution is a separate trailing summary, never part of the owner's counts.
+  const last = fields.at(-1);
+  if (last?.startsWith('Community contributions ')) {
+    const bounds =
+      /^Community contributions across (?:1 repo|(?:[2-9]|10) repos): ([\d,]{1,13})(?:–([\d,]{1,13}))? attributed code lines\.$/.exec(
+        last,
+      );
+    if (!bounds?.[1]) return;
+    const minimum = Number(bounds[1].replaceAll(',', ''));
+    if (number(minimum) !== bounds[1]) return;
+    if (bounds[2]) {
+      const maximum = Number(bounds[2].replaceAll(',', ''));
+      if (maximum <= minimum || number(maximum) !== bounds[2]) return;
+    }
+    fields.pop();
+  }
   // Distribution and growth labels can follow these counts. Ignore their text.
   if (
     fields.some(

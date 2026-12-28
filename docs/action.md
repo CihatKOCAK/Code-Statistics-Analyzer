@@ -96,6 +96,36 @@ only repository counts and false completion/change flags are written.
 For a private scan failure, only the false flags are written. Earlier
 errors can leave no outputs. Never commit files from a failed job.
 
+## Community contributions
+
+This feature is opt-in. Both examples pin a [tested revision](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/commit/626bf848df40373f1b9e0b6308df149db274aef6)
+that supports these inputs. In the profile repository, store the comma-separated Git author
+addresses you use for commits in the Actions secret `CSA_AUTHOR_EMAILS`.
+Add these two lines to the analyzer step's `with` block in the scan job.
+
+```yaml
+community-repositories: team/project,another-owner/library
+community-author-emails: ${{ secrets.CSA_AUTHOR_EMAILS }}
+```
+
+Replace the example names with 1–10 distinct active, public, non-fork
+repositories owned by others. Names in the YAML are public. Disable debug
+logging and never put email addresses directly into a workflow. Leave both
+inputs out to disable this feature. The normal schedule also runs attribution.
+
+The Action requests metadata for only those projects, then reads the full
+default branch history without a token or a checkout. Repository size
+reported by GitHub must be at most 256 MiB per project. A missing email
+secret, inaccessible project, partial history or failed attribution stops
+the run before writing profile files. Allow extra time for large histories.
+
+Cards and text display the [attributed code bounds](measurement.md#community-contributions).
+JSON adds aggregate counts under `community`. Badges are unsupported. The step
+adds `community-repositories`, `community-attributed-lines` (including comments
+and blanks), `community-code-min` and `community-code-max`. No project names,
+author emails or source text appear in these results. Personal totals, growth,
+language shares and the private ranking remain independent.
+
 ## Keep history between runs
 
 The optional `history` input takes a workspace-relative JSON path. The

@@ -83,7 +83,10 @@ The command runs one blame operation per nonempty measured file and can
 take longer than a normal scan. If the history is incomplete, a line count
 disagrees, or a resource limit is reached, the command fails without a
 partial report. Keep the aggregate private if it could reveal sensitive activity.
-This command never adds results to GitHub discovery, cards or growth history.
+The CLI command produces a standalone report. The
+[optional Action inputs](action.md#community-contributions) apply the same
+rules to explicitly selected public projects and include the aggregate
+separately on cards. Neither path adds those lines to growth history.
 
 ## Growth history
 

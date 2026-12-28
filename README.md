@@ -36,7 +36,7 @@ npm ci --ignore-scripts
 | Goal | Command | Result |
 | --- | --- | --- |
 | Preview the project site locally | `npm run pages:preview` | Open [the local site](http://127.0.0.1:4173/Code-Statistics-Analyzer/) while the command runs. |
-| Build static files for GitHub Pages | `npm run pages` | `build/pages/` contains a self-contained `index.html` and an empty `.nojekyll` file. |
+| Build static files for GitHub Pages | `npm run pages` | `build/pages/` contains `index.html`, `social-preview.png` and an empty `.nojekyll` file. |
 | Open the generator offline | `npm run generator` | Open `build/profile-card-generator.html` directly in your browser. |
 
 The [Pages entry file](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site)
@@ -233,6 +233,12 @@ at each committed HEAD. A shared file may give a range for code lines
 because the line counter separates comments and code only at file level.
 The report stays separate from profile totals. No organization discovery,
 GitHub token or profile write is involved. See [how attribution works](docs/measurement.md#community-contributions).
+
+The [optional Action inputs](docs/action.md#community-contributions) automate
+this check for up to ten explicitly selected public projects. Cards show
+community code separately from personal repository totals and growth.
+The generated workflow supports these inputs. Add them to the scan step
+only if you want to publish the separate community summary.
 
 ## Themes and templates
 
@@ -446,8 +452,9 @@ an example walkthrough in English and posts in English and Turkish.
 
 ## Legacy and licensing
 
-The [original scripts and instructions](legacy/README.md) are preserved for
-reference. Their nonblank line counts are not comparable to v2 source lines.
+The [original scripts and instructions](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/tree/34486424ef765d9091947a659c7232485a1d8c81/legacy)
+remain in Git and are excluded from v2 source archives. Their nonblank line
+counts are not comparable to v2 source lines.
 [MIT](LICENSE) applies to the new v2 implementation. The original tree had no
 license file. Rights in `legacy/` have not been verified or relicensed here.
 Confirm those rights before redistributing the historical material.

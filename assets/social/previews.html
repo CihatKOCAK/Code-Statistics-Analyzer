@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+  <title>Code Statistics Analyzer · Social artwork</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Arial, sans-serif; }
+    section { position: relative; overflow: hidden; isolation: isolate; display: flex; align-items: center; }
+    header { display: flex; align-items: center; gap: 16px; }
+    header svg { width: 48px; height: 48px; fill: #087d70; color: white; }
+    #repository header svg { fill: #61ecda; color: #061926; }
+    h1 { margin: 36px 0 25px; line-height: 1.03; letter-spacing: -.056em; }
+    p { margin: 0; line-height: 1.4; letter-spacing: -.02em; }
+    #repository {
+      width: 1280px; height: 640px; padding-left: 82px; color: #f4fcff;
+      background: radial-gradient(ellipse 48% 82% at 81% 46%,#0d5367 0,#082b40 48%,transparent 90%), #061926;
+    }
+    #repository::before, #generator::before {
+      content: ""; position: absolute; inset: 0; z-index: -2;
+      background: radial-gradient(circle, #75c5d04f 1px, transparent 1.5px) 0 0 / 25px 25px;
+      mask-image: linear-gradient(90deg,transparent 24%,black 80%);
+    }
+    #repository header { font: bold 19px 'Liberation Mono', monospace; letter-spacing: .07em; color: #9dd8e1; }
+    #repository header b { color: #5de5dd; }
+    #repository h1 { font-size: 85px; }
+    #repository h1 span { color: #61ecda; }
+    #repository p { color: #c2d7df; font-size: 30px; }
+    #stack { position: absolute; right: 0; top: 0; z-index: -1; mask-image: linear-gradient(90deg,transparent,black 9%); }
+    #generator {
+      width: 1200px; height: 630px; padding-left: 70px; color: #0b2430;
+      background: radial-gradient(ellipse 50% 85% at 76% 52%,#a6eadc 2%,transparent 90%),linear-gradient(115deg,#f6fcfb,#e4f5f4);
+    }
+    #generator::before { background-image: radial-gradient(circle,#297a8161 1px,transparent 1.6px); }
+    #generator header { font-size: 23px; font-weight: bold; letter-spacing: -.04em; }
+    #generator h1 { font-size: 71px; margin: 41px 0 24px; }
+    #generator h1 span { color: #087d70; }
+    #generator p { color: #3c5863; font-size: 27px; }
+    .deck { position: absolute; display: grid; top: 164px; right: 105px; width: 474px; }
+    .deck > * { grid-area: 1 / 1; width: 100%; border-radius: 15px; box-shadow: 0 18px 32px #052b3b36, 0 2px 4px #052b3b24; }
+    .deck div { display: flex; gap: 12px; font: bold 18px/29px Arial; text-transform: capitalize; padding: 17px 22px; background: var(--bg); color: var(--accent); }
+    .deck div svg { width: 29px; height: 29px; fill: var(--accent); color: var(--bg); }
+    .deck div:first-child { transform: translate(23px,-38px) rotate(10deg); }
+    .deck div:nth-child(2) { transform: translate(5px,0) rotate(2deg); }
+    .deck img { transform: translate(-12px,34px) rotate(-6deg); }
+    .palette {
+      position: relative; margin-top: 37px; display: inline-flex; gap: 16px; padding: 14px 18px;
+      border-radius: 19px; background: white; box-shadow: 0 8px 22px #13455918,0 1px 3px #12394918;
+    }
+    .palette i { display: block; border-radius: 50%; width: 34px; height: 34px; background: var(--swatch); }
+    .palette i:nth-child(3) { outline: 2.5px solid #0c3940; outline-offset: 3px; }
+    .cursor { position: absolute; width: 38px; left: 144px; top: 40px; filter: drop-shadow(0 4px 3px #07343333); }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="mark" viewBox="0 0 34 34">
+      <rect width="34" height="34" rx="9"/>
+      <path d="M9 24v-7m8 7V9m8 15V13" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/>
+    </symbol>
+  </svg>
+  <section id="repository">
+    <div>
+      <header><svg><use href="#mark"/></svg> GITHUB ACTIONS <b>+</b> CLI</header>
+      <h1>Code Statistics<br><span>Analyzer</span></h1>
+      <p>Track lines of code, languages and growth<br>across your GitHub projects.</p>
+    </div>
+    <img id="stack" src="{{stack}}" alt="">
+  </section>
+  <section id="generator">
+    <div>
+      <header><svg><use href="#mark"/></svg> Code Statistics Analyzer</header>
+      <h1>GitHub Profile<br><span>Card Generator</span></h1>
+      <p>6 themes. 3 layouts. Live preview.</p>
+      <div class="palette">
+        {{swatches}}
+        <svg class="cursor" viewBox="0 0 40 46" aria-hidden="true">
+          <path fill="#0a2836" stroke="#fff" stroke-linejoin="round" stroke-width="3" d="M3 3 35 22 22 25 31 39 23 44 14 29 5 38Z"/>
+        </svg>
+      </div>
+    </div>
+    <div class="deck">{{themes}}<img src="{{card}}" alt=""></div>
+  </section>
+</body>
+</html>

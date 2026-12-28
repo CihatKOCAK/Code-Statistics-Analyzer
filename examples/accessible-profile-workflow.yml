@@ -28,7 +28,7 @@ jobs:
       # Approve publication of aggregate counts and language shares only.
       # Without CSA_PRIVATE_TOKEN the same card counts public projects only.
       - name: Count public and optional private repositories
-        uses: CihatKOCAK/Code-Statistics-Analyzer@d867b52f3dfeebef17c29dd29b0f15d69ecc848d
+        uses: CihatKOCAK/Code-Statistics-Analyzer@626bf848df40373f1b9e0b6308df149db274aef6
         id: statistics
         with:
           username: ${{ github.repository_owner }}

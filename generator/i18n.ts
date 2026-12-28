@@ -61,6 +61,8 @@ const translations: Readonly<Record<string, string>> = {
   'Embed code': 'Ekleme kodu',
   'Embed format': 'Ekleme biçimi',
   Copy: 'Kopyala',
+  'For automatic updates, choose GitHub Actions. Use this Markdown only for a manually saved SVG.':
+    'Otomatik güncelleme için GitHub Actions’ı seçin. Bu Markdown kodunu yalnızca SVG’yi elle kaydediyorsanız kullanın.',
   'Save the SVG as': 'SVG dosyasını deponuzda',
   'in your repository, then paste this line into your README.':
     'yoluna kaydedin. Ardından bu satırı README dosyanıza yapıştırın.',
@@ -84,8 +86,8 @@ const translations: Readonly<Record<string, string>> = {
   'Totals and language shares become public. This workflow updates only the SVG. It does not write a README or history. An invalid token stops the update.':
     'Toplamlar ve dil oranları herkese açık olur. Bu iş akışı yalnızca SVG’yi günceller. README’ye veya ölçüm geçmişine yazmaz. Geçersiz anahtar güncellemeyi durdurur.',
   'Create a token on GitHub': 'GitHub’da anahtar oluştur',
-  'Paste these markers once in your README. The workflow commits public history even if the chart is hidden.':
-    'Bu işaretleri README dosyanıza bir kez yapıştırın. Grafiği gizleseniz de iş akışı ölçüm geçmişini herkese açık olarak depoya kaydeder.',
+  'Replace any existing card link with these two markers in README.md. The workflow saves public history even if the chart is hidden.':
+    'Bu iki işareti README.md dosyanıza ekleyin. Kart bağlantısı varsa yerine bu işaretleri koyun. Grafiği gizleseniz de ölçüm geçmişi herkese açık olarak kaydedilir.',
   'Paste this image link into your README. Remove any older workflow that writes the same card.':
     'Bu görsel bağlantısını README dosyanıza yapıştırın. Aynı kartı güncelleyen eski bir iş akışı varsa kaldırın.',
   'Save the workflow in your profile repository at': 'İş akışını profil deponuzda',

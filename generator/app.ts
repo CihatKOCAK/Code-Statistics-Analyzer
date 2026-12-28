@@ -19,6 +19,10 @@ const card = element<HTMLImageElement>('card');
 const growth = input('growth');
 const file = input('file');
 const dataLabel = element('data-label');
+const instructions = element<HTMLDialogElement>('instructions');
+const username = input('username');
+const profile = element<HTMLAnchorElement>('repo-link');
+const command = element('scan-command');
 let stats = measured;
 let workflow = '';
 let toastTimer: number;
@@ -110,6 +114,7 @@ function useData(report: Statistics) {
   const sample = stats === measured;
   dataLabel.textContent = sample ? 'Sample data' : 'Imported data';
   element('sample').hidden = sample;
+  element('use-stats').hidden = !sample;
   growth.disabled = !stats.growth;
   element('no-growth').hidden = !growth.disabled;
   if (!form.querySelector('input[name=metrics]:checked:enabled')) {
@@ -128,7 +133,8 @@ file.onchange = async () => {
     if (selected.size > maxReportBytes) throw new Error('Choose a JSON report up to 2 MiB.');
     useData(parseReport(await selected.text()));
   } catch (error) {
-    showError(error instanceof Error ? error.message : 'Cannot open this report.');
+    const message = error instanceof Error ? error.message : 'Cannot open this report.';
+    showError(`${message} The preview still uses ${dataLabel.textContent?.toLowerCase()}.`);
   }
 };
 
@@ -148,7 +154,42 @@ toggle('md', 'yaml', (actions) => {
   element('actions').hidden = !actions;
 });
 
-element('guide').onclick = () => element<HTMLDialogElement>('instructions').showModal();
+// Personalize setup instructions locally. Neither the template nor the card needs a login.
+function setupInstructions() {
+  element('command-feedback').textContent = '';
+  const raw = username.value.trim();
+  const login = raw.replace(/^@/, '');
+  const valid = /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i.test(login);
+  const invalid = !!raw && !valid;
+  username.setAttribute('aria-invalid', String(invalid));
+  element('login-error').hidden = !invalid;
+  element('repo-label').hidden = valid;
+  profile.hidden = !valid;
+  profile.removeAttribute('href');
+  profile.textContent = '';
+  if (valid) {
+    profile.textContent = `${login}/${login}`;
+    profile.href = `https://github.com/${login}/${login}`;
+  }
+  element('replace-login').hidden = valid;
+  command.textContent = `node dist/cli.js github --username ${valid ? login : 'YOUR_LOGIN'} --format json --history history.json --output report.json`;
+  element<HTMLButtonElement>('copy-command').disabled = !valid;
+}
+
+username.oninput = setupInstructions;
+setupInstructions();
+element('guide').onclick = element('use-stats').onclick = () => instructions.showModal();
+element('choose-report').onclick = () => {
+  instructions.close();
+  file.click();
+};
+element('show-actions').onclick = () => {
+  instructions.close();
+  const yaml = element('yaml');
+  yaml.click();
+  yaml.focus({ preventScroll: true });
+  yaml.scrollIntoView({ block: 'center' });
+};
 element('expand-card').onclick = () => {
   const image = element<HTMLImageElement>('large-card');
   image.src = card.src;
@@ -156,10 +197,11 @@ element('expand-card').onclick = () => {
   element<HTMLDialogElement>('large').showModal();
 };
 
-async function copy(text: string) {
+async function copy(text: string, feedback?: HTMLElement) {
   try {
     await navigator.clipboard.writeText(text);
-    notify('Copied to clipboard');
+    if (feedback) feedback.textContent = 'Command copied';
+    else notify('Copied to clipboard');
   } catch {
     const dialog = element<HTMLDialogElement>('manual');
     const field = element<HTMLTextAreaElement>('copy-text');
@@ -174,6 +216,8 @@ element('markers').textContent = markers;
 element('copy-md').onclick = () => copy(markdown);
 element('copy-markers').onclick = () => copy(markers);
 element('copy-yaml').onclick = () => copy(workflow);
+element('copy-command').onclick = () =>
+  copy(command.textContent ?? '', element('command-feedback'));
 function download(url: string, filename: string) {
   const a = document.createElement('a');
   a.href = url;

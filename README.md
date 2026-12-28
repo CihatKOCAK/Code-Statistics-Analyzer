@@ -17,18 +17,31 @@ chart. Weekly and monthly changes appear as you build up
 
 ## GitHub Profile Card Generator
 
-Try all six themes and three templates in a live preview. From a checkout
-of this project with Node.js 24, build the standalone page once.
+Try all six themes and three templates in a live preview. The generator
+works as a static GitHub Pages site or a single file you can open offline.
+Both use the same SVG renderer as the CLI and Action.
+
+From a checkout with Node.js 24, install the dependencies once.
 
 ```sh
 npm ci --ignore-scripts
-npm run generator
 ```
 
-Open **`build/profile-card-generator.html`** in your browser. The page works
-offline and uses the same SVG renderer as the CLI and Action. Adjust the
-title, card width and visible metrics. The sun and moon buttons change
-only the preview background.
+| Goal | Command | Result |
+| --- | --- | --- |
+| Preview the project site locally | `npm run pages:preview` | Open [the local site](http://127.0.0.1:4173/Code-Statistics-Analyzer/) while the command runs. |
+| Build static files for GitHub Pages | `npm run pages` | `build/pages/` contains a self-contained `index.html` and an empty `.nojekyll` file. |
+| Open the generator offline | `npm run generator` | Open `build/profile-card-generator.html` directly in your browser. |
+
+The [Pages entry file](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site)
+is at the root of `build/pages/`. Use only that directory as the site
+artifact. None of the commands deploys files or changes GitHub settings.
+The local server listens on the loopback address. Stop it with Ctrl+C.
+
+Choose **Use my stats** to see the setup options. An optional username
+personalizes the repository link and CLI command locally. The page does
+not request tokens or fetch your repositories. Adjust the title, width
+and visible metrics. The sun and moon change only the preview background.
 
 The initial preview and download use sample data. To see your own numbers,
 select **Import JSON** and choose a complete CLI report. For example, run

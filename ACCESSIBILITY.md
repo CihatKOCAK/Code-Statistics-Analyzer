@@ -5,7 +5,7 @@ the results without relying on colors or charts.
 
 ## Using the analyzer
 
-- Open the [offline generator](README.md#github-profile-card-generator)
+- Open the [profile card generator](README.md#github-profile-card-generator)
   in a browser with JavaScript, SVG and native dialog support. Controls
   have labels and visible keyboard focus. The preview's alternative text
   updates when you change the settings or import a report.

@@ -31,6 +31,8 @@
     "test": "vitest run",
     "build": "tsc -p tsconfig.build.json",
     "generator": "node scripts/build-generator.ts",
+    "pages": "node scripts/build-generator.ts --pages",
+    "pages:preview": "npm run pages && node scripts/preview-pages.ts",
     "examples": "node scripts/examples.ts",
     "package": "npm run build && npm run examples && npm pack --ignore-scripts && node scripts/check-package.ts"
   },

@@ -71,9 +71,9 @@ export async function scan(
           throw new Error();
         }
         const deadline = AbortSignal.any([signal, AbortSignal.timeout(120_000)]);
-        const { dir, revision } = await collect(source, work, deadline);
+        const { dir, revision, cssSources } = await collect(source, work, deadline);
         stage = 'analysis';
-        const result = await analyze(scc, dir, deadline);
+        const result = await analyze(scc, dir, deadline, cssSources);
         deadline.throwIfAborted();
         let code = 0;
         for (const row of result) {

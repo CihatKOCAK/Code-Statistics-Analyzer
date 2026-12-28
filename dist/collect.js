@@ -1,6 +1,7 @@
 import { isUtf8 } from 'node:buffer';
 import { lstat, mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
+import { isVendoredScript, linksSiblingMap, mappedSource } from './artifacts.js';
 import { run } from './process.js';
 const MiB = 1024 * 1024;
 const ignoredDirs = new Set([
@@ -60,6 +61,7 @@ export function selectFiles(tree) {
     if (records.pop() !== '' || records.length > 50_000)
         throw new Error('Invalid or oversized tree.');
     const selected = [];
+    const maps = [];
     let bytes = 0;
     for (const record of records) {
         // Never materialize symlinks or gitlinks, even if they resemble source files.
@@ -74,15 +76,27 @@ export function selectFiles(tree) {
             throw new Error('Unsafe Git path.');
         }
         const name = parts.pop();
-        if (parts.some((p) => ignoredDirs.has(p.toLowerCase())) ||
-            artifacts.test(name) ||
-            nonSource.test(name))
+        if (parts.some((p) => ignoredDirs.has(p.toLowerCase())) || artifacts.test(name))
             continue;
         const size = Number(match[2]);
+        const blob = { path, id: match[1], size };
+        if (path.endsWith('.css.map') && size <= MiB)
+            maps.push(blob);
+        if (nonSource.test(name))
+            continue;
         bytes += size;
         if (size > 16 * MiB || bytes > 256 * MiB)
             throw new Error('Source byte limit exceeded.');
-        selected.push({ path, id: match[1], size });
+        selected.push(blob);
+    }
+    // Only inspect companion maps for selected stylesheets, within a separate metadata budget.
+    const styles = new Set(selected.filter((f) => f.path.endsWith('.css')).map((f) => f.path));
+    let budget = 8 * MiB;
+    for (const map of maps) {
+        if (map.size <= budget && styles.has(map.path.slice(0, -4))) {
+            selected.push(map);
+            budget -= map.size;
+        }
     }
     return selected;
 }
@@ -129,14 +143,16 @@ export async function collect(source, work, signal) {
         }
         return null;
     });
+    const cssSources = new Map();
     if (!head)
-        return { dir, revision: null };
+        return { dir, revision: null, cssSources };
     if (typeof source !== 'string' &&
         (await git(['symbolic-ref', 'HEAD'])).toString().trimEnd() !== `refs/heads/${source.branch}`) {
         throw new Error('Default branch changed during discovery.');
     }
     const revision = head.toString().trim();
     const files = selectFiles(await git(['ls-tree', '-rzl', '--full-tree', revision]));
+    const linked = new Set();
     let index = 0;
     while (index < files.length) {
         const start = index;
@@ -159,6 +175,20 @@ export async function collect(source, work, signal) {
                 throw new Error('Truncated Git blob.');
             if (bytes.subarray(0, 80).toString().startsWith('version https://git-lfs.github.com/spec/'))
                 continue;
+            if (file.path.endsWith('.css.map')) {
+                // Maps always come after source files. They never enter the scc tree.
+                const css = file.path.slice(0, -4);
+                if (linked.has(css)) {
+                    const source = mappedSource(css, bytes);
+                    if (source)
+                        cssSources.set(css, source);
+                }
+                continue;
+            }
+            if (file.path.endsWith('.css') && linksSiblingMap(file.path, bytes))
+                linked.add(file.path);
+            if (/\.[cm]?js$/i.test(file.path) && isVendoredScript(bytes))
+                continue;
             const path = join(dir, file.path);
             await mkdir(dirname(path), { recursive: true });
             await writeFile(path, bytes, { flag: 'wx', mode: 0o600 });
@@ -166,5 +196,5 @@ export async function collect(source, work, signal) {
         if (offset !== data.length)
             throw new Error('Unexpected Git batch data.');
     }
-    return { dir, revision };
+    return { dir, revision, cssSources };
 }

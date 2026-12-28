@@ -1,6 +1,7 @@
 import { isUtf8 } from 'node:buffer';
 import { lstat, mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
+import { isVendoredScript, linksSiblingMap, mappedSource } from './artifacts.js';
 import { run } from './process.js';
 import type { Repository } from './types.js';
 
@@ -71,6 +72,7 @@ export function selectFiles(tree: Buffer): Blob[] {
   if (records.pop() !== '' || records.length > 50_000)
     throw new Error('Invalid or oversized tree.');
   const selected: Blob[] = [];
+  const maps: Blob[] = [];
   let bytes = 0;
   for (const record of records) {
     // Never materialize symlinks or gitlinks, even if they resemble source files.
@@ -83,16 +85,23 @@ export function selectFiles(tree: Buffer): Blob[] {
       throw new Error('Unsafe Git path.');
     }
     const name = parts.pop() as string;
-    if (
-      parts.some((p) => ignoredDirs.has(p.toLowerCase())) ||
-      artifacts.test(name) ||
-      nonSource.test(name)
-    )
-      continue;
+    if (parts.some((p) => ignoredDirs.has(p.toLowerCase())) || artifacts.test(name)) continue;
     const size = Number(match[2]);
+    const blob = { path, id: match[1] as string, size };
+    if (path.endsWith('.css.map') && size <= MiB) maps.push(blob);
+    if (nonSource.test(name)) continue;
     bytes += size;
     if (size > 16 * MiB || bytes > 256 * MiB) throw new Error('Source byte limit exceeded.');
-    selected.push({ path, id: match[1] as string, size });
+    selected.push(blob);
+  }
+  // Only inspect companion maps for selected stylesheets, within a separate metadata budget.
+  const styles = new Set(selected.filter((f) => f.path.endsWith('.css')).map((f) => f.path));
+  let budget = 8 * MiB;
+  for (const map of maps) {
+    if (map.size <= budget && styles.has(map.path.slice(0, -4))) {
+      selected.push(map);
+      budget -= map.size;
+    }
   }
   return selected;
 }
@@ -151,7 +160,8 @@ export async function collect(source: Repository | string, work: string, signal:
     }
     return null;
   });
-  if (!head) return { dir, revision: null };
+  const cssSources = new Map<string, string>();
+  if (!head) return { dir, revision: null, cssSources };
   if (
     typeof source !== 'string' &&
     (await git(['symbolic-ref', 'HEAD'])).toString().trimEnd() !== `refs/heads/${source.branch}`
@@ -160,6 +170,7 @@ export async function collect(source: Repository | string, work: string, signal:
   }
   const revision = head.toString().trim();
   const files = selectFiles(await git(['ls-tree', '-rzl', '--full-tree', revision]));
+  const linked = new Set<string>();
   let index = 0;
   while (index < files.length) {
     const start = index;
@@ -181,11 +192,22 @@ export async function collect(source: Repository | string, work: string, signal:
       if (data[offset++] !== 10) throw new Error('Truncated Git blob.');
       if (bytes.subarray(0, 80).toString().startsWith('version https://git-lfs.github.com/spec/'))
         continue;
+      if (file.path.endsWith('.css.map')) {
+        // Maps always come after source files. They never enter the scc tree.
+        const css = file.path.slice(0, -4);
+        if (linked.has(css)) {
+          const source = mappedSource(css, bytes);
+          if (source) cssSources.set(css, source);
+        }
+        continue;
+      }
+      if (file.path.endsWith('.css') && linksSiblingMap(file.path, bytes)) linked.add(file.path);
+      if (/\.[cm]?js$/i.test(file.path) && isVendoredScript(bytes)) continue;
       const path = join(dir, file.path);
       await mkdir(dirname(path), { recursive: true });
       await writeFile(path, bytes, { flag: 'wx', mode: 0o600 });
     }
     if (offset !== data.length) throw new Error('Unexpected Git batch data.');
   }
-  return { dir, revision };
+  return { dir, revision, cssSources };
 }

@@ -76,24 +76,92 @@ export async function installScc(dir: string, signal: AbortSignal) {
   return path;
 }
 
-export function parseScc(output: string): Language[] {
-  const rows: unknown = JSON.parse(output);
-  if (!Array.isArray(rows)) throw new Error('Invalid scc report.');
-  return rows
-    .map(({ Name, Count, Code, Comment, Blank, Lines }) => {
-      if (
-        typeof Name !== 'string' ||
-        !Name ||
-        ![Count, Code, Comment, Blank, Lines].every((n) => Number.isSafeInteger(n) && n >= 0) ||
-        Lines !== Code + Comment + Blank
-      )
-        throw new Error('Invalid scc counts.');
-      return { name: Name, files: Count, code: Code, comments: Comment, blanks: Blank };
-    })
-    .filter((row) => !['License', 'Properties File', 'INI'].includes(row.name));
+interface SccCounts {
+  Code: number;
+  Comment: number;
+  Blank: number;
+  Lines: number;
 }
 
-export async function analyze(executable: string, dir: string, signal: AbortSignal) {
+function validate({ Code, Comment, Blank, Lines }: SccCounts) {
+  if (
+    ![Code, Comment, Blank, Lines].every((n) => Number.isSafeInteger(n) && n >= 0) ||
+    Lines !== Code + Comment + Blank
+  )
+    throw new Error('Invalid scc counts.');
+}
+
+type SccFile = SccCounts & { Location: string };
+type SccRow = SccCounts & { Name: string; Count: number; Files: SccFile[] };
+
+function filePath(file: SccFile) {
+  return file.Location.replaceAll('\\', '/').replace(/^\.\//, '');
+}
+
+export function parseScc(output: string, cssSources?: ReadonlyMap<string, string>): Language[] {
+  const rows: SccRow[] = JSON.parse(output);
+  if (!Array.isArray(rows)) throw new Error('Invalid scc report.');
+  const counted = new Set<string>();
+  for (const row of rows) {
+    validate(row);
+    if (
+      typeof row.Name !== 'string' ||
+      !row.Name ||
+      !Number.isSafeInteger(row.Count) ||
+      row.Count < 0
+    )
+      throw new Error('Invalid scc language.');
+    if (!cssSources?.size) continue;
+    if (!Array.isArray(row.Files) || row.Files.length !== row.Count)
+      throw new Error('Incomplete scc file list.');
+    let code = 0,
+      comments = 0,
+      blanks = 0;
+    for (const file of row.Files) {
+      validate(file);
+      code += file.Code;
+      comments += file.Comment;
+      blanks += file.Blank;
+      if (file.Code > 0) counted.add(filePath(file));
+    }
+    if (code !== row.Code || comments !== row.Comment || blanks !== row.Blank)
+      throw new Error('Inconsistent scc file totals.');
+  }
+
+  const result: Language[] = [];
+  for (const row of rows) {
+    if (['License', 'Properties File', 'INI'].includes(row.Name)) continue;
+    // An ignored, empty or generated preprocessor input cannot replace the output.
+    if (row.Name === 'CSS' && cssSources?.size) {
+      for (const file of row.Files) {
+        const source = cssSources.get(filePath(file));
+        if (!source || !counted.has(source)) continue;
+        row.Count--;
+        row.Code -= file.Code;
+        row.Comment -= file.Comment;
+        row.Blank -= file.Blank;
+        row.Lines -= file.Lines;
+      }
+      validate(row);
+      if (!row.Count) continue;
+    }
+    result.push({
+      name: row.Name,
+      files: row.Count,
+      code: row.Code,
+      comments: row.Comment,
+      blanks: row.Blank,
+    });
+  }
+  return result;
+}
+
+export async function analyze(
+  executable: string,
+  dir: string,
+  signal: AbortSignal,
+  cssSources?: ReadonlyMap<string, string>,
+) {
   const output = await run(
     executable,
     [
@@ -102,6 +170,7 @@ export async function analyze(executable: string, dir: string, signal: AbortSign
       '--no-min-gen',
       '--no-complexity',
       '--no-cocomo',
+      ...(cssSources?.size ? ['--by-file'] : []),
       '--format',
       'json',
       '.',
@@ -109,5 +178,5 @@ export async function analyze(executable: string, dir: string, signal: AbortSign
     dir,
     signal,
   );
-  return parseScc(output.toString());
+  return parseScc(output.toString(), cssSources);
 }

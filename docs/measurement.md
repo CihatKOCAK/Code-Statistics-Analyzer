@@ -30,6 +30,16 @@ historical README values or commit churn enter the calculation.
   Tests are included. [Engine settings](../src/scc.ts) also exclude License,
   INI and Properties File classifications. Recognized markup, stylesheets,
   XML, YAML and scripts count. Identical sources in two projects count twice.
+- [Artifact checks](../src/artifacts.ts) omit exact copies of known JavaScript
+  distributions by SHA-256. The initial entry matches the published
+  `vanilla-tilt@1.7.2` file `dist/vanilla-tilt.js`. A matching name or license
+  header alone has no effect. Modified copies and other releases can still count.
+- A stylesheet such as `layout.css` is omitted only when its final source map
+  comment points to `layout.css.map`, that sibling Git blob identifies the CSS
+  output and a single matching `.scss`, `.sass` or `.less` source, and scc counted
+  code in that source. Missing or ambiguous evidence leaves the CSS in scope.
+  Only version 3 maps up to 1 MiB each and 8 MiB per repository are inspected.
+  No map paths or URLs are opened. Maps themselves never count as source.
 - [scc v4.1.0](https://github.com/boyter/scc/tree/v4.1.0) applies .gitignore,
   .ignore and .sccignore rules to the staged snapshot, including tracked files.
   Its --no-min-gen heuristics look for generated markers and high average line

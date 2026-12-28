@@ -1,4 +1,5 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { recordHistory } from '../src/history.ts';
 import { renderBadge, renderCard } from '../src/render.ts';
 import type { Statistics } from '../src/types.js';
 
@@ -28,3 +29,34 @@ for (const theme of ['light', 'dark'] as const) {
   writeFileSync(`examples/card-${theme}.svg`, card);
 }
 writeFileSync('examples/badge.svg', renderBadge(sample));
+
+// Synthetic Monday measurements include a decline and a flat week.
+const totals = [
+  102800,
+  107100,
+  106200,
+  112400,
+  115250,
+  115250,
+  119050,
+  117840,
+  122000,
+  121200,
+  125300,
+  sample.code,
+];
+let series: string | undefined;
+for (const [week, code] of totals.entries()) {
+  const date = new Date(Date.UTC(2026, 0, 5 + week * 7)).toISOString().slice(0, 10);
+  const { content, growth } = recordHistory(series, 'sample', { date, code });
+  series = content;
+  if (week === totals.length - 1) {
+    for (const theme of ['light', 'dark'] as const) {
+      const card = renderCard(
+        { ...sample, growth },
+        { theme, title: 'Code statistics · Sample data' },
+      );
+      writeFileSync(`examples/growth-${theme}.svg`, card);
+    }
+  }
+}

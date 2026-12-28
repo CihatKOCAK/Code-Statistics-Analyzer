@@ -35,6 +35,7 @@ export interface Growth {
 }
 
 export interface Statistics extends Counts {
+  growth?: Growth;
   includesPrivate?: true;
   analyzed: number;
   excluded: number;

@@ -5,6 +5,8 @@ const themes = {
         border: '#d6deea',
         background: '#ffffff',
         accent: '#2557ce',
+        positive: '#007557',
+        negative: '#b43647',
         colors: ['#009884', '#ef9724', '#9461dd', '#e35878', '#8c9aad'],
     },
     dark: {
@@ -13,6 +15,8 @@ const themes = {
         border: '#2c3b54',
         background: '#101a2b',
         accent: '#80adff',
+        positive: '#56dbb3',
+        negative: '#ff98a2',
         colors: ['#37d8b7', '#ffc066', '#bc95ff', '#ff809c', '#7285a0'],
     },
 };
@@ -35,6 +39,8 @@ function validate(stats) {
     if (stats.languages.reduce((total, l) => total + l.code, 0) !== stats.code) {
         throw new Error('Language counts do not match total lines of code.');
     }
+    if (stats.growth && stats.growth.points.at(-1)?.code !== stats.code)
+        throw new Error('History does not match the current total.');
 }
 function xml(value) {
     return value
@@ -67,14 +73,28 @@ function label(value, width, size, bold = false) {
 }
 const number = new Intl.NumberFormat('en-US').format;
 const font = 'system-ui, -apple-system, Segoe UI, Arial, sans-serif';
+const signed = new Intl.NumberFormat('en-US', {
+    signDisplay: 'exceptZero',
+    maximumFractionDigits: 2,
+}).format;
+function describeChange(name, change) {
+    if (!change)
+        return `${name} change unavailable.`;
+    const percent = change.percent === null ? '' : ` (${signed(change.percent)}%)`;
+    const unit = Math.abs(change.lines) === 1 ? 'line' : 'lines';
+    return `${name} change ${signed(change.lines)} ${unit}${percent} since ${change.date}.`;
+}
+function summary({ weekly, monthly }) {
+    return `${describeChange('Weekly', weekly)} ${describeChange('Monthly', monthly)}`;
+}
 export function renderText(stats, local = false) {
     validate(stats);
     const lines = stats.code === 1 ? 'line' : 'lines';
     const repos = stats.analyzed === 1 ? 'repository' : 'repositories';
-    if (local)
-        return `Local scan found ${number(stats.code)} ${lines} of source code across ${number(stats.analyzed)} ${repos}.`;
     const scope = stats.includesPrivate ? 'selected' : 'public';
-    return `My ${scope} repositories contain ${number(stats.code)} ${lines} of source code across ${number(stats.analyzed)} ${repos}.`;
+    const subject = local ? 'Local scan found' : `My ${scope} repositories contain`;
+    const sentence = `${subject} ${number(stats.code)} ${lines} of source code across ${number(stats.analyzed)} ${repos}.`;
+    return stats.growth ? `${sentence} ${summary(stats.growth)}` : sentence;
 }
 export function renderBadge(stats, options = {}) {
     validate(stats);
@@ -142,16 +162,113 @@ function distribution(stats, width, { accent, colors, muted, border }) {
     ${legend.join('\n    ')}`,
     };
 }
+const shortDate = new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+}).format;
+const fullDate = new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+}).format;
+const coordinate = (value) => Math.round(value * 100) / 100;
+function growthChart({ points, weekly, monthly }, width, theme) {
+    const { border, muted, background, accent } = theme;
+    const first = points[0];
+    const last = points.at(-1);
+    if (!first || !last || points.length > 366)
+        throw new Error('Invalid history length.');
+    const samples = points.map(({ date, code }) => ({ when: Date.parse(date), code }));
+    if (samples.some(({ code, when }, i) => !Number.isSafeInteger(code) ||
+        code < 0 ||
+        !Number.isFinite(when) ||
+        (i > 0 && when <= (samples[i - 1]?.when ?? -Infinity))))
+        throw new Error('Invalid history point.');
+    const start = Date.parse(first.date);
+    const end = Date.parse(last.date);
+    const a = new Date(start).getUTCFullYear(), b = new Date(end).getUTCFullYear();
+    const years = a === b ? String(b) : `${a}–${b}`;
+    const parts = [
+        `<path stroke="${border}" d="M0 0H${width}"/>`,
+        `<text y="29" font-size="15" font-weight="600">Code growth</text>`,
+        `<text x="${width}" y="29" font-size="12" fill="${muted}" text-anchor="end">${points.length === 1 ? fullDate(end) : `${points.length} snapshots · ${years}`}</text>`,
+    ];
+    let footer = 0;
+    if (points.length === 1) {
+        parts.push(`<circle cx="5" cy="55" r="4" fill="${accent}"/>`, `<text x="17" y="59" font-size="12" fill="${muted}">First snapshot · ${number(last.code)} lines</text>`);
+        footer = 81;
+    }
+    else {
+        const codes = points.map((p) => p.code);
+        let low = Math.min(...codes), high = Math.max(...codes);
+        if (low === high) {
+            const padding = Math.max(1, Math.round(low * 0.05));
+            low = Math.max(0, low - padding);
+            high = Math.min(Number.MAX_SAFE_INTEGER, high + padding);
+        }
+        const left = number(high).length * 7 + 9;
+        const right = width - 7;
+        const bottom = 154;
+        const x = (date) => coordinate(left + ((date - start) / (end - start)) * (right - left));
+        const y = (value) => coordinate(bottom - ((value - low) / (high - low)) * 98);
+        const ticks = new Set([high, low + Math.round((high - low) / 2), low]);
+        for (const tick of ticks) {
+            parts.push(`<text x="${left - 10}" y="${y(tick) + 4}" font-size="11" fill="${muted}" text-anchor="end">${number(tick)}</text>`, `<path d="M${left} ${y(tick)}H${right}" stroke="${border}" stroke-dasharray="3 4"/>`);
+        }
+        // Plot elapsed UTC days, preserving the spacing between irregular observations.
+        const line = samples.map(({ code, when }) => `${x(when)} ${y(code)}`).join('L');
+        parts.push(`<linearGradient id="growth-fill" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="${accent}" stop-opacity=".24"/>
+      <stop offset="1" stop-color="${accent}" stop-opacity=".015"/>
+    </linearGradient>`, `<path d="M${line}V${bottom + 5}H${left}Z" fill="url(#growth-fill)"/>`, `<path d="M${line}" stroke="${accent}" stroke-linejoin="round" stroke-width="2.5" fill="none"/>`);
+        let previousLabel = -Infinity;
+        for (const { when, code } of samples) {
+            const cx = x(when), cy = y(code);
+            if (when === end) {
+                parts.push(`<circle cx="${cx}" cy="${cy}" r="7" fill="${accent}" opacity=".18"/>`);
+            }
+            if (when === end || points.length <= (right - left) / 14) {
+                parts.push(`<circle cx="${cx}" cy="${cy}" r="${when === end ? 4.5 : 3}" fill="${when === end ? accent : background}" stroke="${when === end ? background : accent}" stroke-width="1.7"><title>${fullDate(when)} · ${number(code)} lines</title></circle>`);
+            }
+            if (when === start || when === end || (cx - previousLabel >= 72 && right - cx >= 80)) {
+                const anchor = when === start ? 'start' : when === end ? 'end' : 'middle';
+                parts.push(`<text x="${cx}" y="178" text-anchor="${anchor}" font-size="11" fill="${muted}">${shortDate(when)}</text>`);
+                previousLabel = cx;
+            }
+        }
+        footer = 203;
+    }
+    const half = width / 2;
+    parts.push(`<path d="M${half} ${footer}v44" stroke="${border}"/>`);
+    for (const [i, name, change] of [
+        [0, 'Weekly', weekly],
+        [1, 'Monthly', monthly],
+    ]) {
+        const x = i * (half + (width < 400 ? 12 : 20));
+        const date = change ? ` · since ${shortDate(Date.parse(change.date))}` : '';
+        const delta = change ? signed(change.lines) : 'No baseline';
+        const percent = change && change.percent !== null ? `(${signed(change.percent)}%)` : '';
+        const color = !change?.lines ? muted : change.lines > 0 ? theme.positive : theme.negative;
+        const size = Math.min(change ? 18 : 14, (width - x - (i === 0 ? half : 0) - 10) / (0.66 * (delta + percent).length));
+        parts.push(`<text x="${x}" y="${footer + 11}" font-size="12" fill="${muted}">${name}${date}</text>`, `<text x="${x}" y="${footer + 38}" fill="${color}" font-size="${coordinate(size)}" font-weight="600">${delta}<tspan dx="6" font-size="${coordinate(size * 0.8)}">${percent}</tspan></text>`);
+    }
+    return { height: footer + 44, svg: parts.join('\n    ') };
+}
 const allMetrics = ['code', 'repositories', 'files', 'languages', 'distribution'];
 export function renderCard(stats, options = {}) {
     validate(stats);
-    const { width = 560, title = 'Code statistics', metrics = allMetrics } = options;
+    const availableMetrics = stats.growth ? [...allMetrics, 'growth'] : allMetrics;
+    const { width = 560, title = 'Code statistics', metrics = availableMetrics } = options;
+    if (!stats.growth && metrics.includes('growth'))
+        throw new Error('The growth metric requires a history file.');
     if (!Number.isInteger(width) || width < 360 || width > 1000)
         throw new Error('Expected width of 360–1000 px.');
     if (!metrics.length ||
         new Set(metrics).size !== metrics.length ||
-        metrics.some((id) => !allMetrics.includes(id))) {
-        throw new Error(`Choose distinct metrics from ${allMetrics.join(', ')}.`);
+        metrics.some((id) => !availableMetrics.includes(id))) {
+        throw new Error(`Choose distinct metrics from ${availableMetrics.join(', ')}.`);
     }
     const theme = palette(options);
     const { text, muted, border, background, accent } = theme;
@@ -196,6 +313,12 @@ export function renderCard(stats, options = {}) {
         parts.push(`<g transform="translate(0 ${y})">\n    ${bar.svg}\n  </g>`);
         y += bar.height + 22;
     }
+    const growth = metrics.includes('growth') ? stats.growth : undefined;
+    if (growth) {
+        const chart = growthChart(growth, inner, theme);
+        parts.push(`<g transform="translate(0 ${y})">\n    ${chart.svg}\n  </g>`);
+        y += chart.height + 22;
+    }
     if (options.attribution) {
         parts.push(`<path d="M0 ${y - 6}h${inner}" stroke="${border}"/>`, `<text y="${y + 18}" font-size="12" fill="${muted}">Generated by Code Statistics Analyzer</text>`);
         y += 38;
@@ -204,6 +327,7 @@ export function renderCard(stats, options = {}) {
     const description = [
         ...(hero ? [`${number(stats.code)} lines of source code`] : []),
         ...rows.map((row) => `${number(row.value)} ${row.label.toLowerCase()}`),
+        ...(growth ? [xml(summary(growth))] : []),
     ].join(', ');
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img">
   <title>${xml(title.slice(0, 200))}</title>

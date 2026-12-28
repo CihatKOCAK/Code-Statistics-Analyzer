@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="515" viewBox="0 0 560 515" role="img">
+  <title>Code statistics · Sample data</title>
+  <desc>128,640 lines of source code, 32 repositories analyzed, 1,248 source files, 7 languages, Weekly change +3,340 lines (+2.67%) since 2026-03-16. Monthly change +10,800 lines (+9.16%) since 2026-02-23.</desc>
+  <rect x=".5" y=".5" width="559" height="514" rx="16" fill="#ffffff" stroke="#d6deea"/>
+  <g transform="translate(24 24)" font-family="system-ui, -apple-system, Segoe UI, Arial, sans-serif" fill="#162235">
+  <path stroke="#2557ce" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M6 5l-5 6 5 6M18 5l5 6-5 6M14 2l-4 18"/>
+  <g transform="translate(34 0)"><svg width="478" height="25" overflow="hidden"><text y="17" font-size="17" font-weight="600">Code statistics · Sample data</text></svg></g>
+  <text y="81" font-size="42" font-weight="700" fill="#2557ce">128,640</text>
+  <text y="106" font-size="14" fill="#516175">Lines of code</text>
+  <path d="M256 42v72" stroke="#d6deea"/>
+  <text x="280" y="59" font-size="13" fill="#516175">Repositories analyzed</text>
+  <text x="512" y="59" text-anchor="end" font-size="14" font-weight="600">32</text>
+  <text x="280" y="83" font-size="13" fill="#516175">Source files</text>
+  <text x="512" y="83" text-anchor="end" font-size="14" font-weight="600">1,248</text>
+  <text x="280" y="107" font-size="13" fill="#516175">Languages</text>
+  <text x="512" y="107" text-anchor="end" font-size="14" font-weight="600">7</text>
+  <g transform="translate(0 136)">
+    <clipPath id="bar"><rect width="512" height="10" rx="5"/></clipPath>
+    <g clip-path="url(#bar)">
+      <svg width="512" height="10" viewBox="0 0 128640 10" preserveAspectRatio="none">
+        <rect x="0" width="54112" height="10" fill="#2557ce"/>
+        <rect x="54112" width="30128" height="10" fill="#009884"/>
+        <rect x="84240" width="18300" height="10" fill="#ef9724"/>
+        <rect x="102540" width="12240" height="10" fill="#9461dd"/>
+        <rect x="114780" width="9088" height="10" fill="#e35878"/>
+        <rect x="123868" width="4772" height="10" fill="#8c9aad"/>
+      </svg>
+    </g>
+    <g transform="translate(0 21)">
+      <circle cx="5" cy="8.5" r="4.5" fill="#2557ce"/>
+      <g transform="translate(16 0)"><svg width="88" height="21" overflow="hidden"><text y="13" font-size="13" font-weight="400">TypeScript</text></svg></g>
+      <text x="154" y="13" font-size="12" text-anchor="end" fill="#516175">42.1%</text>
+    </g>
+    <g transform="translate(178 21)">
+      <circle cx="5" cy="8.5" r="4.5" fill="#009884"/>
+      <g transform="translate(16 0)"><svg width="88" height="21" overflow="hidden"><text y="13" font-size="13" font-weight="400">Python</text></svg></g>
+      <text x="154" y="13" font-size="12" text-anchor="end" fill="#516175">23.4%</text>
+    </g>
+    <g transform="translate(356 21)">
+      <circle cx="5" cy="8.5" r="4.5" fill="#ef9724"/>
+      <g transform="translate(16 0)"><svg width="88" height="21" overflow="hidden"><text y="13" font-size="13" font-weight="400">JavaScript</text></svg></g>
+      <text x="154" y="13" font-size="12" text-anchor="end" fill="#516175">14.2%</text>
+    </g>
+    <g transform="translate(0 47)">
+      <circle cx="5" cy="8.5" r="4.5" fill="#9461dd"/>
+      <g transform="translate(16 0)"><svg width="88" height="21" overflow="hidden"><text y="13" font-size="13" font-weight="400">Go</text></svg></g>
+      <text x="154" y="13" font-size="12" text-anchor="end" fill="#516175">9.5%</text>
+    </g>
+    <g transform="translate(178 47)">
+      <circle cx="5" cy="8.5" r="4.5" fill="#e35878"/>
+      <g transform="translate(16 0)"><svg width="88" height="21" overflow="hidden"><text y="13" font-size="13" font-weight="400">CSS</text></svg></g>
+      <text x="154" y="13" font-size="12" text-anchor="end" fill="#516175">7.1%</text>
+    </g>
+    <g transform="translate(356 47)">
+      <circle cx="5" cy="8.5" r="4.5" fill="#8c9aad"/>
+      <g transform="translate(16 0)"><svg width="88" height="21" overflow="hidden"><text y="13" font-size="13" font-weight="400">Other</text></svg></g>
+      <text x="154" y="13" font-size="12" text-anchor="end" fill="#516175">3.7%</text>
+    </g>
+  </g>
+  <g transform="translate(0 222)">
+    <path stroke="#d6deea" d="M0 0H512"/>
+    <text y="29" font-size="15" font-weight="600">Code growth</text>
+    <text x="512" y="29" font-size="12" fill="#516175" text-anchor="end">12 snapshots · 2026</text>
+    <text x="48" y="60" font-size="11" fill="#516175" text-anchor="end">128,640</text>
+    <path d="M58 56H505" stroke="#d6deea" stroke-dasharray="3 4"/>
+    <text x="48" y="109" font-size="11" fill="#516175" text-anchor="end">115,720</text>
+    <path d="M58 105H505" stroke="#d6deea" stroke-dasharray="3 4"/>
+    <text x="48" y="158" font-size="11" fill="#516175" text-anchor="end">102,800</text>
+    <path d="M58 154H505" stroke="#d6deea" stroke-dasharray="3 4"/>
+    <linearGradient id="growth-fill" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#2557ce" stop-opacity=".24"/>
+      <stop offset="1" stop-color="#2557ce" stop-opacity=".015"/>
+    </linearGradient>
+    <path d="M58 154L98.64 137.69L139.27 141.11L179.91 117.59L220.55 106.78L261.18 106.78L301.82 92.37L342.45 96.96L383.09 81.18L423.73 84.22L464.36 68.67L505 56V159H58Z" fill="url(#growth-fill)"/>
+    <path d="M58 154L98.64 137.69L139.27 141.11L179.91 117.59L220.55 106.78L261.18 106.78L301.82 92.37L342.45 96.96L383.09 81.18L423.73 84.22L464.36 68.67L505 56" stroke="#2557ce" stroke-linejoin="round" stroke-width="2.5" fill="none"/>
+    <circle cx="58" cy="154" r="3" fill="#ffffff" stroke="#2557ce" stroke-width="1.7"><title>Jan 5, 2026 · 102,800 lines</title></circle>
+    <text x="58" y="178" text-anchor="start" font-size="11" fill="#516175">Jan 5</text>
+    <circle cx="98.64" cy="137.69" r="3" fill="#ffffff" stroke="#2557ce" stroke-width="1.7"><title>Jan 12, 2026 · 107,100 lines</title></circle>
+    <circle cx="139.27" cy="141.11" r="3" fill="#ffffff" stroke="#2557ce" stroke-width="1.7"><title>Jan 19, 2026 · 106,200 lines</title></circle>
+    <text x="139.27" y="178" text-anchor="middle" font-size="11" fill="#516175">Jan 19</text>
+    <circle cx="179.91" cy="117.59" r="3" fill="#ffffff" stroke="#2557ce" stroke-width="1.7"><title>Jan 26, 2026 · 112,400 lines</title></circle>
+    <circle cx="220.55" cy="106.78" r="3" fill="#ffffff" stroke="#2557ce" stroke-width="1.7"><title>Feb 2, 2026 · 115,250 lines</title></circle>
+    <text x="220.55" y="178" text-anchor="middle" font-size="11" fill="#516175">Feb 2</text>
+    <circle cx="261.18" cy="106.78" r="3" fill="#ffffff" stroke="#2557ce" stroke-width="1.7"><title>Feb 9, 2026 · 115,250 lines</title></circle>
+    <circle cx="301.82" cy="92.37" r="3" fill="#ffffff" stroke="#2557ce" stroke-width="1.7"><title>Feb 16, 2026 · 119,050 lines</title></circle>
+    <text x="301.82" y="178" text-anchor="middle" font-size="11" fill="#516175">Feb 16</text>
+    <circle cx="342.45" cy="96.96" r="3" fill="#ffffff" stroke="#2557ce" stroke-width="1.7"><title>Feb 23, 2026 · 117,840 lines</title></circle>
+    <circle cx="383.09" cy="81.18" r="3" fill="#ffffff" stroke="#2557ce" stroke-width="1.7"><title>Mar 2, 2026 · 122,000 lines</title></circle>
+    <text x="383.09" y="178" text-anchor="middle" font-size="11" fill="#516175">Mar 2</text>
+    <circle cx="423.73" cy="84.22" r="3" fill="#ffffff" stroke="#2557ce" stroke-width="1.7"><title>Mar 9, 2026 · 121,200 lines</title></circle>
+    <circle cx="464.36" cy="68.67" r="3" fill="#ffffff" stroke="#2557ce" stroke-width="1.7"><title>Mar 16, 2026 · 125,300 lines</title></circle>
+    <circle cx="505" cy="56" r="7" fill="#2557ce" opacity=".18"/>
+    <circle cx="505" cy="56" r="4.5" fill="#2557ce" stroke="#ffffff" stroke-width="1.7"><title>Mar 23, 2026 · 128,640 lines</title></circle>
+    <text x="505" y="178" text-anchor="end" font-size="11" fill="#516175">Mar 23</text>
+    <path d="M256 203v44" stroke="#d6deea"/>
+    <text x="0" y="214" font-size="12" fill="#516175">Weekly · since Mar 16</text>
+    <text x="0" y="241" fill="#007557" font-size="18" font-weight="600">+3,340<tspan dx="6" font-size="14.4">(+2.67%)</tspan></text>
+    <text x="276" y="214" font-size="12" fill="#516175">Monthly · since Feb 23</text>
+    <text x="276" y="241" fill="#007557" font-size="18" font-weight="600">+10,800<tspan dx="6" font-size="14.4">(+9.16%)</tspan></text>
+  </g>
+  </g>
+</svg>

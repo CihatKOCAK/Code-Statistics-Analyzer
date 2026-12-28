@@ -1,5 +1,6 @@
 import { DOMParser, onErrorStopParsing } from '@xmldom/xmldom';
 import { describe, expect, it } from 'vitest';
+import { recordHistory } from '../src/history.js';
 import { renderBadge, renderCard, renderText } from '../src/render.js';
 import type { Statistics } from '../src/types.js';
 
@@ -122,6 +123,67 @@ describe('Profile output', () => {
       expect(() => render({ ...stats, failed: 1 })).toThrow(/incomplete/);
       expect(() => render({ ...stats, code: Number.NaN })).toThrow(/counts/);
       expect(() => render({ ...stats, code: 1 })).toThrow(/match/);
+    }
+  });
+});
+
+describe('Growth', () => {
+  const scope = 'test';
+  function series(...observations: [string, number][]) {
+    const points = observations.map(([date, code]) => ({ date, code }));
+    const last = points.pop();
+    if (!last) throw new Error('Expected a measurement');
+    const previous = JSON.stringify({ version: 1, scope, points });
+    return {
+      ...report(['Go', last.code]),
+      growth: recordHistory(previous, scope, last).growth,
+    };
+  }
+
+  it('shows a first snapshot without inventing a line or previous total', () => {
+    const start = series(['2026-01-01', 0]);
+    const svg = renderCard(start);
+    expect(svg).toContain('First snapshot');
+    expect(svg).not.toContain('growth-fill');
+    expect(svg.match(/No baseline/g)).toHaveLength(2);
+    expect(renderText(start)).toContain('Weekly change unavailable.');
+    expect(() => renderCard(stats, { metrics: ['growth'] })).toThrow(/history/);
+  });
+
+  it('renders positive and negative comparisons in both themes with accessible dates', () => {
+    const sample = series(['2026-01-02', 100], ['2026-01-26', 140], ['2026-02-02', 105]);
+    const text = renderText(sample);
+    expect(text).toContain('Weekly change -35 lines (-25%) since 2026-01-26.');
+    expect(text).toContain('Monthly change +5 lines (+5%) since 2026-01-02.');
+    for (const theme of ['light', 'dark'] as const) {
+      const svg = renderCard(sample, { theme, width: 360, accent: '#abcdef' });
+      expect(svg).toBe(renderCard(sample, { theme, width: 360, accent: '#abcdef' }));
+      expect(svg).toContain('stop-color="#abcdef"');
+      const desc = parse(svg).getElementsByTagName('desc').item(0)?.textContent;
+      expect(desc).toContain('since 2026-01-26');
+      expect(desc).toContain('since 2026-01-02');
+      expect(svg).toContain('Weekly · since Jan 26');
+      expect(svg).toContain('Monthly · since Jan 2');
+    }
+    expect(renderCard(sample, { metrics: ['code'] })).not.toContain('Code growth');
+    expect(renderCard(sample, { metrics: ['growth'] })).not.toContain('Repositories analyzed');
+    expect(renderBadge(sample)).toBe(renderBadge(report(['Go', 105])));
+  });
+
+  it('places points by elapsed days, including unchanged and zero baselines', () => {
+    const sample = series(['2026-03-01', 0], ['2026-03-02', 0], ['2026-03-09', 100]);
+    const svg = renderCard(sample, { metrics: ['growth'] });
+    const circles = Array.from(parse(svg).getElementsByTagName('circle'));
+    const xs = circles
+      .filter((node) => node.hasChildNodes())
+      .map((node) => Number(node.getAttribute('cx')));
+    const [a, b, c] = xs as [number, number, number];
+    expect((b - a) / (c - a)).toBeCloseTo(1 / 8, 4);
+    expect(renderText(sample)).toContain('+100 lines since 2026-03-02.');
+    for (const n of [0, 1, Number.MAX_SAFE_INTEGER]) {
+      const flat = renderCard(series(['2025-12-31', n], ['2026-01-07', n]), { width: 360 });
+      expect(flat).not.toMatch(/NaN|Infinity|undefined/);
+      parse(flat);
     }
   });
 });

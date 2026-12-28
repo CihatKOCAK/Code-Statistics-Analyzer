@@ -70,6 +70,47 @@ it.each(templateNames)('keeps omitted counts absent for a %s card', async (templ
   });
 });
 
+it.each(templateNames)(
+  'keeps personal counts separate from community bounds on %s cards',
+  async (template) => {
+    const community = { repositories: 1, files: 1, attributedLines: 2600, nonblankLines: 2400 };
+    for (const [repositories, minimum, maximum] of [
+      [1, 0, 0],
+      [2, 1200, 1200],
+      [10, 1240, 1500],
+    ] as const) {
+      const svg = renderCard(
+        {
+          ...measured,
+          community: { ...community, repositories, code: { minimum, maximum } },
+        },
+        { template },
+      );
+      mock(Response.json(user), new Response(svg));
+      expect(await publicPreview(user.login, signal)).toEqual({
+        kind: 'published',
+        code: 128640,
+        repositories: 32,
+        files: 1248,
+        languages: 7,
+      });
+    }
+  },
+);
+
+it('ignores only a final, correctly formatted community summary', async () => {
+  const summary = 'Community contributions across 1 repo: 1–2 attributed code lines.';
+  for (const suffix of [
+    `${summary}, 900 languages`,
+    summary.replace('1–2', '2–1'),
+    summary.replace('1–2', '1,2'),
+    `${summary} arbitrary text`,
+  ]) {
+    mock(Response.json(user), new Response(card.replace('</desc>', `, ${suffix}</desc>`)));
+    expect(await publicPreview(user.login, signal)).toEqual(profile);
+  }
+});
+
 it('recognizes the singular line count', async () => {
   const svg = renderCard(
     {

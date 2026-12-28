@@ -370,6 +370,8 @@ Tests create temporary Git repositories with synthetic source files. GitHub
 API responses are simulated. No personal repository, profile data or token
 is needed. Integration tests use the real scc binary. For an offline test run
 after installation, set `CSA_SCC_ARCHIVE` to the verified platform archive.
+See [additional Linux checks](CONTRIBUTING.md#browser-tests-coverage-and-cache-benchmark)
+to reproduce the coverage report, browser tests and cache benchmark.
 
 | Test suite | What it checks |
 | --- | --- |
@@ -383,6 +385,8 @@ after installation, set `CSA_SCC_ARCHIVE` to the verified platform archive.
 | [Rendering](test/render.test.ts) | Valid XML, escaping, palettes, template widths, language shares and growth layouts |
 | [Generator](test/generator.test.ts) and [report import](test/generator-report.test.ts) | Preview data, generated workflow settings, invalid reports and history checks |
 | [Pages build](scripts/check-pages.ts) | Offline parity, script integrity, public file list and project URL routing |
+| [Browser tests](e2e/generator.e2e.ts) | Chromium desktop and mobile layouts, account changes, imports, design sharing and downloads |
+| [Cache benchmark](scripts/benchmark-cache.ts) | Identical results with empty and populated caches, elapsed time and CLI peak memory |
 | [File updates](test/output.test.ts) and [profiles](test/profile.test.ts) | Marker validation, path safety and a clean Git status after repeat runs |
 | [Action](test/action.test.ts) | Runner inputs, outputs and protection against partial updates |
 

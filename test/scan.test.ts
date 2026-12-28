@@ -16,7 +16,7 @@ import { selectFiles } from '../src/collect.js';
 import { isolatedGitConfig } from '../src/process.js';
 import { emitReport } from '../src/profile.js';
 import { renderJson, scan } from '../src/scan.js';
-import { installScc, parseScc } from '../src/scc.js';
+import { installScc, parseScc, type SourceFile } from '../src/scc.js';
 
 const root = mkdtempSync(join(tmpdir(), 'csa fixture '));
 const git = (cwd: string, ...args: string[]) =>
@@ -194,6 +194,21 @@ it('fails closed on malformed engine output', () => {
     '[{"Name":"C","Count":1,"Code":-1,"Lines":0,"Blank":1,"Comment":0}]',
   ]) {
     expect(() => parseScc(data)).toThrow();
+  }
+});
+
+it('rejects inconsistent file totals before exposing any source for attribution', () => {
+  const counts = { Lines: 1, Code: 1, Comment: 0, Blank: 0 };
+  const file = { ...counts, Location: './demo.ts' };
+  const language = { ...counts, Name: 'TypeScript', Count: 1, Files: [file] };
+  for (const invalid of [
+    { ...language, Count: 2 },
+    { ...language, Files: [{ ...file, Code: 0, Comment: 1 }] },
+    { ...language, Name: '' },
+  ]) {
+    const files: SourceFile[] = [];
+    expect(() => parseScc(JSON.stringify([language, invalid]), undefined, files)).toThrow(/scc/);
+    expect(files).toEqual([]);
   }
 });
 

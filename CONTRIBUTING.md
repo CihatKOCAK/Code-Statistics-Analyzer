@@ -29,6 +29,34 @@ You need no GitHub token. Integration tests download a verified scc archive.
 For offline tests after installation, set `CSA_SCC_ARCHIVE` to the matching
 release archive for your platform.
 
+### Browser tests, coverage and cache benchmark
+
+Linux CI runs the Vitest suite with coverage, tests the built Pages site
+in Chromium and compares cold and warm scans. Run the same checks locally
+with these commands.
+
+```sh
+npm run test:coverage
+npm run browser:install
+npm run test:browser
+npm run benchmark:cache
+```
+
+- **Coverage** includes runtime code under `src/` and `generator/`. Open
+  `coverage/index.html` or read `coverage/coverage-summary.json`. The
+  percentages cover Vitest execution only. Browser code and entry points
+  exercised in separate processes can show zero coverage.
+- **Browser tests** need a one-time Chromium install per Playwright version.
+  On a Linux machine missing system libraries, Playwright also supports
+  `npm run browser:install -- --with-deps`. The tests use an isolated
+  loopback port, synthetic reports and desktop and mobile screen sizes.
+  External requests from the page fail the test. No GitHub account is needed.
+- **Cache benchmark** creates eight temporary Git projects. It compares
+  reports byte for byte, checks counts against known totals and requires
+  all eight cache hits on the second run. It reports elapsed time and
+  peak memory for each CLI process. Git, tar and scc memory is excluded.
+  Timings vary across machines and do not decide whether the test passes.
+
 ## Change how lines are counted
 
 Start with the [measurement rules](docs/measurement.md). The analyzer counts

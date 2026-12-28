@@ -27,8 +27,12 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "lint": "biome lint src test scripts generator",
+    "lint": "biome lint src test scripts generator e2e vitest.config.ts",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "browser:install": "playwright install --only-shell chromium",
+    "test:browser": "npm run pages && playwright test --config=e2e/playwright.config.ts",
+    "benchmark:cache": "npm run build && node scripts/benchmark-cache.ts",
     "build": "tsc -p tsconfig.build.json",
     "generator": "node scripts/build-generator.ts",
     "pages": "node scripts/build-generator.ts --pages",
@@ -39,7 +43,9 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
+    "@playwright/test": "1.66.1",
     "@types/node": "24.19.5",
+    "@vitest/coverage-v8": "5.1.2",
     "@xmldom/xmldom": "0.9.12",
     "rolldown": "1.6.0",
     "typescript": "7.1.2",

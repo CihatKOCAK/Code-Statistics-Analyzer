@@ -143,4 +143,13 @@ yorum olduğu her zaman belirlenemez. JSON'daki `code.minimum` ve `code.maximum`
 olası kod satırı sayısının alt ve üst sınırlarını gösterir. Bu ölçüm
 profil toplamına eklenmez.
 
+## Testleri çalıştırın
+
+`npm test` birim ve entegrasyon testlerini, `npm run test:coverage` aynı
+testleri kapsam raporuyla çalıştırır. Raporu `coverage/index.html` içinde
+açabilirsiniz. Tarayıcı testleri için önce `npm run browser:install`, sonra
+`npm run test:browser` çalıştırın. Playwright yerel siteyi masaüstü ve mobil
+Chromium boyutlarında dener. `npm run benchmark:cache` sekiz örnek repoda
+önbellek kullanımını ve iki ölçümün eşitliğini denetler.
+
 [Katkı rehberi](CONTRIBUTING.md) · [Erişilebilirlik](ACCESSIBILITY.md) · [Güvenlik bildirimi](SECURITY.md)

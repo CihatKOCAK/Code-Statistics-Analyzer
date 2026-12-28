@@ -1,5 +1,5 @@
 name: Code Statistics Analyzer
-description: Measure source lines in personal public GitHub repositories and generate a profile card, badge, text or JSON.
+description: Measure source lines in personal GitHub repositories and generate a profile card, badge, text or JSON.
 inputs:
   username:
     description: Personal GitHub login
@@ -8,14 +8,26 @@ inputs:
     description: Optional GitHub token for public repository metadata requests
     required: false
   include-forks:
-    description: Include public forks owned by the user
+    description: Include eligible forks owned by the user
     default: 'false'
   include-archived:
-    description: Include archived public repositories
+    description: Include eligible archived repositories
     default: 'false'
   include-private:
-    description: Must be false. Private repositories are unsupported
+    description: Also scan explicitly selected personal private repositories
     default: 'false'
+  private-repositories:
+    description: Secret containing comma-separated private repository names without owners
+    required: false
+  private-token:
+    description: Separate fine-grained GitHub token restricted to read-only access to those repositories
+    required: false
+  allow-private-stats:
+    description: Explicitly allow private-derived aggregates in files and Action outputs
+    default: 'false'
+  cache-dir:
+    description: Optional trusted workspace-relative directory for public repository counts
+    required: false
   exclude:
     description: Comma-separated repository names to omit
     required: false
@@ -53,6 +65,8 @@ inputs:
     description: Workspace-relative path for README updates
     default: README.md
 outputs:
+  cache-hits:
+    description: Public snapshots reused when caching is enabled
   complete:
     description: Whether all selected repositories were analyzed
   changed:

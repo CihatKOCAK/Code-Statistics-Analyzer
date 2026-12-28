@@ -21,8 +21,8 @@ enabling the workflow. GitHub cannot fetch a local branch.
    can be rejected. Rerun on the newer revision.
 
 The scan job has `contents: read`. Checkout does not persist credentials.
-The optional GitHub token is for public REST metadata only. No personal token
-is necessary. The sample passes `github.token`. An API error, rate limit,
+The optional `token` is for public REST metadata only. The public-only
+sample passes `github.token` and needs no personal token. An API error, rate limit,
 invalid README or incomplete scan fails the job without uploading results.
 
 Only the separate publication job has `contents: write`. It runs on a successful
@@ -37,8 +37,8 @@ to the account's normal limits.
 ## Contract
 
 See [action.yml](../action.yml) for all inputs. Boolean inputs accept true
-and false. A personal `username` is required. `include-private` must stay
-false. `include-forks` and `include-archived` default to false. `exclude`
+and false. A personal `username` is required. `include-private`,
+`include-forks` and `include-archived` default to false. `exclude`
 is a comma-separated list of repository names. The [CLI display options](../README.md#cli)
 also work as Action inputs, without the leading dashes.
 
@@ -54,9 +54,58 @@ to false and `readme` to README.md. `theme` defaults to light.
 
 The step exposes `complete`, `changed`, `analyzed`, `excluded`, `failed`,
 `files`, `code`, `comments`, `blanks` and `languages` through GITHUB_OUTPUT.
-Read them as strings. On a per-repository failure, only repository counts
-and false completion/change flags are written before the step fails. Earlier
+Read them as strings. On a public scan failure during collection or analysis,
+only repository counts and false completion/change flags are written.
+For a private scan failure, only the false flags are written. Earlier
 errors can leave no outputs. Never commit files from a failed job.
+
+## Reuse public counts
+
+Set `cache-dir: .csa-cache` on the analyzer step to enable the
+[commit cache](measurement.md#commit-cache). The `cache-hits` step output
+reports reuse separately from the profile. GitHub-hosted runners are temporary.
+To carry public counts between runs, insert this optional step after checkout
+and before the analyzer in the trusted default-branch scan job.
+
+```yaml
+- uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+  with:
+    path: .csa-cache
+    key: csa-public-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+    restore-keys: |
+      csa-public-${{ runner.os }}-${{ runner.arch }}-
+```
+
+The unique key lets [actions/cache](https://github.com/actions/cache)
+save a fresh version. The analyzer checks each restored entry against HEAD.
+Reserve this directory for public counts. Never place secrets, profile
+outputs, Git checkouts or caches from local scans inside it.
+[GitHub cache access rules](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching)
+allow pull requests to read base-branch caches. Do not trust caches from
+unreviewed workflows or store them in Git.
+
+## Selected private repositories
+
+Keep the sample workflow unchanged for public-only scans. To include private
+statistics, first review a local preview and the
+[token setup](../README.md#private-repositories). Pin the analyzer to a
+reviewed SHA that supports these inputs. Supply two separate Actions secrets
+to the analyzer step in the read-only job. Never give them to the publish
+job or a workflow running untrusted code.
+
+| Analyzer input | Value |
+| --- | --- |
+| `include-private` | `true` to select private sources |
+| `private-repositories` | `${{ secrets.CSA_PRIVATE_REPOSITORIES }}` with exact, comma-separated names |
+| `private-token` | `${{ secrets.CSA_PRIVATE_TOKEN }}` with read-only Contents and Metadata on those repositories |
+| `allow-private-stats` | `true` only after approving disclosure of aggregate counts and language data |
+
+Both flags default to false. An incomplete configuration fails before any
+network request. Keep the usual `token` separate. GitHub job permissions
+do not restrict a personal token. Configure its repository selection and
+permissions on GitHub. Only share these results when authorized to do so.
+Artifacts, step outputs and logs may be visible even without the publish job.
+Private sources always bypass the cache and are checked on every run.
 
 ## Building and reviewing a release candidate
 

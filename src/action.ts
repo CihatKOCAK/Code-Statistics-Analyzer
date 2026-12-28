@@ -1,4 +1,6 @@
 import { appendFile } from 'node:fs/promises';
+import { openCache } from './cache.js';
+import { privateAccess } from './github.js';
 import { emitReport, profileOptions } from './profile.js';
 import { scanGitHub } from './scan.js';
 
@@ -16,7 +18,21 @@ export async function runAction(env: NodeJS.ProcessEnv) {
   const username = input('username');
   if (!workspace || !outputs || !username)
     throw new Error('Missing username or GitHub runner environment.');
-  if (flag('include-private')) throw new Error('Only personal public repositories are supported.');
+  const includePrivate = flag('include-private');
+  const allowPrivateStats = flag('allow-private-stats');
+  if (includePrivate !== allowPrivateStats)
+    throw new Error(
+      'Private profile output requires both include-private and allow-private-stats.',
+    );
+  const token = input('token');
+  const selected = input('private-repositories');
+  const credential = input('private-token');
+  if (!includePrivate && (selected || credential))
+    throw new Error('Private inputs require include-private.');
+  const access = includePrivate
+    ? privateAccess(selected?.split(',').map((s) => s.trim()) ?? [], credential, token)
+    : undefined;
+  const cache = await openCache(workspace, input('cache-dir'));
 
   const update = flag('update-readme');
   const format = input('format') ?? 'svg';
@@ -26,6 +42,7 @@ export async function runAction(env: NodeJS.ProcessEnv) {
     (update && format === 'text' ? undefined : `profile/code-stats.${extension}`);
   const options = profileOptions({
     format,
+    allowPrivateStats,
     output,
     readme: update ? (input('readme') ?? 'README.md') : undefined,
     theme: input('theme'),
@@ -38,7 +55,9 @@ export async function runAction(env: NodeJS.ProcessEnv) {
   });
 
   const report = await scanGitHub(username, {
-    token: input('token'),
+    token,
+    ...(access && { privateAccess: access }),
+    ...(cache && { cache }),
     includeForks: flag('include-forks'),
     includeArchived: flag('include-archived'),
     exclude: input('exclude')
@@ -56,6 +75,10 @@ export async function runAction(env: NodeJS.ProcessEnv) {
         .join(''),
     );
   if (!report.complete) {
+    if (includePrivate || report.includesPrivate) {
+      await send({ complete: false, changed: false });
+      throw new Error('Incomplete private scan. No profile files written.');
+    }
     await send({ ...counts, complete: false, changed: false });
     const failures = report.failures.map((f) => `${f.name} (${f.stage})`).join(', ');
     throw new Error(`Incomplete scan. No files written. Failed repositories: ${failures}`);
@@ -63,6 +86,7 @@ export async function runAction(env: NodeJS.ProcessEnv) {
   const { changed } = await emitReport(workspace, report, options);
   await send({
     ...counts,
+    ...(cache && { 'cache-hits': cache.hits }),
     complete: true,
     changed,
     code,

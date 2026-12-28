@@ -28,7 +28,19 @@ try {
     },
   });
   assert.equal(action.status, 1);
-  assert.match(action.stderr, /Only personal public repositories/);
+  assert.match(action.stderr, /allow-private-stats/);
+  const preview = spawnSync(
+    process.execPath,
+    ['dist/cli.js', 'github', '--username', 'fixture', '--include-private'],
+    {
+      cwd,
+      encoding: 'utf8',
+      env: { SystemRoot: process.env.SystemRoot },
+    },
+  );
+  assert.equal(preview.status, 1);
+  assert.equal(preview.stdout, '');
+  assert.match(preview.stderr, /--allow-private-stats/);
   console.log('Packaged CLI and Action loaded successfully.');
 } finally {
   rmSync(work, { recursive: true, force: true, maxRetries: 3 });

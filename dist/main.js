@@ -1,8 +1,12 @@
 import { runAction } from './action.js';
 runAction(process.env).catch((error) => {
     const message = error instanceof Error ? error.message : 'Action failed.';
-    const token = process.env.INPUT_TOKEN?.trim();
-    const safe = token ? message.replaceAll(token, '[redacted]') : message;
+    let safe = message;
+    for (const key of ['INPUT_TOKEN', 'INPUT_PRIVATE-TOKEN']) {
+        const token = process.env[key]?.trim();
+        if (token)
+            safe = safe.replaceAll(token, '[redacted]');
+    }
     console.error(`Code Statistics Analyzer: ${safe.replace(/[\r\n]/g, ' ')}`);
     process.exitCode = 1;
 });

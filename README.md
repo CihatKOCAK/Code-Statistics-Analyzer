@@ -3,7 +3,9 @@
 [![CI](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/workflows/ci.yml/badge.svg)](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/workflows/ci.yml)
 
 Generate a profile card, badge or short sentence from source lines in your
-public GitHub repositories. Run locally or on GitHub Actions. No server,
+public GitHub repositories. Optionally include selected personal private
+repositories with [separate access and sharing controls](#private-repositories).
+Run locally or on GitHub Actions. No server,
 database or paid service is required by the analyzer.
 
 Counts describe complete repository snapshots, including contributions by
@@ -38,6 +40,7 @@ for a local command.
 ```sh
 csa scan .
 csa github --username octocat
+csa github --username octocat --cache-dir .csa-cache
 csa github --username octocat --format json --output report.json
 csa github --username octocat --format badge --output profile/lines.svg
 csa github --username octocat --format svg --theme dark --output profile/code-stats.svg --readme README.md
@@ -49,7 +52,7 @@ stdout. Use `--output` to preserve an existing file on failure. The optional
 `GITHUB_TOKEN` environment variable is only used for GitHub API discovery.
 Do not put tokens in command arguments.
 
-The first step of each analysis retrieves a pinned, checksum-verified
+The first snapshot that needs counting retrieves a pinned, checksum-verified
 [scc release](https://github.com/boyter/scc/releases/tag/v4.1.0).
 For offline local scans set `CSA_SCC_ARCHIVE` to the original release archive
 for your OS and CPU. The same check applies.
@@ -58,16 +61,50 @@ for your OS and CPU. The same check applies.
 | --- | --- |
 | `--include-forks`, `--include-archived` | Opt in separately. Both default off. |
 | `--exclude NAME` | Omit a repository by exact name. Repeat for more. |
+| `--cache-dir DIR` | Reuse counts for unchanged commits. Off by default. |
+| `--include-private` | Add the exact private names in `CSA_PRIVATE_REPOSITORIES` using a separate `CSA_PRIVATE_TOKEN`. |
+| `--allow-private-stats` | Allow private aggregates in files, README updates, CI or redirected output. |
 | `--format` | `text`, `badge`, `svg` (card) or `json` |
 | `--theme` | `light` (default) or `dark` |
 | `--accent`, `--background` | Quoted six-digit hex colors, e.g. `'#2463eb'`. Check contrast against the theme. |
 | `--width`, `--title`, `--attribution` | Card width 360–1000 px (default 560), custom heading and optional credit |
 | `--metrics` | Comma-separated subset of `code,repositories,files,languages,distribution`. All by default. |
 
-Only personal public repositories qualify. Tests count. Common dependencies,
+Only personal public repositories qualify by default. Tests count. Common dependencies,
 generated files, build artifacts, lockfiles and submodules are excluded.
 See [measurement and safety](docs/measurement.md) for file rules, limits,
 failure behavior, JSON fields and assumptions.
+
+### Commit cache
+
+Use a dedicated, trusted directory relative to the workspace. Add it to
+`.gitignore`. Each run checks the current commit before using counts. On a hit,
+the analyzer skips cloning and counting that snapshot. Hits appear on stderr,
+leaving the report unchanged. Private GitHub repositories always bypass the
+cache. Local scans cannot tell whether a checkout is confidential. Keep their
+caches local. See [cache safety](docs/measurement.md#commit-cache) and the
+[optional Actions cache step](docs/action.md#reuse-public-counts).
+
+### Private repositories
+
+1. Create a [fine-grained GitHub token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)
+   for your personal account. Choose **Only select repositories** and grant
+   read-only **Contents** and **Metadata**. Set an expiration. The analyzer
+   cannot verify the actual permissions from the token string.
+2. Supply the token as `CSA_PRIVATE_TOKEN` through a secret manager. Set
+   `CSA_PRIVATE_REPOSITORIES` to 1–50 comma-separated repository names,
+   without owners, wildcards or `.git`. Keep both values out of Git and
+   command arguments. The public discovery token must be different.
+3. Preview in an interactive terminal with
+   `csa github --username YOUR_LOGIN --include-private`. The analyzer checks
+   each name individually and never lists all repositories available to the token.
+   Organizations and internal repositories are excluded.
+
+Private scans return aggregates only. Counts and language shares can reveal
+information about a project, especially when combined with a public report.
+Add `--allow-private-stats` only if you intend to share those aggregates.
+The [Action requires explicit consent](docs/action.md#selected-private-repositories)
+before it requests access. The example workflow stays public-only.
 
 ## Update a README
 
@@ -111,6 +148,8 @@ after installation, set `CSA_SCC_ARCHIVE` to the verified platform archive.
 | Test suite | What it checks |
 | --- | --- |
 | [Discovery](test/github.test.ts) | Repository ownership, pagination, access errors and rate limits |
+| [Cache](test/cache.test.ts) and [remote scans](test/remote-scan.test.ts) | Commit changes, corrupted entries, private isolation and revoked access |
+| [Git subprocesses](test/process.test.ts) | Credential scoping, allowed URLs and redacted diagnostics |
 | [Git and scc](test/scan.test.ts) | Exact counts across commits and repositories, Unicode paths, ignored files, symlinks and failure handling |
 | [Generated and vendor files](test/artifacts.test.ts) | Exact content matches, bounded source maps and preservation of original stylesheets |
 | [Rendering](test/render.test.ts) | Valid XML, escaping, stable output and layout limits |

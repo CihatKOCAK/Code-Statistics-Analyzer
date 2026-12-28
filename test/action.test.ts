@@ -122,8 +122,10 @@ it('fails on a missed repository without publishing partial numbers or changing 
   expect(values).not.toContain('code=');
 });
 
-it('refuses private mode, ambiguous booleans and JSON marker updates before discovery', async () => {
-  await expect(runAction({ ...env, 'INPUT_INCLUDE-PRIVATE': 'true' })).rejects.toThrow('public');
+it('refuses missing private consent, ambiguous booleans and JSON marker updates before discovery', async () => {
+  await expect(runAction({ ...env, 'INPUT_INCLUDE-PRIVATE': 'true' })).rejects.toThrow(
+    'allow-private-stats',
+  );
   await expect(runAction({ ...env, 'INPUT_INCLUDE-FORKS': 'maybe' })).rejects.toThrow(
     'true or false',
   );
@@ -142,4 +144,82 @@ it('does not trigger another JSON update after a profile-only commit', async () 
   });
   await runAction(inputs);
   expect(await readFile(outputs, 'utf8')).toContain('changed=false');
+});
+
+const privateInputs = {
+  'INPUT_INCLUDE-PRIVATE': 'true',
+  'INPUT_ALLOW-PRIVATE-STATS': 'true',
+  'INPUT_PRIVATE-REPOSITORIES': 'project-hidden, sandbox',
+  'INPUT_PRIVATE-TOKEN': 'github_pat_demo',
+};
+
+it('requires two independent opt-ins, a selection and a dedicated credential before access', async () => {
+  for (const invalid of [
+    { 'INPUT_INCLUDE-PRIVATE': 'false' },
+    { 'INPUT_ALLOW-PRIVATE-STATS': 'false' },
+    { 'INPUT_PRIVATE-REPOSITORIES': '' },
+    { 'INPUT_PRIVATE-REPOSITORIES': 'owner/not-mine' },
+    { 'INPUT_PRIVATE-TOKEN': '' },
+    { INPUT_TOKEN: privateInputs['INPUT_PRIVATE-TOKEN'] },
+  ]) {
+    await expect(runAction({ ...env, ...privateInputs, ...invalid })).rejects.toThrow();
+  }
+  await expect(runAction({ ...env, 'INPUT_PRIVATE-TOKEN': 'unexpected' })).rejects.toThrow();
+  expect(scanGitHub).not.toHaveBeenCalled();
+  await expect(readFile(outputs)).rejects.toMatchObject({ code: 'ENOENT' });
+  expect(await readFile(join(root, 'README.md'), 'utf8')).toBe(readme);
+});
+
+it('rejects an unsafe cache location before discovery', async () => {
+  await expect(runAction({ ...env, 'INPUT_CACHE-DIR': '../outside' })).rejects.toThrow(
+    'workspace-relative',
+  );
+  expect(scanGitHub).not.toHaveBeenCalled();
+});
+
+it('only emits aggregates from a private scan with consent and separates cache diagnostics', async () => {
+  vi.mocked(scanGitHub).mockResolvedValue({ ...report, includesPrivate: true });
+  await runAction({ ...env, ...privateInputs, INPUT_FORMAT: 'json', 'INPUT_CACHE-DIR': 'counts' });
+  expect(scanGitHub).toHaveBeenCalledWith(
+    'Ada',
+    expect.objectContaining({
+      token: 'example-only',
+      privateAccess: { names: ['project-hidden', 'sandbox'], token: 'github_pat_demo' },
+      cache: expect.objectContaining({ hits: 0 }),
+    }),
+  );
+  const json = await readFile(join(root, 'profile/code-stats.json'), 'utf8');
+  expect(JSON.parse(json)).toMatchObject({
+    includesPrivate: true,
+    code: 35,
+    repositories: [],
+    failures: [],
+  });
+  const values = await readFile(outputs, 'utf8');
+  expect(values).toContain('cache-hits=0');
+  expect(json).not.toContain('cache-hits');
+  expect(json + values).not.toMatch(/project-hidden|sandbox|github_pat|Ada|widget|example-only/);
+});
+
+it('retains existing files and withholds all partial counts when a private scan fails', async () => {
+  vi.mocked(scanGitHub).mockResolvedValue({
+    ...report,
+    includesPrivate: true,
+    complete: false,
+    failed: 1,
+    failures: [{ name: 'project-hidden', stage: 'collection' }],
+  });
+  const card = join(root, 'card.svg');
+  await writeFile(card, 'last good');
+  await expect(
+    runAction({
+      ...env,
+      ...privateInputs,
+      INPUT_OUTPUT: 'card.svg',
+      'INPUT_UPDATE-README': 'true',
+    }),
+  ).rejects.toThrow(/^Incomplete private scan\. No profile files written\.$/);
+  expect(await readFile(outputs, 'utf8')).toBe('complete=false\nchanged=false\n');
+  expect(await readFile(card, 'utf8')).toBe('last good');
+  expect(await readFile(join(root, 'README.md'), 'utf8')).toBe(readme);
 });

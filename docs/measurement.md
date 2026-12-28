@@ -6,13 +6,14 @@ historical README values or commit churn enter the calculation.
 
 - GitHub discovery uses [List repositories for a user](https://docs.github.com/en/rest/repos/repos#list-repositories-for-a-user)
   with type owner, 100 results per page. Only public repositories owned by the
-  requested **User** login qualify. Organizations and private or internal
-  repositories are always rejected. Forks and archived projects require
+  requested **User** login qualify through this endpoint. The optional
+  [private selection](#private-access) uses individual lookups.
+  Organizations and internal repositories are always rejected. Forks and archived projects require
   separate opt-ins. Exclusions use exact, case-insensitive repository names.
-- Each public repository is fetched over anonymous HTTPS from github.com as a
+- Each uncached public repository is fetched over anonymous HTTPS from github.com as a
   single-branch, depth-one bare clone without tags. The default branch is
   checked against discovery. A default branch change fails the repository.
-  No branch history is counted. CLI JSON on stdout includes each revision
+  No branch history is counted. Public CLI JSON on stdout includes each revision
   because repositories can change during one run. JSON files written by the
   Action or --output omit revisions so a profile commit cannot trigger a loop.
 - Local scans use a trusted local Git root with a real .git directory. Linked
@@ -50,6 +51,54 @@ historical README values or commit churn enter the calculation.
   Lines. Language shares divide each language's source lines by the source
   total. Comments and blank lines are separate. Reports are sorted and contain
   no timestamp. Zero-code languages can have files or comments.
+
+## Commit cache
+
+`--cache-dir` and the corresponding Action input opt into disk storage.
+Discovery, eligibility and size limits still run on every invocation. For
+public repositories, Git checks the remote HEAD and its symbolic branch.
+For local roots, Git resolves the committed HEAD. An unconfirmed revision
+or a cache miss triggers normal collection. Counts are saved under the
+revision actually collected if HEAD advanced after the check. An unborn
+branch has no cache entry. A completely warm run needs no scc archive.
+
+The cache keeps one file per repository identity. Its contents are per-language
+counts and a checksum covering the counts, identity, full commit SHA, OS,
+architecture, scc version and measurement version. No source files, raw paths,
+credentials or plain repository names are stored. Entries over 128 KiB,
+invalid totals and checksum mismatches are ignored. A storage failure can
+reduce reuse without changing the analysis. Clear the dedicated cache directory
+to discard old entries. Bump `measurementVersion` in [cache.ts](../src/cache.ts)
+whenever file filters, artifact rules or counting settings change.
+
+Checksums detect accidental changes. A malicious writer could recompute them.
+Use a trusted workspace with no concurrent writers and restore only from trusted
+workflows. Keep the cache separate from outputs and secrets. Local paths can
+point at confidential projects. Never upload local scan caches.
+
+## Private access
+
+With [explicit selection](../README.md#private-repositories), the analyzer
+uses [Get a repository](https://docs.github.com/en/rest/repos/repos#get-a-repository)
+for each supplied name. The owner must be the requested personal login, the name
+must match and both visibility fields must confirm a private repository.
+Missing access, a redirect, a name change or an ambiguous public match aborts
+discovery. Explicit exclusions apply before private lookup. The same fork
+and archive rules apply to both sets. The 500-repository limit includes
+the private selection, with at most 50 private names.
+
+The analyzer uses only metadata GETs and read-only Git operations. The private
+credential goes to those individual lookups and to a URL-specific HTTPS header
+in [transient Git configuration](https://git-scm.com/docs/git-config#Documentation/git-config.txt-GITCONFIGCOUNT)
+for the selected clone or empty-branch check. It stays out of command arguments,
+Git remotes, persisted configuration and scc. Run on an isolated, trusted
+machine since processes with sufficient access can inspect the environment.
+
+Private GitHub snapshots bypass disk caching. A report including one or more
+private projects sets `includesPrivate` to true and omits per-project details
+by keeping `repositories` and `failures` empty. Its totals and language
+distribution may still disclose private contributions. No private scan failure
+prints partial counts in the CLI or produces profile files.
 
 ## Trust and resource limits
 

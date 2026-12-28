@@ -52,21 +52,22 @@ function validRows(rows: unknown): rows is Language[] {
   return files <= 50_000 && lines <= 256 * 1024 * 1024;
 }
 
+function entry(root: string, directory: string, id: string) {
+  // Validate before any path normalization so traversal segments are visible.
+  const dir = directory.replace(/[\\/]$/, '');
+  if (!dir || dir === '.' || dir.length > 512) throw new Error('Invalid cache directory.');
+  return destination(root, `${dir}/${digest(id)}.csa-cache.json`);
+}
+
 export function createCache(root: string, directory: string) {
   let hits = 0;
-  // Validate before any path normalization so traversal segments are visible.
-  const entry = (id: string) => {
-    const dir = directory.replace(/[\\/]$/, '');
-    if (!dir || dir === '.' || dir.length > 512) throw new Error('Invalid cache directory.');
-    return destination(root, `${dir}/${digest(id)}.csa-cache.json`);
-  };
   return {
     get hits() {
       return hits;
     },
     async read(id: string, revision: string): Promise<Language[] | undefined> {
       if (!fullRevision.test(revision)) return;
-      const { path, stat } = await entry(id);
+      const { path, stat } = await entry(root, directory, id);
       if (!stat || stat.size > maxBytes) return;
       const data = await readFile(path, 'utf8');
       try {
@@ -83,7 +84,7 @@ export function createCache(root: string, directory: string) {
       if (!fullRevision.test(revision) || !validRows(rows)) return;
       const data = JSON.stringify({ checksum: checksum(id, revision, rows), rows });
       if (Buffer.byteLength(data) > maxBytes) return;
-      const { path } = await entry(id);
+      const { path } = await entry(root, directory, id);
       const dir = dirname(path);
       await mkdir(dir, { recursive: true, mode: 0o700 });
       const temp = join(dir, `.csa-${randomUUID()}.tmp`);
@@ -101,4 +102,11 @@ export function createCache(root: string, directory: string) {
       }
     },
   };
+}
+
+// Reject a misconfigured workspace path before starting a potentially long scan.
+export async function openCache(root: string, directory: string | undefined) {
+  if (directory === undefined) return undefined;
+  await entry(root, directory, '');
+  return createCache(root, directory);
 }

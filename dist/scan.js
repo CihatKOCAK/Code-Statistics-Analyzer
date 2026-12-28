@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { collect } from './collect.js';
+import { join, resolve } from 'node:path';
+import { collect, currentRevision } from './collect.js';
 import { discover } from './github.js';
 import { analyze, installScc, sccVersion } from './scc.js';
 function add(total, values) {
@@ -14,6 +14,9 @@ function compare(a, b) {
     return a === b ? 0 : a < b ? -1 : 1;
 }
 export function renderJson(report, includeRevisions = true) {
+    if (report.includesPrivate) {
+        return `${JSON.stringify({ ...report, repositories: [], failures: [] }, null, 2)}\n`;
+    }
     // A profile update changes its own HEAD. Publishing that SHA would force another commit.
     const data = includeRevisions
         ? report
@@ -23,11 +26,16 @@ export function renderJson(report, includeRevisions = true) {
         };
     return `${JSON.stringify(data, null, 2)}\n`;
 }
-export async function scan(sources, excluded = 0, signal = AbortSignal.timeout(20 * 60_000)) {
+export function scan(sources, excluded = 0, signal = AbortSignal.timeout(20 * 60_000), cache) {
+    return scanSources(sources, excluded, signal, cache);
+}
+async function scanSources(sources, excluded, signal, cache, privateToken) {
     if (!sources.length)
         throw new Error('No eligible repositories. No profile was generated.');
+    const aggregateOnly = sources.some((s) => typeof s !== 'string' && s.private);
     const report = {
         complete: false,
+        ...(aggregateOnly && { includesPrivate: true }),
         engine: `scc ${sccVersion}`,
         analyzed: 0,
         excluded,
@@ -43,7 +51,7 @@ export async function scan(sources, excluded = 0, signal = AbortSignal.timeout(2
     const languages = new Map();
     const root = await mkdtemp(join(tmpdir(), 'csa-'));
     try {
-        const scc = await installScc(root, signal);
+        let scc;
         for (const [index, source] of sources.entries()) {
             signal.throwIfAborted();
             const name = typeof source === 'string' ? `local-${index + 1}` : `${source.owner}/${source.name}`;
@@ -55,9 +63,27 @@ export async function scan(sources, excluded = 0, signal = AbortSignal.timeout(2
                     throw new Error();
                 }
                 const deadline = AbortSignal.any([signal, AbortSignal.timeout(120_000)]);
-                const { dir, revision, cssSources } = await collect(source, work, deadline);
-                stage = 'analysis';
-                const result = await analyze(scc, dir, deadline, cssSources);
+                const isPrivate = typeof source !== 'string' && source.private;
+                const store = isPrivate ? undefined : cache;
+                const id = typeof source === 'string' ? `local:${resolve(source)}` : `github:${name.toLowerCase()}`;
+                // Never use stale counts when HEAD cannot be confirmed. Try a fresh clone instead.
+                let revision = store
+                    ? await currentRevision(source, work, deadline).catch(() => null)
+                    : null;
+                let result = store && revision ? await store.read(id, revision).catch(() => undefined) : undefined;
+                if (!result) {
+                    deadline.throwIfAborted();
+                    const snapshot = await collect(source, work, deadline, isPrivate ? privateToken : undefined);
+                    // HEAD may have advanced between the remote probe and the clone.
+                    revision = snapshot.revision;
+                    stage = 'engine setup';
+                    scc ??= await installScc(root, signal);
+                    stage = 'analysis';
+                    result = await analyze(scc, snapshot.dir, deadline, snapshot.cssSources);
+                    deadline.throwIfAborted();
+                    if (store && revision)
+                        await store.write(id, revision, result).catch(() => { });
+                }
                 deadline.throwIfAborted();
                 let code = 0;
                 for (const row of result) {
@@ -69,11 +95,15 @@ export async function scan(sources, excluded = 0, signal = AbortSignal.timeout(2
                     else
                         languages.set(row.name, row);
                 }
-                report.repositories.push({ name, revision, code });
+                if (!aggregateOnly)
+                    report.repositories.push({ name, revision, code });
                 report.analyzed++;
             }
-            catch {
-                report.failures.push({ name, stage });
+            catch (error) {
+                if (stage === 'engine setup')
+                    throw error;
+                if (!aggregateOnly)
+                    report.failures.push({ name, stage });
                 report.failed++;
             }
             finally {
@@ -94,5 +124,13 @@ export async function scan(sources, excluded = 0, signal = AbortSignal.timeout(2
 export async function scanGitHub(username, options = {}) {
     const signal = options.signal ?? AbortSignal.timeout(20 * 60_000);
     const { repositories, excluded } = await discover(username, { ...options, signal });
-    return scan(repositories, excluded, signal);
+    try {
+        return await scanSources(repositories, excluded, signal, options.cache, options.privateAccess?.token);
+    }
+    catch (error) {
+        // Even a filesystem cleanup error can contain a private source path.
+        if (options.privateAccess)
+            throw new Error('Private scan could not finish. No profile was generated.');
+        throw error;
+    }
 }

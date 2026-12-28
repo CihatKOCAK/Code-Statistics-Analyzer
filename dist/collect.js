@@ -2,7 +2,7 @@ import { isUtf8 } from 'node:buffer';
 import { lstat, mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { isVendoredScript, linksSiblingMap, mappedSource } from './artifacts.js';
-import { run } from './process.js';
+import { run, runRemote } from './process.js';
 const MiB = 1024 * 1024;
 const ignoredDirs = new Set([
     'node_modules',
@@ -104,40 +104,55 @@ function remote(repo) {
     // The API's clone_url, browser redirects, and user-supplied remotes are never used.
     return `https://github.com/${repo.owner}/${repo.name}.git`;
 }
-const networkOptions = ['-c', 'http.followRedirects=false', '-c', 'credential.helper='];
-async function clone(repo, work, signal) {
-    await run('git', [
-        ...networkOptions,
-        'clone',
-        '--bare',
-        '--template=',
-        '--depth=1',
-        '--single-branch',
-        '--no-tags',
-        '--no-recurse-submodules',
-        '--',
-        remote(repo),
-        'objects.git',
-    ], work, signal);
-    return join(work, 'objects.git');
+async function openGit(gitDir, work, signal) {
+    if (!(await lstat(gitDir)).isDirectory())
+        throw new Error('Expected a Git root.');
+    return (args, input) => run('git', [`--git-dir=${gitDir}`, '-c', 'core.fsmonitor=false', ...args], work, signal, input);
+}
+function fullRevision(value) {
+    if (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(value))
+        throw new Error('Invalid Git revision.');
+    return value;
+}
+// A cache hit still needs a fresh HEAD from the expected default branch.
+export async function currentRevision(source, work, signal) {
+    if (typeof source === 'string') {
+        const git = await openGit(resolve(source, '.git'), work, signal);
+        return fullRevision((await git(['rev-parse', '--verify', 'HEAD^{commit}'])).toString().trim());
+    }
+    if (source.private)
+        throw new Error('Private repositories cannot use the cache.');
+    const data = await runRemote('head', work, signal, remote(source));
+    const [ref, head, extra] = data.toString().trimEnd().split(/\r?\n/);
+    const [sha, target, suffix] = head?.split('\t') ?? [];
+    if (ref !== `ref: refs/heads/${source.branch}\tHEAD` ||
+        !sha ||
+        target !== 'HEAD' ||
+        extra !== undefined ||
+        suffix !== undefined)
+        throw new Error('Unexpected remote HEAD.');
+    return fullRevision(sha);
 }
 // Only copy regular HEAD blobs into a fresh directory. No checkout, smudge filters,
 // export-subst, executable bits, LFS downloads or submodule recursion.
-export async function collect(source, work, signal) {
-    const gitDir = typeof source === 'string' ? resolve(source, '.git') : await clone(source, work, signal);
-    if (!(await lstat(gitDir)).isDirectory())
-        throw new Error('Expected a Git root.');
-    const git = (args, input) => run('git', [`--git-dir=${gitDir}`, '-c', 'core.fsmonitor=false', ...args], work, signal, input);
+export async function collect(source, work, signal, token) {
+    if (typeof source !== 'string') {
+        if (!!source.private !== !!token)
+            throw new Error('Invalid repository credential selection.');
+        await runRemote('clone', work, signal, remote(source), token);
+    }
+    const gitDir = typeof source === 'string' ? resolve(source, '.git') : join(work, 'objects.git');
+    const git = await openGit(gitDir, work, signal);
     const dir = join(work, 'tree');
     await mkdir(dir);
-    const head = await git(['rev-parse', '--verify', 'HEAD']).catch(async () => {
+    const head = await git(['rev-parse', '--verify', 'HEAD^{commit}']).catch(async () => {
         // A genuinely unborn branch has a symbolic HEAD and no refs.
         await git(['symbolic-ref', 'HEAD']);
         if ((await git(['for-each-ref', '--count=1'])).length)
             throw new Error('Missing HEAD.');
         // A server can also advertise a dangling HEAD. Verify that there are really no refs.
         if (typeof source !== 'string') {
-            const refs = await run('git', [...networkOptions, 'ls-remote', '--refs', remote(source)], work, signal);
+            const refs = await runRemote('refs', work, signal, remote(source), token);
             if (refs.length)
                 throw new Error('Remote has no usable default branch.');
         }
@@ -150,7 +165,7 @@ export async function collect(source, work, signal) {
         (await git(['symbolic-ref', 'HEAD'])).toString().trimEnd() !== `refs/heads/${source.branch}`) {
         throw new Error('Default branch changed during discovery.');
     }
-    const revision = head.toString().trim();
+    const revision = fullRevision(head.toString().trim());
     const files = selectFiles(await git(['ls-tree', '-rzl', '--full-tree', revision]));
     const linked = new Set();
     let index = 0;

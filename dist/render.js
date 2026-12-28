@@ -73,7 +73,8 @@ export function renderText(stats, local = false) {
     const repos = stats.analyzed === 1 ? 'repository' : 'repositories';
     if (local)
         return `Local scan found ${number(stats.code)} ${lines} of source code across ${number(stats.analyzed)} ${repos}.`;
-    return `My public repositories contain ${number(stats.code)} ${lines} of source code across ${number(stats.analyzed)} ${repos}.`;
+    const scope = stats.includesPrivate ? 'selected' : 'public';
+    return `My ${scope} repositories contain ${number(stats.code)} ${lines} of source code across ${number(stats.analyzed)} ${repos}.`;
 }
 export function renderBadge(stats, options = {}) {
     validate(stats);

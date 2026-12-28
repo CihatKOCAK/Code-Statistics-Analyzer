@@ -91,3 +91,19 @@ it('rejects incompatible presentation options', () => {
   expect(() => profileOptions({ format: 'text', output: 'ReadMe.md' })).toThrow('README');
   expect(() => profileOptions({ format: 'html' })).toThrow('format');
 });
+
+it('allows a private text preview and requires explicit permission for every profile destination', async () => {
+  const mixed = { ...example, includesPrivate: true as const };
+  const preview = await emitReport(dir, mixed, { format: 'text' });
+  expect(preview.content).toMatch(/^My selected repositories/);
+  for (const format of ['text', 'svg', 'json', 'badge'] as const) {
+    await expect(emitReport(dir, mixed, { format, output: 'result' })).rejects.toThrow(
+      'allow-private-stats',
+    );
+  }
+  const text = { format: 'text' as const, readme: 'README.md' };
+  await expect(emitReport(dir, mixed, text)).rejects.toThrow('allow-private-stats');
+  expect(await readFile(join(dir, 'README.md'), 'utf8')).toBe(original);
+  await emitReport(dir, mixed, { ...text, allowPrivateStats: true });
+  expect(await readFile(join(dir, 'README.md'), 'utf8')).toContain(preview.content);
+});

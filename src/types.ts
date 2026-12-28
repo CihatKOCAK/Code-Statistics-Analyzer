@@ -3,6 +3,7 @@ export interface Repository {
   owner: string;
   branch: string;
   sizeKiB: number;
+  private?: true;
 }
 
 export interface Counts {
@@ -17,6 +18,7 @@ export interface Language extends Counts {
 }
 
 export interface Statistics extends Counts {
+  includesPrivate?: true;
   analyzed: number;
   excluded: number;
   failed: number;

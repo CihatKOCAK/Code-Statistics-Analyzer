@@ -27,6 +27,9 @@ export async function emitReport(root, report, options, local = false) {
     if (!report.complete || report.failed || !report.analyzed)
         throw new Error('Cannot publish an incomplete report.');
     const { format, output, readme } = options;
+    if (report.includesPrivate && (output || readme) && !options.allowPrivateStats) {
+        throw new Error('Writing private statistics requires allow-private-stats.');
+    }
     let content;
     switch (format) {
         case 'json':

@@ -6,12 +6,14 @@ export interface ProfileOptions extends RenderOptions {
   format: 'json' | 'text' | 'badge' | 'svg';
   output?: string;
   readme?: string;
+  allowPrivateStats?: boolean;
 }
 
 export function profileOptions(input: {
   format: string;
   output?: string;
   readme?: string;
+  allowPrivateStats?: boolean;
   theme?: string;
   title?: string;
   width?: string;
@@ -51,6 +53,9 @@ export async function emitReport(
   if (!report.complete || report.failed || !report.analyzed)
     throw new Error('Cannot publish an incomplete report.');
   const { format, output, readme } = options;
+  if (report.includesPrivate && (output || readme) && !options.allowPrivateStats) {
+    throw new Error('Writing private statistics requires allow-private-stats.');
+  }
   let content: string;
   switch (format) {
     case 'json':

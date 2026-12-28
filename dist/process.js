@@ -1,11 +1,46 @@
 import { execFile } from 'node:child_process';
+import { dirname } from 'node:path';
 // Git for Windows recognizes /dev/null but rejects Node's Windows device path.
 export const isolatedGitConfig = {
     GIT_CONFIG_NOSYSTEM: '1',
     GIT_CONFIG_GLOBAL: '/dev/null',
 };
-// No shell, credentials, user Git aliases, global filters, or repository-controlled PATH.
+// Local Git and analysis commands never inherit credentials or network access from Git.
 export function run(file, args, cwd, signal, input) {
+    return execute(file, args, cwd, signal, input);
+}
+const githubRemote = /^https:\/\/github\.com\/[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?\/([a-zA-Z0-9._-]{1,100})\.git$/;
+export async function runRemote(operation, cwd, signal, url, token) {
+    const name = githubRemote.exec(url)?.[1];
+    if (!name || name === '.' || name === '..' || /\.git$/i.test(name))
+        throw new Error('Invalid GitHub remote.');
+    if (token !== undefined && !/^github_pat_[A-Za-z0-9_]+$/.test(token))
+        throw new Error('Invalid private repository credential.');
+    const args = ['-c', 'http.followRedirects=false', '-c', 'credential.helper='];
+    if (operation === 'clone') {
+        args.push('clone', '--bare', '--template=', '--depth=1', '--single-branch', '--no-tags', '--no-recurse-submodules', '--', url, 'objects.git');
+    }
+    else if (operation === 'refs')
+        args.push('ls-remote', '--refs', url);
+    else
+        args.push('ls-remote', '--symref', url, 'HEAD');
+    // A URL-scoped header in transient Git configuration keeps credentials out of
+    // command arguments, the cloned remote URL and subsequent local processes.
+    const auth = token
+        ? {
+            GIT_CONFIG_COUNT: '1',
+            GIT_CONFIG_KEY_0: `http.${url}.extraHeader`,
+            GIT_CONFIG_VALUE_0: `Authorization: Basic ${Buffer.from(`x-access-token:${token}`).toString('base64')}`,
+        }
+        : {};
+    try {
+        return await execute('git', args, cwd, signal, undefined, auth);
+    }
+    catch {
+        throw new Error('GitHub repository read failed.');
+    }
+}
+function execute(file, args, cwd, signal, input, remoteConfig) {
     signal.throwIfAborted();
     const { PATH, SystemRoot, TEMP, TMP, TMPDIR } = process.env;
     return new Promise((resolve, reject) => {
@@ -19,9 +54,11 @@ export function run(file, args, cwd, signal, input) {
                 TMPDIR,
                 LC_ALL: 'C',
                 GIT_TERMINAL_PROMPT: '0',
+                GIT_CEILING_DIRECTORIES: dirname(cwd),
                 ...isolatedGitConfig,
                 GIT_NO_REPLACE_OBJECTS: '1',
-                GIT_ALLOW_PROTOCOL: args.includes('clone') || args.includes('ls-remote') ? 'https' : '',
+                GIT_ALLOW_PROTOCOL: remoteConfig ? 'https' : '',
+                ...remoteConfig,
                 GIT_LFS_SKIP_SMUDGE: '1',
                 GIT_NO_LAZY_FETCH: '1',
                 GOMEMLIMIT: '512MiB',

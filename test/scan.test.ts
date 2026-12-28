@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync 
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import { createCache } from '../src/cache.js';
 import { selectFiles } from '../src/collect.js';
 import { isolatedGitConfig } from '../src/process.js';
 import { renderJson, scan } from '../src/scan.js';
@@ -257,3 +258,42 @@ it('keeps CSS when its source is absent, ignored, generated, comment-only or unc
     code: 1,
   });
 }, 20_000);
+
+it('reuses only committed snapshots and skips scc entirely on a warm scan', async () => {
+  const dir = repository('cacheable', { 'source.ts': 'foo();\n' });
+  const cache = createCache(root, 'counts');
+  const run = () => scan([dir], 0, undefined, cache);
+  const cold = await run();
+  expect(cold).toMatchObject({ complete: true, code: 1 });
+  expect(cache.hits).toBe(0);
+  writeFileSync(join(dir, 'source.ts'), 'foo();\nbar();\n');
+  const archive = process.env.CSA_SCC_ARCHIVE;
+  try {
+    process.env.CSA_SCC_ARCHIVE = join(root, 'missing-engine');
+    expect(renderJson(await run())).toBe(renderJson(cold));
+    expect(cache.hits).toBe(1);
+    git(dir, 'commit', '-qam', 'second line');
+    await expect(run()).rejects.toThrow('scc release archive');
+    expect(cache.hits).toBe(1);
+  } finally {
+    process.env.CSA_SCC_ARCHIVE = archive;
+  }
+  const updated = await run();
+  expect(updated).toMatchObject({ complete: true, code: 2 });
+  expect(updated.repositories[0]?.revision).toBe(git(dir, 'rev-parse', 'HEAD'));
+  expect(cache.hits).toBe(1);
+  expect(await run()).toEqual(updated);
+  expect(cache.hits).toBe(2);
+  expect(readdirSync(join(root, 'counts'))).toHaveLength(1);
+}, 30_000);
+
+it('keeps cached language counts separate during aggregation and never caches a failure or unborn HEAD', async () => {
+  const cache = createCache(root, 'multi');
+  const result = await scan([main, second, empty, root], 0, undefined, cache);
+  expect(result).toMatchObject({ complete: false, analyzed: 3, code: 6, failed: 1 });
+  expect(readdirSync(join(root, 'multi'))).toHaveLength(2);
+  const rerun = await scan([main, second], 0, undefined, cache);
+  expect(rerun).toMatchObject({ complete: true, code: 6, files: 5 });
+  expect(cache.hits).toBe(2);
+  expect((await scan([main], 0, undefined, cache)).code).toBe(4);
+}, 30_000);

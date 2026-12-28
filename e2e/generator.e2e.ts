@@ -166,6 +166,38 @@ test('copies a data-free design through the manual fallback and restores it on r
   await expectNoOverflow(page);
 });
 
+test('a shared design exports the same public workflow in an existing tab and on reload', async ({
+  page,
+}) => {
+  await page.locator('#yaml').click();
+  await page.locator('#frequency').selectOption('twice');
+  await page.locator('#private-mode').check();
+  await expect(page.locator('#growth')).toBeDisabled();
+
+  // Unrelated fragments must not change the workflow the user is editing.
+  await page.goto(`${site}#help`);
+  await expect(page.locator('#private-mode')).toBeChecked();
+  await expect(page.locator('#frequency')).toHaveValue('twice');
+
+  await page.goto(`${site}#theme=dark&template=classic&width=480&metrics=growth&credit=0`);
+  await expect(page.locator('#width')).toHaveValue('480');
+  await expect(page.locator('#private-mode')).not.toBeChecked();
+  await expect(page.locator('#private-guide')).toBeHidden();
+  await expect(page.locator('#growth')).toBeEnabled();
+  await expect(page.locator('#growth')).toBeChecked();
+  await expect(page.locator('#lines')).not.toBeChecked();
+  await expect(page.locator('#frequency')).toHaveValue('weekly');
+  const yaml = await download(page, 'Download YAML', 'code-statistics.yml');
+  expect(yaml).toContain('include-private: false');
+  expect(yaml).toMatch(/^ +metrics: growth$/m);
+  expect(yaml).toContain('history: profile/code-history.json');
+  expect(yaml).not.toContain('CSA_PRIVATE_TOKEN');
+
+  await page.reload();
+  await page.locator('#yaml').click();
+  expect(await download(page, 'Download YAML', 'code-statistics.yml')).toBe(yaml);
+});
+
 test('refuses workflow expressions and exports only public settings', async ({ page }) => {
   await importReport(page, report);
   await expect(page.locator('#data-label')).toHaveText('Imported data');

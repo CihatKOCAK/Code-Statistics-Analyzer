@@ -5,7 +5,7 @@ import type { Statistics } from '../src/types.js';
 import { designLink, readDesign } from './design.ts';
 import { isTurkish, setLanguage, t } from './i18n.ts';
 import { renderOverview } from './overview.ts';
-import { publicPreview, type PublicPreview } from './public-preview.ts';
+import { type PublicPreview, publicPreview } from './public-preview.ts';
 import { maxReportBytes, parseReport } from './report.ts';
 import {
   embed,
@@ -518,6 +518,10 @@ element('save-yaml').onclick = () => {
 function loadDesign() {
   const design = readDesign(location.hash);
   if (!design) return;
+  // Same-tab links must use the same workflow defaults as a fresh page.
+  // In particular, private mode would silently disable a shared growth metric.
+  privateMode.checked = false;
+  frequency.value = 'weekly';
   for (const field of form.querySelectorAll<HTMLInputElement>('input[name]')) {
     if (field.name === 'theme' || field.name === 'template')
       field.checked = field.value === design[field.name];

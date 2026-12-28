@@ -1,0 +1,92 @@
+import { execFileSync } from 'node:child_process';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { devNull, tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, expect, it } from 'vitest';
+import { emitReport, profileOptions } from '../src/profile.js';
+import type { Report } from '../src/scan.js';
+
+const example: Report = {
+  complete: true,
+  engine: 'scc',
+  analyzed: 1,
+  failed: 0,
+  excluded: 1,
+  code: 27,
+  files: 1,
+  comments: 0,
+  blanks: 1,
+  languages: [{ name: 'Go', code: 27, files: 1, comments: 0, blanks: 1 }],
+  repositories: [{ name: 'Demo/main', revision: '0'.repeat(40), code: 27 }],
+  failures: [],
+};
+let dir: string;
+const original = 'hello\n<!-- CODE-STATS:START -->\nold\n<!-- CODE-STATS:END -->\nbye\n';
+const options = profileOptions({
+  format: 'svg',
+  readme: 'README.md',
+  output: 'profile/code-stats.svg',
+  theme: 'dark',
+});
+beforeEach(async () => {
+  dir = await mkdtemp(join(tmpdir(), 'profile-'));
+  await writeFile(join(dir, 'README.md'), original);
+});
+afterEach(async () => {
+  await rm(dir, { recursive: true, force: true });
+});
+
+it('generates a Git-clean profile on repeat runs', async () => {
+  const git = (...args: string[]) =>
+    execFileSync(
+      'git',
+      [
+        '-c',
+        'user.name=Fixture',
+        '-c',
+        'user.email=test@example.invalid',
+        '-c',
+        'core.autocrlf=false',
+        ...args,
+      ],
+      {
+        cwd: dir,
+        encoding: 'utf8',
+        env: { ...process.env, GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: '1' },
+      },
+    );
+  git('init', '-q', '--template=');
+  expect((await emitReport(dir, example, options)).changed).toBe(true);
+  git('add', 'README.md', 'profile/code-stats.svg');
+  git('commit', '-qm', 'first report');
+  expect((await emitReport(dir, example, options)).changed).toBe(false);
+  expect(git('status', '--porcelain')).toBe('');
+  expect(git('rev-list', '--count', 'HEAD').trim()).toBe('1');
+});
+
+it('does not overwrite the previous image or README with a partial or empty report', async () => {
+  const path = join(dir, 'report.svg');
+  await writeFile(path, 'last good');
+  for (const patch of [{ failed: 1, complete: false }, { analyzed: 0 }, { complete: false }]) {
+    await expect(
+      emitReport(dir, { ...example, ...patch }, { ...options, output: 'report.svg' }),
+    ).rejects.toThrow('incomplete');
+    expect(await readFile(path, 'utf8')).toBe('last good');
+    expect(await readFile(join(dir, 'README.md'), 'utf8')).toBe(original);
+  }
+});
+
+it('can embed text without an asset and labels local scans accurately', async () => {
+  const result = await emitReport(dir, example, { format: 'text', readme: 'README.md' });
+  expect(await readFile(join(dir, 'README.md'), 'utf8')).toBe(
+    original.replace('old\n', result.content),
+  );
+  expect((await emitReport(dir, example, { format: 'text' }, true)).content).toMatch(/^Local scan/);
+});
+
+it('rejects incompatible presentation options', () => {
+  expect(() => profileOptions({ format: 'svg', readme: 'README.md' })).toThrow('output');
+  expect(() => profileOptions({ format: 'json', readme: 'README.md' })).toThrow('README');
+  expect(() => profileOptions({ format: 'text', output: 'ReadMe.md' })).toThrow('README');
+  expect(() => profileOptions({ format: 'html' })).toThrow('format');
+});

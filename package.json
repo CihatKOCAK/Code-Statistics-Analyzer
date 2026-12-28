@@ -2,14 +2,19 @@
   "name": "code-statistics-analyzer",
   "version": "2.0.0-dev",
   "private": true,
-  "bin": { "csa": "./dist/cli.js" },
+  "bin": {
+    "csa": "./dist/cli.js"
+  },
   "type": "module",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "lint": "biome lint src test",
+    "lint": "biome lint src test scripts",
     "test": "vitest run",
-    "build": "tsc -p tsconfig.build.json"
+    "build": "tsc -p tsconfig.build.json",
+    "examples": "node scripts/examples.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",

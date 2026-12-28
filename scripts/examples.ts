@@ -1,0 +1,30 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { renderBadge, renderCard } from '../src/render.ts';
+import type { Statistics } from '../src/types.js';
+
+// Invented data for the README previews, independent of any GitHub account.
+const sample: Statistics = {
+  analyzed: 32,
+  excluded: 4,
+  failed: 0,
+  files: 1248,
+  code: 128640,
+  comments: 12000,
+  blanks: 8400,
+  languages: [
+    { name: 'TypeScript', files: 538, code: 54112, comments: 5500, blanks: 3200 },
+    { name: 'Python', files: 320, code: 30128, comments: 2300, blanks: 1800 },
+    { name: 'JavaScript', files: 155, code: 18300, comments: 1800, blanks: 1200 },
+    { name: 'Go', files: 120, code: 12240, comments: 900, blanks: 1000 },
+    { name: 'CSS', files: 78, code: 9088, comments: 700, blanks: 800 },
+    { name: 'HTML', files: 26, code: 4160, comments: 600, blanks: 350 },
+    { name: 'Shell', files: 11, code: 612, comments: 200, blanks: 50 },
+  ],
+};
+
+mkdirSync('examples', { recursive: true });
+for (const theme of ['light', 'dark'] as const) {
+  const card = renderCard(sample, { theme, title: 'Code statistics · Sample data' });
+  writeFileSync(`examples/card-${theme}.svg`, card);
+}
+writeFileSync('examples/badge.svg', renderBadge(sample));

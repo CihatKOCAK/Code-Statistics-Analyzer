@@ -77,12 +77,25 @@ Follow the [local checks](CONTRIBUTING.md#run-the-checks). Use
 
 ### 2. Automate browser tests and measure coverage
 
-- [ ] Exercise the built site at the project path on desktop and mobile.
-  Test login validation, report import, theme changes, design links, SVG
-  downloads, clipboard fallback and workflow export.
-- [ ] Generate a coverage report and identify untested counting and privacy branches.
-- [ ] Benchmark the same synthetic projects with cold and warm caches. Record
-  repository count, elapsed time, memory use and whether totals agree.
+- [x] [Browser automation](e2e/generator.e2e.ts) · `f1c8a96`. Four scenarios
+  passed in Chromium at both 1366 × 900 and 360 × 780. They cover login
+  validation, account changes, public import, private rejection, themes,
+  design links, clipboard fallback, SVG download and workflow export.
+- [x] [Coverage](vitest.config.ts) · `f1c8a96`. The clean Linux run passed
+  216 Vitest tests with 82.52% line coverage and 87.15% branch coverage.
+  Added checks for credential mismatches, private error redaction and
+  inconsistent per-file counts. Remaining gaps include dangling remote
+  HEAD handling, archive download errors and private discovery timeouts.
+  These percentages exclude execution in the browser and CLI subprocesses.
+- [x] [Cache comparison](scripts/benchmark-cache.ts) · `f1c8a96`. On Linux x64
+  with Node 24.24.0 and scc 4.1.0, eight synthetic repositories contained
+  96 files and 9,600 code lines. The cold scan took 321.6 ms with zero hits
+  and 110,672 KiB peak CLI memory. The warm scan took 64.5 ms with eight
+  hits and 64,476 KiB peak CLI memory. The JSON reports were byte-identical.
+  These are observations from one run. Only correctness determines success.
+
+[Reproduce these checks](CONTRIBUTING.md#browser-tests-coverage-and-cache-benchmark).
+The CI workflow includes them on Linux. Hosted runs remain open in step 4.
 
 ### 3. Simplify setup
 

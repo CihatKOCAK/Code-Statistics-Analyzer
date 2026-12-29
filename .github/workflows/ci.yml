@@ -22,7 +22,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version-file: .tool-versions
           package-manager-cache: false
       - run: npm ci --ignore-scripts
       - run: npm run lint
@@ -71,3 +71,15 @@ jobs:
         run: |
           git diff --exit-code -- dist examples
           test -z "$(git ls-files --others --exclude-standard -- dist examples)"
+      # GitHub runs JavaScript Actions on its own runtime, independent of the build toolchain.
+      - name: Set up the GitHub Action runtime for compatibility checks
+        if: runner.os == 'Linux'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify the pinned Action and the newly built candidate on Node.js 24
+        if: runner.os == 'Linux'
+        run: |
+          node scripts/check-setup.ts
+          node scripts/check-setup.ts --candidate

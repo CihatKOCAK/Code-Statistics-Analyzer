@@ -18,11 +18,9 @@ on GitHub. Record runner queue and execution times separately.
 
 | Area | Open work |
 | --- | --- |
-| Profile setup | [Time the first installation](#3-simplify-setup). [Test both Action references](#5-verify-the-merge) on a disposable GitHub profile, including repeat runs and failures. |
-| Community contributions | [Check attribution with a known test author](#9-automate-community-contributions) before changing the default workflow reference. |
-| Security and tests | [Review protections, release outputs and dependencies](#1-review-code-and-security). [Cover remaining error paths](#2-automate-browser-tests-and-measure-coverage). |
-| GitHub Pages | [Restrict the deployment environment and test the manual workflow](#6-launch-github-pages). The live site still deploys from `gh-pages`. |
-| Discovery and outreach | [Check shared links and record a demo](#7-make-the-project-easy-to-discover). [Review the bilingual launch drafts](#10-reach-developers) before sharing. |
+| Profile setup | [Observe a first-time user](#3-simplify-setup). The automated timing and separate GitHub profile checks are recorded in the [test notes](docs/setup-test.md). |
+| Deployment | [Verify the served assets](docs/pages.md#run-a-deployment) against each approved build. |
+| Discovery and outreach | [Check social previews](#7-make-the-project-easy-to-discover) and [review the drafts](#10-reach-developers) before sharing. |
 
 Checked items name the evidence available for that revision. Recheck affected
 items when the candidate changes. Use synthetic data in demonstrations and
@@ -102,15 +100,21 @@ Follow the [local checks](CONTRIBUTING.md#run-the-checks). Use
   output files and Action outputs.
 - [x] Configure weekly [Dependabot checks](.github/dependabot.yml) for npm
   and GitHub Actions. Review the pinned example workflows and scc separately.
-- [ ] Review [Dependabot PR #1](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/pull/1)
-  against the supported Node.js 24 runtime before adopting Node.js 26 types.
-- [ ] Complete the privacy review of v2.0.0 logs, reports, generated YAML,
-  cards and site files. Record which artifacts were inspected.
-- [ ] Review protections for `main` and `gh-pages`. GitHub reported both
-  branches as unprotected on 2026-12-29. Confirm dependency alerts, secret scanning
-  and push protection in Settings. Review
-  [CodeQL default setup](https://docs.github.com/en/code-security/code-scanning/enabling-code-scanning/configuring-default-setup-for-code-scanning)
-  before enabling it.
+- [x] Review [Dependabot PR #1](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/pull/1).
+  Its [CI](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/runs/52365794864)
+  passed. Keep Node.js 24 types while 24 is the minimum runtime so
+  type checking continues to flag newer APIs. The PR remains separate.
+- [x] Review v2.0.0 privacy across tag CI logs for all three systems, both
+  source archives, the npm and Action packages, offline and Pages builds,
+  sample reports and cards, workflow exports and README examples. No
+  credentials or unexpected personal details were found in the reviewed files.
+- [x] Block force pushes and deletion on `main` and `gh-pages`, including
+  for admins. Require up-to-date Linux, Windows and macOS Intel checks on
+  `main`. Enable Dependabot alerts, secret scanning and push protection.
+- [x] Enable [CodeQL for Actions and JavaScript/TypeScript](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/runs/52467651694).
+  Address the preview warning in `b7a42d1` by passing height and plain
+  text directly from the renderer. Check [metadata and escaping](test/render.test.ts)
+  and [browser previews without SVG parsing](e2e/generator.e2e.ts).
 
 ### 2. Automate browser tests and measure coverage
 
@@ -129,8 +133,10 @@ established the baseline for the first three checks.
 - [x] [v2.0.0 Linux CI](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/runs/52366031433/job/161969811715)
   passed 271 Vitest tests and 20 Chromium tests. Line coverage reached
   76.76% and branch coverage reached 82.78%.
-- [ ] Add tests for dangling remote HEADs, archive download failures and
-  timeouts during private repository discovery.
+- [x] Cover [empty and dangling remote HEADs](test/remote-scan.test.ts),
+  [scc download failures](test/scc-download.test.ts) and [private discovery
+  timeouts](test/github.test.ts) in `21ecd08`. Linux passed 280 Vitest tests
+  with 77.47% line and 83.51% branch coverage, plus 20 Chromium tests.
 
 [Reproduce these checks](CONTRIBUTING.md#browser-tests-coverage-and-cache-benchmark).
 
@@ -203,10 +209,12 @@ passed for `778ae9c`, including package verification and both generator builds.
   against the reviewed `626bf84` pin and exercise the standalone
   [Marketplace release](#8-publish-the-stable-release) with synthetic data.
   Both kept the saved card, README and history intact on repeat and failure.
-- [ ] In a disposable GitHub profile, try the public example and the
-  [Marketplace step](README.md#github-marketplace) in separate runs. For
-  each, verify one rendered card, no extra commit on an unchanged same-day
-  run and preservation of the last good card after a failed scan.
+- [x] [CI #32](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/runs/52465640229)
+  passed for the bilingual guides at `2d7698a` on all three platforms.
+- [x] Verify the generated public workflow and the [Marketplace Action](README.md#github-marketplace)
+  on a [separate GitHub profile](docs/setup-test.md#github-profile-checks).
+  Each showed one card and skipped publication on a same-day repeat.
+  Both preserved the README, SVG and history on an incomplete scan.
 
 ### 6. Launch GitHub Pages
 
@@ -229,8 +237,10 @@ passed for `778ae9c`, including package verification and both generator builds.
   from `gh-pages` at [`3681351`](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/tree/3681351af5c91b50f20ac43581f6ce40e8de5190).
   The branch contains `index.html`, `social-preview.png` and `.nojekyll`.
   The live HTML and preview image matched the local build byte for byte.
-- [ ] After approval, [restrict the environment, switch the source and
-  verify a deployment](docs/pages.md). The live site still uses `gh-pages`.
+- [x] Restrict the Pages environment to protected `main`. Use
+  [GitHub Actions](docs/pages.md) with the reviewed SHA and successful
+  push CI. Keep `gh-pages` for rollback. Check the [deployment runs](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/workflows/pages.yml)
+  and verify the live HTML and image after each deployment.
 
 ### 7. Make the project easy to discover
 
@@ -252,7 +262,9 @@ passed for `778ae9c`, including package verification and both generator builds.
   The two guides use identical install commands and the same Action step.
   Both example workflows passed `actionlint` with the Marketplace SHA.
 - [ ] Check how the live links render in a social platform's preview before posting.
-- [ ] Record a short setup video or GIF with sample data and a text alternative.
+- [x] Add a [21-second sample walkthrough](assets/generator-demo.gif) with
+  [text instructions](docs/launch.md#short-demo) to both READMEs. The
+  animation stays collapsed until the reader opens it.
 
 ### 8. Publish the stable release
 
@@ -292,10 +304,10 @@ See the [changelog](CHANGELOG.md) and the [Action packaging checks](docs/release
 - [x] Test the released Action locally with a synthetic community repository.
   The matching author received exactly two code lines. An incomplete
   community scan preserved the previous files.
-- [ ] Verify the [community inputs](docs/action.md#community-contributions)
-  on a disposable GitHub profile with known authors. Confirm the separate
-  count, unchanged personal totals and absence of author emails from logs
-  and cards before changing the example pins.
+- [x] [Compare community attribution](docs/setup-test.md#github-profile-checks)
+  across both Action pins and the CLI. The example author accounted for
+  29 code lines out of 37 attributed lines. Personal totals stayed the
+  same and the sample address stayed out of the checked logs and cards.
 
 ### 10. Reach developers
 

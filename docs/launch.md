@@ -7,12 +7,19 @@ private numbers, repository names, local paths and credentials off screen.
 
 ## Short demo
 
+[Watch the 21-second walkthrough](../assets/generator-demo.gif) or follow
+the steps below. The final card uses example history. Real growth starts
+with a second daily snapshot.
+
 1. Open the generator with sample data. Start with the Ocean dashboard
    and switch to a compact Forest card.
 2. Hide the file count and copy the design link. Open it in a fresh tab
    to show that the recipient starts with sample data.
-3. Show the GitHub Actions tab. Point out the update markers and the
-   weekly public workflow. End on the generated SVG in a sample README.
+3. Select **GitHub Actions** and keep the weekly public configuration.
+   Copy both markers into the README and download the YAML. Save it as
+   `.github/workflows/code-statistics.yml` and run it from the Actions tab.
+4. Preview the SVG in a sample README. A successful workflow updates it
+   between the two markers.
 
 Use the [sample dashboard](../examples/dashboard-ocean.svg) as the still
 image. Suggested alt text is “Example profile card with 128,640 source

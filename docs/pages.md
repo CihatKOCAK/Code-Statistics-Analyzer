@@ -1,18 +1,18 @@
 # Deploy a reviewed generator build
 
 The [Pages workflow](../.github/workflows/pages.yml) runs only on manual
-dispatch. A push to `main` runs CI without publishing. The existing site
-uses the `gh-pages` branch until a maintainer switches the source.
+dispatch. A push to `main` runs CI without publishing. The
+`github-pages` environment accepts only the protected `main` branch.
+Keep `gh-pages` as a backup. Use the workflow for new deployments.
 
-## One-time setup after approval
+## Repository settings
 
 1. Review and merge the workflow. Protect `main` and restrict the
    [github-pages environment](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
    to the `main` branch. Configure a required reviewer and prevent self-review
    if independent approval is needed. Entering a SHA alone allows the person
    starting the run to approve it.
-2. After approval to change the live site, switch **Settings → Pages →
-   Build and deployment → Source** from the branch to
+2. Under **Settings → Pages → Build and deployment → Source**, select
    [GitHub Actions](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
    Keep the existing branch until the new deployment has been verified.
 

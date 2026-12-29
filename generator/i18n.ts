@@ -112,7 +112,7 @@ const translations: Readonly<Record<string, string>> = {
     'Varsayılan olarak herkese açık projeler haftada bir sayılır. Anahtar kurulumunu görmek için özel depoları dahil edin.',
   'Show workflow setup': 'İş akışı kurulumunu göster',
   'Preview a local report': 'Yerel bir raporu önizleyin',
-  'With Node.js 24 and Git, run the command from the': 'Node.js 24 ve Git kuruluysa komutu',
+  'With Node.js 26 and Git, run the command from the': 'Node.js 26 ve Git kuruluysa komutu',
   'analyzer checkout': 'analiz aracının kök dizininde çalıştırın',
   'Replace every': 'Komuttaki her',
   'with your lowercase username.': 'ifadesini küçük harfli kullanıcı adınızla değiştirin.',

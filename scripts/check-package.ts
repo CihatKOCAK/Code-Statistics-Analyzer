@@ -4,12 +4,24 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-const { name, version } = JSON.parse(readFileSync('package.json', 'utf8'));
+const { name, version, engines, devDependencies } = JSON.parse(
+  readFileSync('package.json', 'utf8'),
+);
+const major = /^nodejs (\d+)$/m.exec(readFileSync('.tool-versions', 'utf8'))?.[1];
+assert.ok(major, 'Missing Node.js major in .tool-versions');
+assert.equal(engines.node, `>=${major}`);
+assert.equal(devDependencies['@types/node'].split('.')[0], major);
+assert.ok(
+  Number(process.versions.node.split('.')[0]) >= Number(major),
+  `Use Node.js ${major} or later`,
+);
 const archive = resolve(`${name}-${version}.tgz`);
 const work = mkdtempSync(join(tmpdir(), 'csa-package-'));
 try {
   execFileSync('tar', ['-xzf', archive], { cwd: work });
   const cwd = join(work, 'package');
+  const packed = JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf8'));
+  assert.equal(packed.engines.node, engines.node);
   const metadata = readFileSync(join(cwd, 'action.yml'), 'utf8');
   assert.match(metadata, /using: node24/);
   assert.match(metadata, /main: dist\/main.js/);

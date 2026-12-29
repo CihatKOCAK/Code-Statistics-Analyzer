@@ -109,8 +109,10 @@ onaylıyorsanız `--allow-private-stats` ekleyin. [Ayrıntılı ayarlar](docs/ac
 
 ## npm ve CLI
 
-Linux, macOS veya Windows’ta (x64 ya da arm64) Node.js 24 veya üzeri,
-npm, Git ve `tar` gerekir. [npm paketini](https://www.npmjs.com/package/code-statistics-analyzer)
+Güncel kaynak kodunu Linux, macOS veya Windows’ta (x64 ya da arm64)
+çalıştırmak için Node.js 26 veya üzeri, npm, Git ve `tar` gerekir.
+Yayımlanan [v2.0.0 sürümünün](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/tree/v2.0.0#cli)
+gereksinimleri değişmedi. [npm paketini](https://www.npmjs.com/package/code-statistics-analyzer)
 tek seferlik denemek için bir Git reposunun kök dizininde çalıştırın.
 
 ```sh
@@ -137,7 +139,7 @@ csa scan . --format svg --theme ocean --template dashboard --output profile/code
 
 ## Kartı yerelde tasarlayın
 
-Node.js 24, npm, Git ve `tar` kurulu bir bilgisayarda bu projenin kök
+Node.js 26, npm, Git ve `tar` kurulu bir bilgisayarda bu projenin kök
 dizininden çalıştırın.
 
 ```sh
@@ -263,6 +265,10 @@ kalır. Topluluk özetini paylaşmak istiyorsanız oluşturulan iş akışının
 adımına bu iki girdiyi ekleyin.
 
 ## Testleri çalıştırın
+
+[CI](.github/workflows/ci.yml) Linux, Windows ve macOS Intel üzerinde
+Node.js 26 kullanır. Linux’ta ayrıca [GitHub Action’ın kendi çalışma
+ortamı](docs/action.md#building-and-reviewing-a-release-candidate) doğrulanır.
 
 `npm test` birim ve entegrasyon testlerini, `npm run test:coverage` aynı
 testleri kapsam raporuyla çalıştırır. Raporu `coverage/index.html` içinde

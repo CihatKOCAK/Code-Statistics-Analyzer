@@ -105,6 +105,7 @@ test('sets up scheduled public updates without a preview request or a second ima
 test('validates logins and isolates the two accounts in the setup guide', async ({ page }) => {
   await page.getByRole('button', { name: 'Use my stats' }).click();
   const dialog = page.getByRole('dialog', { name: 'Use your own statistics' });
+  await expect(dialog).toContainText('With Node.js 26 and Git');
   const login = dialog.getByRole('textbox', { name: /GitHub username/ });
   const copy = dialog.getByRole('button', { name: 'Copy', exact: true });
   await expect(copy).toBeDisabled();
@@ -341,6 +342,7 @@ test('keeps schedule, design and secret-only access across language changes', as
   await page.getByRole('button', { name: 'Türkçe' }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'tr');
   await expect(page.getByRole('heading', { name: 'GitHub Profil Kartı Oluşturucu' })).toBeVisible();
+  await expect(page.locator('#instructions')).toContainText('Node.js 26 ve Git');
   await expect(page.getByLabel('Kart başlığı')).toHaveValue('My work');
   await expect(page.getByRole('radio', { name: 'Orman' })).toBeChecked();
   await page.locator('#yaml').click();

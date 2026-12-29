@@ -250,8 +250,10 @@ as well as the current card.
 
 ## Building and reviewing a release candidate
 
-[Node.js 24 LTS](https://nodejs.org/en/about/previous-releases) matches
-[GitHub's node24 JavaScript runtime](https://docs.github.com/en/actions/reference/workflows-and-actions/metadata-syntax#runs-for-javascript-actions).
+Build the CLI and Action with [Node.js 26 LTS](https://nodejs.org/en/about/previous-releases).
+GitHub runs the JavaScript Action with [`node24`](https://docs.github.com/en/actions/reference/workflows-and-actions/metadata-syntax#runsusing-for-javascript-actions).
+Linux CI also exercises the pinned Action and the newly built candidate
+under that runtime.
 The runtime imports only Node built-ins and relative ES modules compiled by
 TypeScript. No npm install runs in a consumer workflow. Use current GitHub-hosted
 runners with Git and tar. Self-hosted runners must support Node 24 and the

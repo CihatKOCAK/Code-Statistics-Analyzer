@@ -24,7 +24,7 @@ The first stable version is `v2.0.0`. The public and optional-token workflows
 pin the reviewed runtime at `626bf84`. The [listing copy](marketplace.md)
 is the README of the isolated candidate.
 
-With Node 24, a full Git checkout and `CSA_SCC_ARCHIVE` set to the matching
+With Node.js 26, a full Git checkout and `CSA_SCC_ARCHIVE` set to the matching
 [scc 4.1.0 archive](https://github.com/boyter/scc/releases/tag/v4.1.0), run
 `npm run check:setup`, then `npm run package:action`. The first command
 exercises the public example's pinned Action. The second builds

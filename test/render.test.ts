@@ -1,7 +1,7 @@
 import { DOMParser, onErrorStopParsing } from '@xmldom/xmldom';
 import { describe, expect, it } from 'vitest';
 import { recordHistory } from '../src/history.js';
-import { renderBadge, renderCard, renderText } from '../src/render.js';
+import { renderBadge, renderCard, renderCardDetails, renderText } from '../src/render.js';
 import { type Template, type Theme, templateNames, themeNames } from '../src/styles.js';
 import type { Statistics } from '../src/types.js';
 
@@ -29,6 +29,19 @@ const stats = report(['Go', 500], ['TypeScript', 1500]);
 const many = report(['A', 21], ['B', 20], ['C', 20], ['D', 20], ['E', 9], ['F', 5], ['G', 5]);
 
 describe('Profile output', () => {
+  it('keeps preview text readable and escapes the SVG description exactly once', () => {
+    const data = report(['A & B <demo>\u202e', 42]);
+    const options = { template: 'dashboard' as const, metrics: ['distribution'] };
+    const { svg, description, height } = renderCardDetails(data, options);
+    expect(svg).toBe(renderCard(data, options));
+    expect(description).toContain('A & B <demo>');
+    expect(description).not.toContain('\u202e');
+    expect(svg).toContain('A &amp; B &lt;demo&gt;');
+    const doc = parse(svg);
+    expect(doc.getElementsByTagName('desc')[0]?.textContent).toBe(description);
+    expect(doc.documentElement?.getAttribute('height')).toBe(String(height));
+  });
+
   it('describes repository content, with singular and plural forms', () => {
     expect(renderText(stats)).toBe(
       'My public repositories contain 2,000 lines of source code across 2 repositories.',

@@ -16,6 +16,13 @@ güncelleyebilir. Kartı [komut satırından](#npm-ve-cli) da oluşturabilirsini
 
 ## Kartı profilinize ekleyin
 
+<details>
+<summary>Örnek verilerle 21 saniyelik kurulum demosunu izleyin</summary>
+
+![Forest temasını ve Compact şablonunu seçin, dosya sayısını gizleyin, tasarımı paylaşın ve GitHub Actions ile haftalık güncellemeyi ayarlayın](assets/generator-demo.gif)
+
+</details>
+
 GitHub'da `KULLANICI_ADI/KULLANICI_ADI` biçimindeki herkese açık profil
 reponuz için aşağıdaki iş akışlarından **birini** seçin. Bilgisayarınıza
 npm kurmanız gerekmez. Mevcut bir iş akışına eklemek için

@@ -23,6 +23,13 @@ chart. Weekly and monthly changes appear as you build up
 
 ## GitHub Profile Card Generator
 
+<details>
+<summary>Watch the 21-second setup demo with sample data</summary>
+
+![Choose Forest and Compact, hide the file count, share the design and set up weekly updates in GitHub Actions](assets/generator-demo.gif)
+
+</details>
+
 Try all six themes and three templates in a live preview. The generator
 works as a static GitHub Pages site or a single file you can open offline.
 Choose **EN** or **TR** for the interface and setup guide. Only the language

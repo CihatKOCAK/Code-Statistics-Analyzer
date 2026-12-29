@@ -59,7 +59,7 @@ export function renderOverview(
     y += 26;
   }
   const height = y + pad * 2 - 10;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img">
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img">
   <title>${xml(title)}</title><desc>${xml(description)}</desc>
   <rect x=".5" y=".5" width="${width - 1}" height="${height - 1}" rx="16" fill="${background}" stroke="${border}"/>
   <g transform="translate(${pad} ${pad})" font-family="system-ui, sans-serif" fill="${text}">
@@ -68,4 +68,5 @@ export function renderOverview(
     ${panels.join('\n')}
   </g>
 </svg>\n`;
+  return { svg, height, description };
 }

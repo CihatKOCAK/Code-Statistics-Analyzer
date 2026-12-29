@@ -1,5 +1,5 @@
 import { measured } from '../scripts/sample.ts';
-import { renderCard } from '../src/render.ts';
+import { renderCardDetails } from '../src/render.ts';
 import { palette, parseTemplate, parseTheme, themeNames } from '../src/styles.ts';
 import type { Statistics } from '../src/types.js';
 import { designLink, readDesign } from './design.ts';
@@ -173,20 +173,18 @@ function render() {
         'Tasarım bağlantısı kopyalandı. Örnek verilerle açılır.',
       ),
     );
-  const svg =
+  const { svg, height, description } =
     view.kind === 'quick'
       ? renderOverview(view.summary, view.login, settings, isTurkish())
-      : renderCard(view.stats, settings);
+      : renderCardDetails(view.stats, settings);
   const { width, title } = settings;
-  const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
-  const height = doc.documentElement.getAttribute('height');
   element('px').textContent = `${width} px`;
   input('width').style.setProperty('--progress', `${((width - 360) / 640) * 100}%`);
   element('dimensions').textContent = `${width} × ${height} px`;
   // An image keeps imported text out of the page's DOM. The download uses the very same bytes.
   if (card.src) URL.revokeObjectURL(card.src);
   card.src = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
-  card.alt = `${title} · ${dataLabel.textContent} · ${doc.querySelector('desc')?.textContent ?? ''}`;
+  card.alt = `${title} · ${dataLabel.textContent} · ${description}`;
   try {
     workflow = workflowSettings(
       privateMode.checked ? __PRIVATE_WORKFLOW__ : __PROFILE_WORKFLOW__,

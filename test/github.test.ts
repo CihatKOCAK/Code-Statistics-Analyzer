@@ -419,6 +419,26 @@ it('rejects incomplete, unsafe and repeated private metadata without disclosing 
   }
 });
 
+it('discards earlier pages and redacts the cause when private discovery times out', async () => {
+  const deadline = new AbortController();
+  const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(deadline.signal);
+  try {
+    request
+      .mockResolvedValueOnce(Response.json([repo]))
+      .mockResolvedValueOnce(Response.json(user))
+      .mockResolvedValueOnce(Response.json([active], next))
+      .mockImplementationOnce(async (_url, options) => {
+        deadline.abort(new Error(`hidden ${token}`));
+        options?.signal?.throwIfAborted();
+        return Response.json([]);
+      });
+    await expect(discover('Ada', automatic)).rejects.toThrow(/^GitHub API request timed out\.$/);
+    expect(request).toHaveBeenCalledTimes(4);
+  } finally {
+    timeout.mockRestore();
+  }
+});
+
 it('never publishes partial discovery or reveals private failure details', async () => {
   const sensitive = `https://other.invalid/hidden?token=${token}`;
   for (const failed of ['account', 'page', 'transport']) {

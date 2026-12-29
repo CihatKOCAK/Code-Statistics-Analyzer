@@ -135,6 +135,12 @@ test('validates logins and isolates the two accounts in the setup guide', async 
 test('keeps the previous preview after a private import and exports the visible SVG', async ({
   page,
 }) => {
+  // Generating preview metadata must not require parsing the SVG into a DOM.
+  await page.evaluate(() => {
+    DOMParser.prototype.parseFromString = () => {
+      throw new Error('Unexpected document parsing during preview');
+    };
+  });
   await importReport(page, report);
   const card = page.locator('#card');
   await expect(card).toHaveAttribute('alt', /Imported data.*127 lines/);
@@ -148,6 +154,10 @@ test('keeps the previous preview after a private import and exports the visible 
   await page.getByLabel('Card title').fill('Example & data');
   const svg = await download(page, 'Download SVG', 'code-stats.svg');
   expect(svg).toContain('data-template="compact"');
+  const size = /<svg [^>]*width="(\d+)" height="(\d+)"/.exec(svg);
+  expect(size).not.toBeNull();
+  await expect(page.locator('#dimensions')).toHaveText(`${size?.[1]} × ${size?.[2]} px`);
+  await expect(card).toHaveAttribute('alt', /^Example & data · Imported data/);
   expect(svg).toContain('<title>Example &amp; data</title>');
   expect(svg).toContain('127 lines');
   expect(svg).not.toContain('fixture-repo');

@@ -4,16 +4,22 @@
 
 [English](README.md) · **Türkçe** · [Yol haritası](ROADMAP.md)
 
+[![Linux, Windows ve macOS testleri](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/workflows/ci.yml/badge.svg)](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/workflows/ci.yml)
+[![npm CLI sürümü](https://img.shields.io/npm/v/code-statistics-analyzer?logo=npm&logoColor=white&color=cb3837)](https://www.npmjs.com/package/code-statistics-analyzer)
+[![GitHub Marketplace Action sürümü](https://img.shields.io/github/v/release/CihatKOCAK/code-statistics-analyzer-action?label=GitHub%20Marketplace&logo=github&color=2ea44f)](https://github.com/marketplace/actions/code-statistics-analyzer)
+
 GitHub profilinizde kaynak kod satırı sayısını, dil dağılımını ve zaman
 içindeki değişimi bir SVG kartıyla gösterin. GitHub Actions kartı otomatik
-güncelleyebilir. Kartı kendi bilgisayarınızda da oluşturabilirsiniz.
+güncelleyebilir. Kartı [komut satırından](#npm-ve-cli) da oluşturabilirsiniz.
 
 ![32 repoda 128.640 satır kodu, dil dağılımını ve 12 haftalık değişimi gösteren örnek kart](examples/dashboard-ocean.svg)
 
 ## Kartı profilinize ekleyin
 
 GitHub'da `KULLANICI_ADI/KULLANICI_ADI` biçimindeki herkese açık profil
-reponuz için aşağıdaki iş akışlarından **birini** seçin.
+reponuz için aşağıdaki iş akışlarından **birini** seçin. Bilgisayarınıza
+npm kurmanız gerekmez. Mevcut bir iş akışına eklemek için
+[Marketplace adımını](#github-marketplace) kullanabilirsiniz.
 
 | İş akışı | Kapsam | Güncelleme zamanı |
 | --- | --- | --- |
@@ -37,14 +43,38 @@ reponuz için aşağıdaki iş akışlarından **birini** seçin.
    ```
 
 2. Seçtiğiniz iş akışını profil reponuzun varsayılan dalında
-   `.github/workflows/code-statistics.yml` olarak kaydedin. Örnekteki
-   sabitlenmiş Action sürümünü koruyun.
+   `.github/workflows/code-statistics.yml` olarak kaydedin.
 3. **Actions → Update Code Statistics → Run workflow** ile ilk taramayı başlatın.
    Herkese açık repolar için kişisel erişim anahtarı gerekmez.
 
 İlk ölçüm başlangıç değerini belirler. Haftalık kartta grafik farklı bir
 günde yapılan ikinci ölçümle başlar. Yeterli geçmiş oluştuğunda haftalık
 ve aylık farklar görünür.
+
+### GitHub Marketplace
+
+Herkese açık repolarınızdan kart oluşturmak için aşağıdaki adımı
+`contents: read` izni olan bir işin `steps:` bölümüne ekleyin.
+Örnek, [Marketplace’teki Action’ı](https://github.com/marketplace/actions/code-statistics-analyzer)
+[v2.0.0 sürümünün](https://github.com/CihatKOCAK/code-statistics-analyzer-action/releases/tag/v2.0.0)
+tam commit SHA’sına sabitler.
+
+```yaml
+- uses: CihatKOCAK/code-statistics-analyzer-action@a425e4145403b029c35490783d182749983eaf26 # v2.0.0
+  id: statistics
+  with:
+    username: ${{ github.repository_owner }}
+    token: ${{ github.token }}
+    output: profile/code-stats.svg
+```
+
+Bu adım SVG’yi yalnızca işin çalıştığı makinede oluşturur. Kartı profil
+reponuza otomatik kaydetmek için [tam iş akışlarından birini](#kartı-profilinize-ekleyin)
+kullanın.
+
+Kart oluşturucu ve örnekler ana repodaki Action’ı kullanır. Marketplace
+sürümüne geçmek için `id: statistics` adımında yalnızca `uses:` değerini
+yukarıdakiyle değiştirin. Mevcut girdileri ve ayrı `publish` işini koruyun.
 
 ## Özel repoları dahil edin
 
@@ -69,6 +99,34 @@ Bu kapsam, anahtara ek olarak `CSA_PRIVATE_REPOSITORIES` içinde virgülle
 ayrılmış 1–100 repo adı gerektirir. `--private-scope accessible` seçerseniz
 ad listesini boş bırakın. Özel toplamları dosyaya yazmayı veya yönlendirmeyi
 onaylıyorsanız `--allow-private-stats` ekleyin. [Ayrıntılı ayarlar](docs/action.md#selected-private-repositories)
+
+## npm ve CLI
+
+Linux, macOS veya Windows’ta (x64 ya da arm64) Node.js 24 veya üzeri,
+npm, Git ve `tar` gerekir. [npm paketini](https://www.npmjs.com/package/code-statistics-analyzer)
+tek seferlik denemek için bir Git reposunun kök dizininde çalıştırın.
+
+```sh
+npx --yes code-statistics-analyzer@2.0.0 scan . --format text
+```
+
+Düzenli kullanım için `csa` komutunu kurup aynı taramayı çalıştırın.
+
+```sh
+npm install --global code-statistics-analyzer
+csa --help
+csa scan . --format text
+```
+
+Yerel tarama son commit’i ölçer. Henüz commit edilmemiş değişiklikler
+sayıma girmez. Bu projenin kaynak kodunu indirdiyseniz proje dizininde
+`csa` yerine `node dist/cli.js` de kullanabilirsiniz.
+
+Yerel reponuz için bir SVG kartı oluşturmak isterseniz şu komutu çalıştırın.
+
+```sh
+csa scan . --format svg --theme ocean --template dashboard --output profile/code-stats.svg
+```
 
 ## Kartı yerelde tasarlayın
 
@@ -139,12 +197,14 @@ Yerel önizleme bağlantısı yalnızca kendi bilgisayarınızda çalışır.
 Kartın altına projeye yönlendiren bir bağlantı eklemek isterseniz
 **Proje imzası ekle** seçeneğini işaretleyin.
 
-**Verilerimi kullan** alanına kullanıcı adınızı girince her hesap için ayrı rapor
-ve geçmiş dosyaları kullanan bir komut alırsınız. Aşağıdaki örnekte üç yerde
-geçen `octocat` yerine kullanıcı adınızı küçük harflerle yazın.
+**Verilerimi kullan** alanına kullanıcı adınızı girince her hesap için ayrı
+rapor ve geçmiş dosyaları kullanan bir komut alırsınız. [npm paketini
+kurduysanız](#npm-ve-cli) komutun başındaki `node dist/cli.js` yerine
+`csa` yazın. Aşağıdaki örnekte üç yerde geçen `octocat` yerine kullanıcı
+adınızı küçük harflerle yazın.
 
 ```sh
-node dist/cli.js github --username octocat --format json --history history-octocat.json --output report-octocat.json
+csa github --username octocat --format json --history history-octocat.json --output report-octocat.json
 ```
 
 **JSON içe aktar** ile `report-octocat.json` dosyasını açın. Sonraki ölçümler
@@ -165,7 +225,7 @@ Bağımlılıklar, derleme çıktıları ve üretilen dosyalar için
 ölçmek için yolunu belirtin.
 
 ```sh
-node dist/cli.js scan ../projem --format text
+csa scan ../projem --format text
 ```
 
 İlk sayımda araç, `scc` arşivini indirip doğrular. Çevrimdışı tarama için
@@ -178,7 +238,7 @@ adresi Git commit'lerinizde kullandığınız e-posta adresiyle değiştirin.
 Birden çok adresi virgülle ayırabilirsiniz.
 
 ```sh
-CSA_AUTHOR_EMAILS=dev@example.com node dist/cli.js contributions ../topluluk --format json
+CSA_AUTHOR_EMAILS=dev@example.com csa contributions ../topluluk --format json
 ```
 
 `git blame`, mevcut `HEAD` sürümündeki her satırı son değiştiren yazarı

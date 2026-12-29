@@ -1,23 +1,28 @@
 # Code Statistics Analyzer roadmap
 
-The [GitHub Profile Card Generator](https://cihatkocak.github.io/Code-Statistics-Analyzer/)
-is live. The
-[English](README.md) and [Turkish](README.tr.md) guides link to the generator.
+**v2.0.0 is live** · Updated 2026-12-29
 
-**Next milestone** — Watch a first-time user set up a public card in a
-test profile in under three minutes without installing tools or creating
-a personal token. Record runner wait time separately.
+[Card generator](https://cihatkocak.github.io/Code-Statistics-Analyzer/) ·
+[GitHub Marketplace](https://github.com/marketplace/actions/code-statistics-analyzer) ·
+[npm CLI](https://www.npmjs.com/package/code-statistics-analyzer/v/2.0.0) ·
+[GitHub Release](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/releases/tag/v2.0.0)
+
+The [English](README.md) and [Turkish](README.tr.md) guides cover the
+published Action, scheduled profile updates and local CLI installation.
+
+**Next milestone** — [Observe a first-time user](docs/setup-test.md) saving
+the public workflow and README in under three minutes. Then check the card
+on GitHub. Record runner queue and execution times separately.
 
 ## Remaining work at a glance
 
 | Area | Open work |
 | --- | --- |
-| First installation | [Time setup](#3-simplify-setup) and [test the pinned Action](#5-verify-the-merge) in a disposable profile. |
-| Security | [Verify repository protections and inspect release outputs for private data](#1-review-code-and-security). |
-| Generator | [Activate the reviewed Pages workflow](#6-launch-github-pages), [verify live social previews and record the demo](#7-make-the-project-easy-to-discover). |
-| Community contributions | [Verify an approved Action pin](#9-automate-community-contributions) on a disposable profile. |
-| Distribution | [Resolve release source, licensing and listing eligibility](#8-prepare-the-stable-release-and-marketplace-listing). GitHub Release and Marketplace publication require separate approval. npm is optional. |
-| Outreach | [Verify the bilingual drafts](#10-reach-developers) before sharing them with developer communities. |
+| Profile setup | [Time the first installation](#3-simplify-setup). [Test both Action references](#5-verify-the-merge) on a disposable GitHub profile, including repeat runs and failures. |
+| Community contributions | [Check attribution with a known test author](#9-automate-community-contributions) before changing the default workflow reference. |
+| Security and tests | [Review protections, release outputs and dependencies](#1-review-code-and-security). [Cover remaining error paths](#2-automate-browser-tests-and-measure-coverage). |
+| GitHub Pages | [Restrict the deployment environment and test the manual workflow](#6-launch-github-pages). The live site still deploys from `gh-pages`. |
+| Discovery and outreach | [Check shared links and record a demo](#7-make-the-project-easy-to-discover). [Review the bilingual launch drafts](#10-reach-developers) before sharing. |
 
 Checked items name the evidence available for that revision. Recheck affected
 items when the candidate changes. Use synthetic data in demonstrations and
@@ -95,21 +100,22 @@ Follow the [local checks](CONTRIBUTING.md#run-the-checks). Use
   2026-12-28, `npm audit` reported zero known vulnerabilities. The synthetic
   profile checks verified that author and token markers stayed out of logs,
   output files and Action outputs.
-- [x] Prepare weekly [Dependabot checks](.github/dependabot.yml) for npm
+- [x] Configure weekly [Dependabot checks](.github/dependabot.yml) for npm
   and GitHub Actions. Review the pinned example workflows and scc separately.
-- [ ] Inspect the final release candidate's logs, reports, generated YAML,
-  SVG and site files for unintended data before distribution.
-- [ ] Review protections for `main` and `gh-pages`. The branch API reported
-  both unprotected and the repository ruleset list was empty on 2026-12-28.
-  Confirm dependency alerts, secret scanning and push protection in Settings.
-  The available API response omitted those settings. Review
+- [ ] Review [Dependabot PR #1](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/pull/1)
+  against the supported Node.js 24 runtime before adopting Node.js 26 types.
+- [ ] Complete the privacy review of v2.0.0 logs, reports, generated YAML,
+  cards and site files. Record which artifacts were inspected.
+- [ ] Review protections for `main` and `gh-pages`. GitHub reported both
+  branches as unprotected on 2026-12-29. Confirm dependency alerts, secret scanning
+  and push protection in Settings. Review
   [CodeQL default setup](https://docs.github.com/en/code-security/code-scanning/enabling-code-scanning/configuring-default-setup-for-code-scanning)
   before enabling it.
 
 ### 2. Automate browser tests and measure coverage
 
 The [Linux job at `e5bb0a0`](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/runs/52356079516/job/161935760417)
-recorded these results.
+established the baseline for the first three checks.
 
 - [x] [Browser automation](e2e/generator.e2e.ts). Nine scenarios passed at
   both 1366 × 900 and 360 × 780 in Chromium, for 18 passing tests.
@@ -120,9 +126,11 @@ recorded these results.
   scc 4.1.0, a cold scan of eight synthetic repositories took 466.8 ms.
   A warm scan took 106.1 ms with eight cache hits. The JSON reports were
   byte-identical. Timings are observations from one run.
-
-Remaining coverage gaps include dangling remote HEAD handling, archive
-download errors and private discovery timeouts.
+- [x] [v2.0.0 Linux CI](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/runs/52366031433/job/161969811715)
+  passed 271 Vitest tests and 20 Chromium tests. Line coverage reached
+  76.76% and branch coverage reached 82.78%.
+- [ ] Add tests for dangling remote HEADs, archive download failures and
+  timeouts during private repository discovery.
 
 [Reproduce these checks](CONTRIBUTING.md#browser-tests-coverage-and-cache-benchmark).
 
@@ -172,6 +180,8 @@ passed for `778ae9c`, including package verification and both generator builds.
 - [x] [CI #26](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/runs/52364623896)
   passed for `626bf84` on Linux, Windows and macOS Intel. The example
   workflows pin this revision of the Action.
+- [x] [CI #27](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/runs/52365293030)
+  passed on all three platforms for the final feature commit `e2e147c`.
 
 ### 5. Verify the merge
 
@@ -184,11 +194,19 @@ passed for `778ae9c`, including package verification and both generator builds.
 - [x] [Test the pinned Action](scripts/check-setup.ts) at `d867b52` against
   a disposable local profile. The generated README, SVG and history stayed
   unchanged on repeat and after an incomplete scan.
-- [ ] Install the [public workflow](examples/profile-workflow.yml) in a
-  disposable GitHub profile and verify the rendered README. Both examples
-  currently pin `626bf84`. Test that exact Action revision. Confirm that a
-  repeat run with unchanged inputs makes no extra commit and a failed scan
-  preserves the last successful card.
+- [x] Merge `e2e147c` as `75dcb2f` with an identical file tree.
+  [Main CI #28](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/runs/52365616039)
+  and [tag CI #31](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/runs/52366031433)
+  passed. On the tag, Linux and macOS Intel passed 271 tests each. Windows
+  passed 270 with the existing symlink test skipped.
+- [x] Run the [public workflow](examples/profile-workflow.yml) inputs locally
+  against the reviewed `626bf84` pin and exercise the standalone
+  [Marketplace release](#8-publish-the-stable-release) with synthetic data.
+  Both kept the saved card, README and history intact on repeat and failure.
+- [ ] In a disposable GitHub profile, try the public example and the
+  [Marketplace step](README.md#github-marketplace) in separate runs. For
+  each, verify one rendered card, no extra commit on an unchanged same-day
+  run and preservation of the last good card after a failed scan.
 
 ### 6. Launch GitHub Pages
 
@@ -203,10 +221,14 @@ passed for `778ae9c`, including package verification and both generator builds.
 - [x] Open a [shared design](https://cihatkocak.github.io/Code-Statistics-Analyzer/#theme=forest&template=compact&width=640&metrics=code%2Crepositories%2Clanguages&credit=0)
   in a fresh browser session. Verify public profile lookup, SVG and YAML
   downloads, and the README image path in a local preview.
-- [x] Prepare the [manual Pages workflow](.github/workflows/pages.yml)
-  locally. Verify the current `main` SHA and successful push CI before
+- [x] Merge the [manual Pages workflow](.github/workflows/pages.yml).
+  It checks the current `main` SHA and successful push CI before
   building and again before deployment. Local workflow lint and 15 guard
   scenarios passed.
+- [x] [Deploy the v2.0.0 generator](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/runs/52365958557)
+  from `gh-pages` at [`3681351`](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/tree/3681351af5c91b50f20ac43581f6ce40e8de5190).
+  The branch contains `index.html`, `social-preview.png` and `.nojekyll`.
+  The live HTML and preview image matched the local build byte for byte.
 - [ ] After approval, [restrict the environment, switch the source and
   verify a deployment](docs/pages.md). The live site still uses `gh-pages`.
 
@@ -222,26 +244,40 @@ passed for `778ae9c`, including package verification and both generator builds.
   [generator](assets/social/generator.png) previews locally. Verify the static
   Open Graph and X card metadata, image dimensions and Pages routes with
   `npm run check:pages`.
-- [ ] After approval, upload the repository preview and deploy the Pages
-  build. Verify the title, description and image when sharing each live URL.
+- [x] Upload the repository preview to the source and Action repositories.
+  Verify the live Open Graph titles, descriptions and image files for both
+  repositories and the generator against the project artwork.
+- [x] Add linked npm and Marketplace version badges and installation examples
+  to both READMEs. Both badges displayed `v2.0.0` on 2026-12-29.
+  The two guides use identical install commands and the same Action step.
+  Both example workflows passed `actionlint` with the Marketplace SHA.
+- [ ] Check how the live links render in a social platform's preview before posting.
 - [ ] Record a short setup video or GIF with sample data and a text alternative.
 
-### 8. Prepare the stable release and Marketplace listing
+### 8. Publish the stable release
 
 - [x] Prepare a [local Action candidate](docs/release.md#local-action-candidate)
   without `legacy/`, CLI or generator files. Verify all six scc archive
   digests against upstream metadata. Test the 25-file candidate and
   reviewed example pin separately from a clean local checkout.
-- [ ] Decide on the release repository, resolve outstanding redistribution
-  rights and confirm Marketplace terms, category and name availability.
-- [ ] Confirm the proposed `v2.0.0` version, pass three-platform CI for
-  the exact candidate and verify its full SHA in a test profile.
-- [ ] With approval, publish the GitHub release and verify its tag and notes.
-- [ ] With approval, publish the Action on Marketplace and test the documented install.
-- [ ] Optional npm distribution. Decide whether to distribute the CLI separately
-  and review the package contents before changing its private status.
+- [x] Publish the [v2.0.0 GitHub Release](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/releases/tag/v2.0.0)
+  at [`75dcb2f`](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/commit/75dcb2f3613daf5aaaff53f8572bb47a2de03a93)
+  with release notes and the offline `profile-card-generator.html`.
+  Keep historical scripts out of release archives and both distributions.
+  [Legacy rights](README.md#legacy-and-licensing) remain unverified.
+- [x] Publish [Code Statistics Analyzer on GitHub Marketplace](https://github.com/marketplace/actions/code-statistics-analyzer)
+  under **Reporting** and **Community** after the owner accepted the agreement.
+  The [standalone Action v2.0.0](https://github.com/CihatKOCAK/code-statistics-analyzer-action/releases/tag/v2.0.0)
+  points to [`a425e41`](https://github.com/CihatKOCAK/code-statistics-analyzer-action/commit/a425e4145403b029c35490783d182749983eaf26).
+  Its 21 JavaScript files and `action.yml` match the source release.
+- [x] Publish [`code-statistics-analyzer@2.0.0`](https://www.npmjs.com/package/code-statistics-analyzer/v/2.0.0)
+  as `latest`. Verify all 22 files and the SHA-512 digest of the downloaded
+  archive. Both source repositories retain `private: true` in `package.json`.
+- [x] Test [`npx` and global `csa`](README.md#cli) with fresh npm caches on
+  Linux and Node.js 24. Both counted two committed lines in the same fixture.
+  Automatic scc installation, JSON output and SVG generation passed.
 
-Use the [release checklist](docs/release.md) and [changelog](CHANGELOG.md).
+See the [changelog](CHANGELOG.md) and the [Action packaging checks](docs/release.md#local-action-candidate).
 
 ### 9. Automate community contributions
 
@@ -253,8 +289,13 @@ Use the [release checklist](docs/release.md) and [changelog](CHANGELOG.md).
 - [x] [Benchmark](scripts/benchmark-community.ts) 1,024 commits in 32 files.
   Two local Linux runs took 859.1 and 871.4 ms and both attributed exactly
   8,192 of 16,384 code lines. The JSON reports matched byte for byte.
-- [ ] Verify a reviewed SHA with community support in an approved test
-  profile before updating the example pins. No shared projects are selected by default.
+- [x] Test the released Action locally with a synthetic community repository.
+  The matching author received exactly two code lines. An incomplete
+  community scan preserved the previous files.
+- [ ] Verify the [community inputs](docs/action.md#community-contributions)
+  on a disposable GitHub profile with known authors. Confirm the separate
+  count, unchanged personal totals and absence of author emails from logs
+  and cards before changing the example pins.
 
 ### 10. Reach developers
 

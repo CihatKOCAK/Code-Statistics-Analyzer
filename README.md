@@ -5,6 +5,8 @@
 [Türkçe kurulum rehberi](README.tr.md) · [Roadmap](ROADMAP.md)
 
 [![Linux, Windows and macOS tests](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/workflows/ci.yml/badge.svg)](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/workflows/ci.yml)
+[![npm CLI version](https://img.shields.io/npm/v/code-statistics-analyzer?logo=npm&logoColor=white&color=cb3837)](https://www.npmjs.com/package/code-statistics-analyzer)
+[![GitHub Marketplace Action version](https://img.shields.io/github/v/release/CihatKOCAK/code-statistics-analyzer-action?label=GitHub%20Marketplace&logo=github&color=2ea44f)](https://github.com/marketplace/actions/code-statistics-analyzer)
 
 Show **lines of code**, top programming languages and code growth in your
 GitHub profile README. Use GitHub Actions to update an SVG stats card or
@@ -27,7 +29,9 @@ Choose **EN** or **TR** for the interface and setup guide. Only the language
 preference is saved in browser storage. Full scans use the CLI and Action
 renderer, whose metric labels stay in English.
 
-From a checkout with Node.js 24, install the dependencies once.
+You can use the [live generator](https://cihatkocak.github.io/Code-Statistics-Analyzer/)
+without installing anything. To build it locally, install the dependencies
+once from a checkout with Node.js 24.
 
 ```sh
 npm ci --ignore-scripts
@@ -69,10 +73,13 @@ choose **Set up automatic updates** after a lookup or open **GitHub Actions**.
 
 ### Import a CLI report
 
-For example, replace all three occurrences of `octocat` with your lowercase login.
+The generator gives you a command for a source checkout. If you
+[installed the CLI from npm](#cli), replace `node dist/cli.js` with `csa`.
+In this example, replace all three occurrences of `octocat` with your
+lowercase login.
 
 ```sh
-node dist/cli.js github --username octocat --format json --history history-octocat.json --output report-octocat.json
+csa github --username octocat --format json --history history-octocat.json --output report-octocat.json
 ```
 
 Import `report-octocat.json`. Keep `history-octocat.json` for later scans.
@@ -118,7 +125,8 @@ history, the project link sits below the README markers so updates preserve it.
 
 ## GitHub Actions
 
-Choose **one** workflow for your profile.
+Choose **one** workflow for your profile. Both run on GitHub without a local
+npm installation. For an existing workflow, see the [Marketplace step](#github-marketplace).
 
 | Workflow | Repositories included | What it updates |
 | --- | --- | --- |
@@ -141,9 +149,9 @@ personal access token. There is no separate image server to host.
    ```
 
 2. Copy the [workflow file](examples/profile-workflow.yml) to
-   `.github/workflows/code-statistics.yml` on the default branch. Keep the
-   pinned Action reference. The default is a dark classic card. To match
-   the preview, use the [Ocean dashboard settings](docs/action.md#choose-a-card-layout).
+   `.github/workflows/code-statistics.yml` on the default branch. The
+   default is a dark classic card. To match the preview, use the
+   [Ocean dashboard settings](docs/action.md#choose-a-card-layout).
 3. Open **Actions → Update Code Statistics → Run workflow** on the default
    branch. The workflow also runs every Monday at 03:23 UTC.
 
@@ -151,6 +159,30 @@ The scan has read access. A separate `publish` job commits the README,
 SVG and public history when they change. **For a preview without commits**,
 remove that job before installing the workflow and download the scan artifact.
 See the [GitHub Action setup and permissions guide](docs/action.md).
+
+### GitHub Marketplace
+
+To generate a public card in an existing workflow, add this step under
+`steps:` in a job with `contents: read`. It pins the
+[Marketplace Action](https://github.com/marketplace/actions/code-statistics-analyzer)
+to the exact commit for [v2.0.0](https://github.com/CihatKOCAK/code-statistics-analyzer-action/releases/tag/v2.0.0).
+
+```yaml
+- uses: CihatKOCAK/code-statistics-analyzer-action@a425e4145403b029c35490783d182749983eaf26 # v2.0.0
+  id: statistics
+  with:
+    username: ${{ github.repository_owner }}
+    token: ${{ github.token }}
+    output: profile/code-stats.svg
+```
+
+This step writes the SVG to the runner's workspace. To save the card to
+your profile repository, use a [complete workflow](#github-actions).
+
+The generator and examples use the Action from the source repository.
+To switch to the Marketplace version, find `id: statistics` and replace
+only its `uses:` value with the reference above. Keep the existing inputs
+and separate `publish` job.
 
 ## How are lines of code counted?
 
@@ -169,16 +201,24 @@ the total source lines. See the [counting rules and limitations](docs/measuremen
 
 ## CLI
 
-Use Node.js 24 LTS, Git and system tar on Linux, macOS or Windows (x64 or arm64).
-To count lines of code in a local Git repository, run the compiled CLI
-from a checkout of this project. Replace the path with your Git root.
+Use Node.js 24 or later, npm, Git and `tar` on Linux, macOS or Windows
+(x64 or arm64). From the root of a Git repository, try the
+[npm CLI](https://www.npmjs.com/package/code-statistics-analyzer) once with `npx`.
 
 ```sh
-node dist/cli.js scan /path/to/your/repository --format text
+npx --yes code-statistics-analyzer@2.0.0 scan . --format text
 ```
 
-For the examples below, use `node dist/cli.js` in place of `csa`, or run
-`npm link --ignore-scripts` from this checkout for a local command.
+For repeated use, install `csa` globally and run the same scan.
+
+```sh
+npm install --global code-statistics-analyzer
+csa --help
+csa scan . --format text
+```
+
+From a checkout of this project, you can also use `node dist/cli.js` in
+place of `csa`. For GitHub scans, replace `octocat` with your login.
 
 ```sh
 csa scan .
@@ -225,7 +265,7 @@ Include your GitHub noreply address if you used it for commits.
 
 ```sh
 CSA_AUTHOR_EMAILS=dev@example.com,other@example.com \
-  node dist/cli.js contributions ../community-project --format json
+  csa contributions ../community-project --format json
 ```
 
 Omit `--format json` for a text summary. This measures lines still present
@@ -392,7 +432,7 @@ run leaves identical files untouched.
 
 The [CI workflow](.github/workflows/ci.yml) runs the same checks on Linux,
 Windows and macOS 26 (Intel x64). Apple Silicon is outside the current CI
-matrix. The badge links to GitHub's recorded runs. To reproduce
+matrix. The CI badge links to GitHub's recorded runs. To reproduce
 the checks locally with Node.js 24, Git and tar, run the following commands
 from a source checkout.
 
@@ -431,7 +471,8 @@ to reproduce the coverage report, browser tests and cache benchmark.
 | [File updates](test/output.test.ts) and [profiles](test/profile.test.ts) | Marker validation, path safety and a clean Git status after repeat runs |
 | [Action](test/action.test.ts) | Runner inputs, outputs and protection against partial updates |
 
-The package check loads both compiled entrypoints outside the checkout.
+The local package check loads both compiled entrypoints outside the checkout.
+The public npm package ships only the CLI and its runtime, README and license.
 The Pages check builds both HTML files and uses a temporary loopback server.
 It does not publish an artifact.
 CI also verifies that the committed runtime and example SVGs match a rebuild.

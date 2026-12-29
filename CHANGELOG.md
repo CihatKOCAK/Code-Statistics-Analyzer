@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The source CLI and build tools now require Node.js 26 or later.
+  CI and Pages use Node.js 26. GitHub runs the Action on `node24`.
+  The published v2.0.0 CLI still supports Node.js 24.
+
 ## v2.0.0
 
 ### Code Statistics Analyzer v2

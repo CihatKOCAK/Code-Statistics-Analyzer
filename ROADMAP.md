@@ -102,9 +102,12 @@ Follow the [local checks](CONTRIBUTING.md#run-the-checks). Use
   and GitHub Actions. Review the pinned example workflows and scc separately.
 - [x] Close [Dependabot PR #1](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/pull/1) without merging.
   Its [CI](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/runs/52365794864)
-  passed. Keep `@types/node` on 24.x to match the minimum supported runtime.
-  [Dependabot](.github/dependabot.yml) still checks for minor and patch
-  updates. Revisit the major version when the minimum Node.js version changes.
+  passed, but the proposed type definitions targeted a newer Node.js
+  major than the project supported at the time.
+- [x] Move the source CLI, CI and Pages build to [Node.js 26](.tool-versions)
+  with matching 26.x types. [Dependabot](.github/dependabot.yml) continues to
+  check for minor and patch updates. Exercise the pinned Action and the
+  candidate on GitHub's separate `node24` runtime in Linux CI.
 - [x] Review v2.0.0 privacy across tag CI logs for all three systems, both
   source archives, the npm and Action packages, offline and Pages builds,
   sample reports and cards, workflow exports and README examples. No

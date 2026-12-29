@@ -38,7 +38,7 @@ renderer, whose metric labels stay in English.
 
 You can use the [live generator](https://cihatkocak.github.io/Code-Statistics-Analyzer/)
 without installing anything. To build it locally, install the dependencies
-once from a checkout with Node.js 24.
+once from a checkout with Node.js 26.
 
 ```sh
 npm ci --ignore-scripts
@@ -208,8 +208,10 @@ the total source lines. See the [counting rules and limitations](docs/measuremen
 
 ## CLI
 
-Use Node.js 24 or later, npm, Git and `tar` on Linux, macOS or Windows
-(x64 or arm64). From the root of a Git repository, try the
+The current source requires Node.js 26 or later, npm, Git and `tar` on
+Linux, macOS or Windows (x64 or arm64). The published
+[v2.0.0 CLI](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/tree/v2.0.0#cli)
+keeps its original requirements. From the root of a Git repository, try the
 [npm CLI](https://www.npmjs.com/package/code-statistics-analyzer) once with `npx`.
 
 ```sh
@@ -437,11 +439,11 @@ run leaves identical files untouched.
 
 ## Tests and verification
 
-The [CI workflow](.github/workflows/ci.yml) runs the same checks on Linux,
-Windows and macOS 26 (Intel x64). Apple Silicon is outside the current CI
-matrix. The CI badge links to GitHub's recorded runs. To reproduce
-the checks locally with Node.js 24, Git and tar, run the following commands
-from a source checkout.
+The [CI workflow](.github/workflows/ci.yml) uses Node.js 26 on Linux,
+Windows and macOS 26 (Intel x64). Linux also checks the
+[GitHub Action runtime](docs/action.md#building-and-reviewing-a-release-candidate).
+Apple Silicon is outside the current CI matrix. To reproduce the core
+checks, run these commands from a source checkout.
 
 ```sh
 npm ci --ignore-scripts

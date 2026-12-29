@@ -11,8 +11,10 @@ privately.
 
 ## Run the checks
 
-Create a branch from `main`. With Node.js 24, npm, Git and system tar
-installed, run these commands from the project root.
+Create a branch from `main`. Install Node.js 26, npm, Git and system tar.
+If you use mise, run `mise install` in the checkout. Local development,
+CI and the Pages build share the Node.js version in [`.tool-versions`](.tool-versions).
+Run these commands from the project root.
 
 ```sh
 npm ci --ignore-scripts

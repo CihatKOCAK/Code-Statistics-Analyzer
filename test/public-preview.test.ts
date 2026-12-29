@@ -273,20 +273,24 @@ it.each(templateNames)('renders only available facts in a localized %s overview'
       settings,
       tr,
     );
-    const xml = parser.parseFromString(overview, 'image/svg+xml');
+    const xml = parser.parseFromString(overview.svg, 'image/svg+xml');
+    expect(xml.documentElement?.getAttribute('height')).toBe(String(overview.height));
     expect(xml.getElementsByTagName('script')).toHaveLength(0);
     expect(xml.getElementsByTagName('title')[0]?.textContent).toBe(title);
     expect(xml.documentElement?.getAttribute('width')).toBe('360');
     const desc = xml.getElementsByTagName('desc')[0]?.textContent;
+    expect(desc).toBe(overview.description);
     expect(desc).toContain(tr ? 'Takipçi 0' : 'Followers 0');
     expect(desc).not.toMatch(/Kod satırı|Lines of code/);
-    const svg = renderOverview(
+    const { svg, description, height } = renderOverview(
       { kind: 'published', code: 0, files: 12 },
       user.login,
       { ...settings, width: 880, attribution: false },
       tr,
     );
     const card = parser.parseFromString(svg, 'image/svg+xml');
+    expect(card.documentElement?.getAttribute('height')).toBe(String(height));
+    expect(card.getElementsByTagName('desc')[0]?.textContent).toBe(description);
     expect(card.getElementsByTagName('desc')[0]?.textContent).toBe(
       tr
         ? '@Fixture-1 · Yayımlanan kart, Kod satırı 0, Dosya 12'

@@ -1,9 +1,12 @@
 import type { Palette } from './styles.js';
 import type { Statistics } from './types.js';
 
+export function plainText(value: string) {
+  return value.replace(/[\p{Cc}\p{Cs}\p{Bidi_Control}\uFFFE\uFFFF]/gu, '');
+}
+
 export function xml(value: string) {
-  return value
-    .replace(/[\p{Cc}\p{Cs}\p{Bidi_Control}\uFFFE\uFFFF]/gu, '')
+  return plainText(value)
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')

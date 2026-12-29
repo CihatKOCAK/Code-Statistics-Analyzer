@@ -6,6 +6,7 @@ import {
   languageShares,
   metricStrip,
   number,
+  plainText,
   xml,
 } from './layout.ts';
 import {
@@ -259,6 +260,11 @@ function growthChart(
 const allMetrics = ['code', 'repositories', 'files', 'languages', 'distribution'];
 
 export function renderCard(stats: Statistics, options: RenderOptions = {}): string {
+  return renderCardDetails(stats, options).svg;
+}
+
+// Return preview metadata alongside the image so the browser never has to parse the SVG.
+export function renderCardDetails(stats: Statistics, options: RenderOptions = {}) {
   validate(stats);
   const availableMetrics = stats.growth ? [...allMetrics, 'growth'] : allMetrics;
   const {
@@ -390,18 +396,19 @@ export function renderCard(stats: Statistics, options: RenderOptions = {}): stri
     ...rows.map((row) => `${number(row.value)} ${row.label.toLowerCase()}`),
     ...(shares && (template !== 'classic' || metrics.length === 1)
       ? shares.length
-        ? shares.map(({ name, share }) => `${xml(name.slice(0, 100))} ${share}`)
+        ? shares.map(({ name, share }) => `${plainText(name.slice(0, 100))} ${share}`)
         : ['No source lines detected']
       : []),
-    ...(growth ? [xml(summary(growth))] : []),
+    ...(growth ? [summary(growth)] : []),
     ...(community ? [community.text] : []),
   ].join(', ');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"${template === 'classic' ? '' : ` data-template="${template}"`} viewBox="0 0 ${width} ${height}" role="img">
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"${template === 'classic' ? '' : ` data-template="${template}"`} viewBox="0 0 ${width} ${height}" role="img">
   <title>${xml(title.slice(0, 200))}</title>
-  <desc>${description}</desc>
+  <desc>${xml(description)}</desc>
   <rect x=".5" y=".5" width="${width - 1}" height="${height - 1}" rx="16" fill="${background}" stroke="${border}"/>
   <g transform="translate(${pad} ${pad})" font-family="${font}" fill="${text}">
   ${parts.join('\n  ')}
   </g>
 </svg>\n`;
+  return { svg, height, description };
 }

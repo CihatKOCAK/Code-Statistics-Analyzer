@@ -21,6 +21,8 @@ first scan sets your baseline. Scan again on a later day to start the
 chart. Weekly and monthly changes appear as you build up
 [history](#growth-over-time).
 
+⭐ Like the card? [Star Code Statistics Analyzer on GitHub](https://github.com/CihatKOCAK/Code-Statistics-Analyzer).
+
 ## GitHub Profile Card Generator
 
 <details>

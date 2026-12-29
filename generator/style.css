@@ -47,7 +47,7 @@ button:hover { background: #f5f8f9; }
 .primary:hover { background: var(--deep); }
 .quiet { padding: 0; border: none; background: transparent; box-shadow: none; color: var(--muted); }
 button:disabled { cursor: not-allowed; opacity: .5; }
-dialog a, noscript a, div:where(#actions) a {
+dialog a, noscript a, div:where(#actions) a, p:where(#support) a {
   display: inline; color: var(--deep); font-size: inherit;
   text-decoration: underline; text-underline-offset: 3px;
   white-space: normal; overflow-wrap: anywhere;
@@ -62,10 +62,12 @@ header .container { height: 70px; }
 nav { color: #445360; gap: 22px; }
 nav .quiet { color: inherit; }
 nav::before { content: ""; width: 1px; height: 20px; background: var(--line); order: 1; }
-nav a { order: 2; gap: 7px; }
-nav .arrow { width: 14px; height: 14px; }
-nav :where(a svg:first-child) { width: 20px; height: 20px; }
-.quiet:hover, nav a:hover { color: var(--teal); background: none; }
+nav a {
+  order: 2; gap: 7px; height: 36px; padding: 0 12px;
+  border: 1px solid var(--stroke); border-radius: 9px; color: var(--ink);
+}
+nav a:hover { background: #fff8e5; border-color: #d4ab45; }
+.quiet:hover { color: var(--teal); background: none; }
 main { padding: 36px 0 52px; }
 .intro { margin-bottom: 27px; }
 h1 { font-size: clamp(30px, 2.6vw, 36px); letter-spacing: -.044em; line-height: 1.18; }
@@ -74,6 +76,8 @@ dialog, noscript p { line-height: 1.45; }
 noscript p { padding-top: 2rem; }
 dialog p { margin-top: 8px; }
 .intro p { margin-top: 8px; font-size: 16px; letter-spacing: -.14px; }
+#support { font-size: 13px; }
+#exports #support { text-align: right; }
 .actions { gap: 11px; }
 .workspace {
   display: grid;
@@ -160,7 +164,7 @@ input[type="range"]::-moz-range-thumb {
 .metrics { clear: both; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; }
 .metrics label { display: flex; gap: 8px; align-items: center; font-size: 13px; font-weight: 400; color: #435161; }
 .metrics input { width: 16px; height: 16px; border-radius: 4px; accent-color: var(--teal); }
-.credit-option { padding-top: 16px; border-top: 1px solid var(--line); }
+.credit-option { padding: 14px; border-radius: 10px; background: var(--mint); }
 .credit-option label { display: flex; align-items: center; gap: 8px; }
 #credit { width: 16px; height: 16px; accent-color: var(--teal); }
 #share-design { color: var(--deep); }
@@ -266,13 +270,21 @@ textarea { display: block; width: 100%; resize: vertical; height: 160px; }
   .lookup-input { flex-grow: 1; }
   nav { gap: 12px; }
   .brand { font-size: 16px; }
+  #exports #support { text-align: left; }
+}
+@media (max-width: 720px) {
+  nav button span, nav::before { display: none; }
+}
+@media (max-width: 520px) {
+  nav a span { display: none; }
+  nav a { width: 36px; padding: 0; }
 }
 @media (max-width: 620px) {
   :root { --pad: 16px; }
   .container { width: calc(100% - 32px); }
   header .container { height: 60px; }
   nav { gap: 10px; }
-  nav span, nav .arrow, nav::before { display: none; }
+  #exports #support { text-align: center; }
   .brand { font-size: 14px; gap: 7px; }
   .brand svg { width: 28px; flex-shrink: 0; }
   .locales button { padding: 0 7px; }

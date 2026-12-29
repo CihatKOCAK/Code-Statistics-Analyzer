@@ -79,6 +79,39 @@ async function download(page: Page, button: string, filename: string) {
   return readFile(await file.path(), 'utf8');
 }
 
+test('offers a localized project link after either download without changing the card', async ({
+  page,
+}) => {
+  const repo = 'https://github.com/CihatKOCAK/Code-Statistics-Analyzer';
+  const header = page.getByRole('navigation').getByRole('link', { name: 'Star on GitHub' });
+  await expect(header).toBeVisible();
+  await expect(header).toHaveAttribute('href', repo);
+  await expect(header).toHaveAttribute('rel', 'noopener noreferrer');
+  const support = page.locator('#support');
+  await expect(support).toBeHidden();
+  const markdown = await page.locator('#snippet').textContent();
+  const svg = await download(page, 'Download SVG', 'code-stats.svg');
+  expect(svg).not.toContain(repo);
+  await expect(page.locator('#toast')).toContainText('sample data');
+  await expect(page.locator('#exports #support')).toBeVisible();
+  await expect(support.getByRole('link', { name: 'Star on GitHub' })).toHaveAttribute('href', repo);
+  await page.locator('#tr').click();
+  await expect(page.locator('nav a')).toHaveAccessibleName('GitHub’da yıldız ver');
+  await expect(support).toContainText('Kartınızı beğendiniz mi?');
+  await expectNoOverflow(page);
+  await page.locator('#yaml').click();
+  await download(page, 'YAML indir', 'code-statistics.yml');
+  await expect(page.locator('#actions #support')).toBeVisible();
+  await expect(support.getByRole('link', { name: 'GitHub’da yıldız ver' })).toHaveAttribute(
+    'href',
+    repo,
+  );
+  await expect(support).toHaveCount(1);
+  await expect(page.locator('#credit')).not.toBeChecked();
+  expect(await page.locator('#snippet').textContent()).toBe(markdown);
+  await expectNoOverflow(page);
+});
+
 test('sets up scheduled public updates without a preview request or a second image link', async ({
   page,
 }) => {
@@ -95,6 +128,7 @@ test('sets up scheduled public updates without a preview request or a second ima
   );
   await expect(page.locator('#steps-public')).toContainText('README.md');
   const workflow = await download(page, 'Download YAML', 'code-statistics.yml');
+  await expect(page.locator('#actions #support')).toBeVisible();
   expect(workflow).toContain('update-readme: true');
   expect(workflow).not.toContain('secrets.');
   await page.getByRole('button', { name: 'Türkçe' }).click();

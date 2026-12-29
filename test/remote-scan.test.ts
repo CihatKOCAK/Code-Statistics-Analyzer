@@ -99,6 +99,31 @@ it('rejects mismatched credentials and private cache probes before any network c
   expect(remote).not.toHaveBeenCalled();
 });
 
+it.each([
+  { state: 'empty', refs: '' },
+  { state: 'dangling HEAD', refs: `${revision}\trefs/heads/trunk\n` },
+])('checks advertised refs after a clone with no local refs ($state)', async ({ refs }) => {
+  const source = {
+    owner: 'Ada',
+    name: 'vault',
+    private: true as const,
+    branch: 'main',
+    sizeKiB: 0,
+  };
+  const signal = new AbortController().signal;
+  await mkdir(join(root, 'objects.git'));
+  remote.mockResolvedValueOnce(Buffer.alloc(0)).mockResolvedValueOnce(Buffer.from(refs));
+  vi.mocked(run)
+    .mockRejectedValueOnce(new Error('Unborn HEAD'))
+    .mockResolvedValueOnce(Buffer.from('refs/heads/main\n'))
+    .mockResolvedValueOnce(Buffer.alloc(0));
+
+  const result = collect(source, root, signal, token);
+  if (refs) await expect(result).rejects.toThrow('Remote has no usable default branch.');
+  else await expect(result).resolves.toMatchObject({ revision: null });
+  expect(remote).toHaveBeenLastCalledWith('refs', root, signal, vault, token);
+});
+
 it('redacts engine setup diagnostics when private access was requested', async () => {
   const diagnostic = new Error('fixture/secret-path');
   vi.mocked(installScc).mockRejectedValueOnce(diagnostic).mockRejectedValueOnce(diagnostic);

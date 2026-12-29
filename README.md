@@ -172,10 +172,10 @@ See the [GitHub Action setup and permissions guide](docs/action.md).
 To generate a public card in an existing workflow, add this step under
 `steps:` in a job with `contents: read`. It pins the
 [Marketplace Action](https://github.com/marketplace/actions/code-statistics-analyzer)
-to the exact commit for [v2.0.0](https://github.com/CihatKOCAK/code-statistics-analyzer-action/releases/tag/v2.0.0).
+to the exact commit for [v3.0.0](https://github.com/CihatKOCAK/code-statistics-analyzer-action/releases/tag/v3.0.0).
 
 ```yaml
-- uses: CihatKOCAK/code-statistics-analyzer-action@a425e4145403b029c35490783d182749983eaf26 # v2.0.0
+- uses: CihatKOCAK/code-statistics-analyzer-action@69c838cb5fb84a7bf033b81cad3996b0f22d994b # v3.0.0
   id: statistics
   with:
     username: ${{ github.repository_owner }}
@@ -208,14 +208,14 @@ the total source lines. See the [counting rules and limitations](docs/measuremen
 
 ## CLI
 
-The current source requires Node.js 26 or later, npm, Git and `tar` on
-Linux, macOS or Windows (x64 or arm64). The published
-[v2.0.0 CLI](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/tree/v2.0.0#cli)
-keeps its original requirements. From the root of a Git repository, try the
-[npm CLI](https://www.npmjs.com/package/code-statistics-analyzer) once with `npx`.
+CLI v3 requires Node.js 26 or later, npm, Git and `tar` on Linux, macOS or
+Windows (x64 or arm64). If you still use Node.js 24, pin the
+[previous CLI](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/tree/v2.0.0#cli)
+until you upgrade Node.js. Try the [npm CLI](https://www.npmjs.com/package/code-statistics-analyzer)
+from the root of a Git repository.
 
 ```sh
-npx --yes code-statistics-analyzer@2.0.0 scan . --format text
+npx --yes code-statistics-analyzer@3.0.0 scan . --format text
 ```
 
 For repeated use, install `csa` globally and run the same scan.
@@ -503,8 +503,8 @@ an example walkthrough in English and posts in English and Turkish.
 ## Legacy and licensing
 
 The [original scripts and instructions](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/tree/34486424ef765d9091947a659c7232485a1d8c81/legacy)
-remain in Git and are excluded from v2 source archives. Their nonblank line
-counts are not comparable to v2 source lines.
-[MIT](LICENSE) applies to the new v2 implementation. The original tree had no
+remain in Git and are excluded from release archives. Their nonblank line
+counts are not comparable to current source counts.
+[MIT](LICENSE) applies to the current implementation. The original tree had no
 license file. Rights in `legacy/` have not been verified or relicensed here.
 Confirm those rights before redistributing the historical material.

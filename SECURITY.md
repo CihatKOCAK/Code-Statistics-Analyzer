@@ -2,7 +2,7 @@
 
 ## Scope
 
-Security fixes target the current v2 code on `main`, including the CLI,
+Security fixes target the current code on `main`, including the CLI,
 GitHub Action and offline Profile Card Generator. The scripts in `legacy/`
 are archived for reference.
 

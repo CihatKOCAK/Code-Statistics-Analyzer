@@ -14,6 +14,8 @@ güncelleyebilir. Kartı [komut satırından](#npm-ve-cli) da oluşturabilirsini
 
 ![32 repoda 128.640 satır kodu, dil dağılımını ve 12 haftalık değişimi gösteren örnek kart](examples/dashboard-ocean.svg)
 
+⭐ Kartı beğendiyseniz [GitHub’da projeye yıldız verebilirsiniz](https://github.com/CihatKOCAK/Code-Statistics-Analyzer).
+
 ## Kartı profilinize ekleyin
 
 <details>

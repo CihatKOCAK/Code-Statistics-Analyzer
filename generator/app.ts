@@ -496,15 +496,18 @@ element('copy-markers').onclick = () => copy(element('markers').textContent ?? '
 element('copy-yaml').onclick = () => copy(workflow);
 element('copy-command').onclick = () =>
   copy(command.textContent ?? '', element('command-feedback'));
-function download(url: string, filename: string) {
+function download(url: string, filename: string, section: 'exports' | 'actions') {
   const a = document.createElement('a');
   a.href = url;
   a.download = filename;
   a.click();
+  const support = element('support');
+  element(section).append(support);
+  support.hidden = false;
 }
 
 element('download-svg').onclick = () => {
-  download(card.src, 'code-stats.svg');
+  download(card.src, 'code-stats.svg', 'exports');
   if (view.kind === 'sample')
     notify(
       t(
@@ -515,7 +518,7 @@ element('download-svg').onclick = () => {
 };
 element('save-yaml').onclick = () => {
   const url = URL.createObjectURL(new Blob([workflow], { type: 'text/yaml' }));
-  download(url, 'code-statistics.yml');
+  download(url, 'code-statistics.yml', 'actions');
   window.setTimeout(() => URL.revokeObjectURL(url), 10000);
 };
 function loadDesign() {

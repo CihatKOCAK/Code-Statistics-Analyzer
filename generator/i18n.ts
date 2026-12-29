@@ -5,7 +5,8 @@ type Language = 'en' | 'tr';
 const translations: Readonly<Record<string, string>> = {
   'Interface language': 'Arayüz dili',
   'How to use': 'Nasıl kullanılır?',
-  'GitHub repository': 'GitHub deposu',
+  'Star on GitHub': 'GitHub’da yıldız ver',
+  'Like your card?': 'Kartınızı beğendiniz mi?',
   'GitHub Profile Card Generator': 'GitHub Profil Kartı Oluşturucu',
   'Design a README card and keep it current with GitHub Actions.':
     'README kartınızı tasarlayın, GitHub Actions ile güncel tutun.',

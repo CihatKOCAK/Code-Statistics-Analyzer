@@ -1,27 +1,26 @@
-# GitHub Marketplace preparation
+# Release checklist
 
-This is a draft for a future release. The Action runs from the Git tree
-at a reviewed commit. Building an npm archive or the Pages site has no
-effect on the Marketplace listing.
+Build from a clean checkout and keep the source manifest private.
+The CLI, the [standalone Action](https://github.com/CihatKOCAK/code-statistics-analyzer-action)
+and [Pages](pages.md) use different artifacts.
 
-## Listing draft
+## CLI and release assets
 
-**Code Statistics Analyzer** generates README statistics from committed
-source files. Choose an SVG card, badge, text or JSON. Schedule your own
-workflow on GitHub without hosting a stats server.
-
-Start with the [weekly public workflow](../examples/profile-workflow.yml).
-It uses the profile owner and needs no personal credential. The
-[optional-token workflow](../examples/accessible-profile-workflow.yml)
-can include private aggregates. Read the [privacy settings](action.md#automatic-private-discovery)
-before granting access. Review [security reports](../SECURITY.md) privately.
-
-Reporting is the suggested category.
+1. Stage the CLI entry point, its relative runtime imports, the MIT license,
+   the CLI README and a dedicated package manifest. Check the version, Node.js
+   engine and executable bit on `dist/cli.js`. The tarball built by
+   `npm run package` is for integration tests only.
+2. Compare a dry run and clean install with the approved CLI archive. Verify
+   `npx`, global `csa`, and committed source counts in a test repository.
+   For GitHub Packages, change only the package name to
+   `@cihatkocak/code-statistics-analyzer` and verify all other files match.
+3. Attach the CLI archive and the offline `profile-card-generator.html` to
+   the GitHub release. Check the downloaded assets and both source archives.
 
 ## Local Action candidate
 
-The first stable version is `v2.0.0`. The public and optional-token workflows
-pin the reviewed runtime at `626bf84`. The [listing copy](marketplace.md)
+The v3 public and optional-token workflows pin the reviewed source runtime
+at `f090ab1`. The [listing copy](marketplace.md)
 is the README of the isolated candidate.
 
 With Node.js 26, a full Git checkout and `CSA_SCC_ARCHIVE` set to the matching
@@ -29,7 +28,7 @@ With Node.js 26, a full Git checkout and `CSA_SCC_ARCHIVE` set to the matching
 `npm run check:setup`, then `npm run package:action`. The first command
 exercises the public example's pinned Action. The second builds
 `build/action/` with one root manifest, a private ES module descriptor,
-the v2 license, listing copy and the runtime modules imported by
+the MIT license, listing copy and the runtime modules imported by
 `dist/main.js`. It rejects leftover files and linked destinations. It
 exercises the staged entry point against a temporary profile, including
 a second run and an incomplete community scan.
@@ -42,8 +41,8 @@ legacy scripts. See [the upstream license](https://github.com/boyter/scc/blob/v4
 
 The [Marketplace requirements](https://docs.github.com/en/actions/how-tos/create-and-publish-actions/publish-in-github-marketplace)
 apply to the repository behind the release tag. An isolated directory
-does not change the contents of this repository. Review using a dedicated
-Action repository for this candidate before listing it. The project keeps
+does not change the contents of this repository. Compare the standalone
+Action tree with the staged candidate before publishing. The project keeps
 historical files in Git and excludes them from source archives via
 [`export-ignore`](../.gitattributes). Verify both archive formats for each release.
 Confirm the listing name in GitHub, review terms and select the source
@@ -57,8 +56,8 @@ repository before pinning its commit in the examples.
 2. Confirm that one root [action.yml](../action.yml) declares the Node 24
    entry point and supported branding. Inspect the full candidate tree,
    including the rights to historical material in `legacy/`. Keep unverified
-   material out of redistribution. Resolve whether the Action needs its own
-   distribution repository before selecting the release source.
+   material out of redistribution. Keep the standalone Action
+   repository limited to the verified candidate files.
 3. Follow the [clean checkout instructions](action.md#building-and-reviewing-a-release-candidate).
    Verify Linux, Windows and macOS checks for the exact candidate and
    compare rebuilt `dist/` and sample cards to the committed files.

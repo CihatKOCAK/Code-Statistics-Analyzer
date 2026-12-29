@@ -1,10 +1,16 @@
 # Changelog
 
-## Unreleased
+## v3.0.0
 
-- The source CLI and build tools now require Node.js 26 or later.
-  CI and Pages use Node.js 26. GitHub runs the Action on `node24`.
-  The published v2.0.0 CLI still supports Node.js 24.
+- **Breaking change for CLI users.** Upgrade to Node.js 26 or later before
+  installing v3. If you need Node.js 24, keep `code-statistics-analyzer@2.0.0`.
+- GitHub runs the Action with `node24`. Its inputs and outputs are unchanged.
+  The [Marketplace example](README.md#github-marketplace) pins the standalone
+  v3 release. The generator uses the same runtime files from the source repository.
+- The generator now gets image dimensions and accessible text directly from
+  the renderer. It no longer parses SVG markup to recover these values.
+- CI checks the Node.js 26 build and verifies the standalone Action on
+  GitHub's runtime. The setup guides include a short sample walkthrough.
 
 ## v2.0.0
 

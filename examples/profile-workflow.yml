@@ -26,7 +26,7 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
       # Keep the analyzer path and commit pin. The username comes from your repository.
-      - uses: CihatKOCAK/Code-Statistics-Analyzer@626bf848df40373f1b9e0b6308df149db274aef6
+      - uses: CihatKOCAK/Code-Statistics-Analyzer@f090ab144a212cd8e28514388c5b3f50abfae3ea
         id: statistics
         with:
           username: ${{ github.repository_owner }}

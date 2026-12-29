@@ -98,7 +98,7 @@ errors can leave no outputs. Never commit files from a failed job.
 
 ## Community contributions
 
-This feature is opt-in. Both examples pin a [tested revision](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/commit/626bf848df40373f1b9e0b6308df149db274aef6)
+This feature is opt-in. Both examples pin a [tested revision](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/commit/f090ab144a212cd8e28514388c5b3f50abfae3ea)
 that supports these inputs. In the profile repository, store the comma-separated Git author
 addresses you use for commits in the Actions secret `CSA_AUTHOR_EMAILS`.
 Add these two lines to the analyzer step's `with` block in the scan job.

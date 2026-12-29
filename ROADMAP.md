@@ -1,14 +1,16 @@
 # Code Statistics Analyzer roadmap
 
-**v2.0.0 is live** · Updated 2026-12-29
+**v3.0.0** · Updated 2026-12-29
 
 [Card generator](https://cihatkocak.github.io/Code-Statistics-Analyzer/) ·
 [GitHub Marketplace](https://github.com/marketplace/actions/code-statistics-analyzer) ·
-[npm CLI](https://www.npmjs.com/package/code-statistics-analyzer/v/2.0.0) ·
-[GitHub Release](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/releases/tag/v2.0.0)
+[GitHub Packages](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/pkgs/npm/code-statistics-analyzer) ·
+[npm CLI](https://www.npmjs.com/package/code-statistics-analyzer/v/3.0.0) ·
+[GitHub Release](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/releases/tag/v3.0.0)
 
 The [English](README.md) and [Turkish](README.tr.md) guides cover the
 published Action, scheduled profile updates and local CLI installation.
+See the [v3 migration notes](CHANGELOG.md#v300) before updating the CLI.
 
 **Next milestone** — [Observe a first-time user](docs/setup-test.md) saving
 the public workflow and README in under three minutes. Then check the card

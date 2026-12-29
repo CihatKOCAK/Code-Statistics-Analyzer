@@ -1,4 +1,4 @@
 * text=auto eol=lf
-# Retain the original scripts in Git while keeping v2 source archives self-contained.
+# Retain the original scripts in Git while keeping source archives self-contained.
 legacy export-ignore
 legacy/* -text export-ignore

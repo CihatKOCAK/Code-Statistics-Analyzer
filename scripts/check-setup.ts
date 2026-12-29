@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { markers } from '../generator/workflow.ts';
 
 // Only execute a reviewed revision from local Git history, never a ref supplied by a workflow.
-const pin = '626bf848df40373f1b9e0b6308df149db274aef6';
+const pin = 'f090ab144a212cd8e28514388c5b3f50abfae3ea';
 const args = process.argv.slice(2);
 const candidate = args.length === 1 && args[0] === '--candidate';
 if (candidate) args.pop();

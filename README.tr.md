@@ -63,11 +63,11 @@ ve aylık farklar görünür.
 Herkese açık repolarınızdan kart oluşturmak için aşağıdaki adımı
 `contents: read` izni olan bir işin `steps:` bölümüne ekleyin.
 Örnek, [Marketplace’teki Action’ı](https://github.com/marketplace/actions/code-statistics-analyzer)
-[v2.0.0 sürümünün](https://github.com/CihatKOCAK/code-statistics-analyzer-action/releases/tag/v2.0.0)
+[v3.0.0 sürümünün](https://github.com/CihatKOCAK/code-statistics-analyzer-action/releases/tag/v3.0.0)
 tam commit SHA’sına sabitler.
 
 ```yaml
-- uses: CihatKOCAK/code-statistics-analyzer-action@a425e4145403b029c35490783d182749983eaf26 # v2.0.0
+- uses: CihatKOCAK/code-statistics-analyzer-action@69c838cb5fb84a7bf033b81cad3996b0f22d994b # v3.0.0
   id: statistics
   with:
     username: ${{ github.repository_owner }}
@@ -109,14 +109,14 @@ onaylıyorsanız `--allow-private-stats` ekleyin. [Ayrıntılı ayarlar](docs/ac
 
 ## npm ve CLI
 
-Güncel kaynak kodunu Linux, macOS veya Windows’ta (x64 ya da arm64)
-çalıştırmak için Node.js 26 veya üzeri, npm, Git ve `tar` gerekir.
-Yayımlanan [v2.0.0 sürümünün](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/tree/v2.0.0#cli)
-gereksinimleri değişmedi. [npm paketini](https://www.npmjs.com/package/code-statistics-analyzer)
-tek seferlik denemek için bir Git reposunun kök dizininde çalıştırın.
+CLI v3 için Linux, macOS veya Windows’ta (x64 ya da arm64) Node.js 26
+veya üzeri, npm, Git ve `tar` gerekir. Node.js 24 kullanıyorsanız geçiş
+yapana kadar [önceki CLI sürümünü](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/tree/v2.0.0#cli)
+kullanabilirsiniz. [npm paketini](https://www.npmjs.com/package/code-statistics-analyzer)
+denemek için bir Git reposunun kök dizininde çalıştırın.
 
 ```sh
-npx --yes code-statistics-analyzer@2.0.0 scan . --format text
+npx --yes code-statistics-analyzer@3.0.0 scan . --format text
 ```
 
 Düzenli kullanım için `csa` komutunu kurup aynı taramayı çalıştırın.

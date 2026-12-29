@@ -100,10 +100,11 @@ Follow the [local checks](CONTRIBUTING.md#run-the-checks). Use
   output files and Action outputs.
 - [x] Configure weekly [Dependabot checks](.github/dependabot.yml) for npm
   and GitHub Actions. Review the pinned example workflows and scc separately.
-- [x] Review [Dependabot PR #1](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/pull/1).
+- [x] Close [Dependabot PR #1](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/pull/1) without merging.
   Its [CI](https://github.com/CihatKOCAK/Code-Statistics-Analyzer/actions/runs/52365794864)
-  passed. Keep Node.js 24 types while 24 is the minimum runtime so
-  type checking continues to flag newer APIs. The PR remains separate.
+  passed. Keep `@types/node` on 24.x to match the minimum supported runtime.
+  [Dependabot](.github/dependabot.yml) still checks for minor and patch
+  updates. Revisit the major version when the minimum Node.js version changes.
 - [x] Review v2.0.0 privacy across tag CI logs for all three systems, both
   source archives, the npm and Action packages, offline and Pages builds,
   sample reports and cards, workflow exports and README examples. No
